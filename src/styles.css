@@ -4354,3 +4354,13 @@ tbody th {
 html {
   scroll-padding-block-start: 4rem;
 }
+
+/* The corpus chip while comparing: a swatch per corpus, then how many. */
+.compare-chip-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.compare-chip-value .compare-swatch {
+  margin: 0;
+}

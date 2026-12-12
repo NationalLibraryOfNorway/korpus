@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.31';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.32';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.32',
+    date: '2026-12-12',
+    title: { no: 'Korpusknappen viser sammenligningen', nn: 'Korpusknappen viser samanlikninga', en: 'The corpus chip shows the comparison' },
+    items: {
+      no: ['Når du sammenligner korpus, står det «Komp» med en fargerute per korpus på korpusknappen i Telling og Trender. I de andre visningene viser den korpuset de bruker.'],
+      nn: ['Når du samanliknar korpus, står det «Komp» med ei fargerute per korpus på korpusknappen i Teljing og Trendar. I dei andre visingane viser han korpuset dei brukar.'],
+      en: ['While you compare corpora, the corpus chip reads «Comp» with a swatch per corpus in Counts and Trends. In the other views it shows the corpus they use.'],
+    },
+  },
   {
     version: '2026-12-12.31',
     date: '2026-12-12',

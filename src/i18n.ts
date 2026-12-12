@@ -54,6 +54,8 @@ export interface UiStrings {
   updateAvailableBtn: string;
   helpBtn: string;
   corpusBadge: string;
+  compareChip: string;
+  compareChipValue: (n: number) => string;
   wholeCollection: string;
   booksUnit: string;
   bookSingularUnit: string;
@@ -466,6 +468,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     updateAvailableBtn: '↻ Ny versjon klar – Oppdater',
     helpBtn: 'Om / Syntaks',
     corpusBadge: 'Korpus',
+    compareChip: 'Komp',
+    compareChipValue: (n) => `${n} korpus`,
     wholeCollection: 'Hele boksamlingen',
     booksUnit: 'bøker',
     bookSingularUnit: 'bok',
@@ -997,6 +1001,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     updateAvailableBtn: '↻ Update ready – Reload',
     helpBtn: 'About / Syntax',
     corpusBadge: 'Corpus',
+    compareChip: 'Comp',
+    compareChipValue: (n) => `${n} corpora`,
     wholeCollection: 'Entire book collection',
     booksUnit: 'books',
     bookSingularUnit: 'book',

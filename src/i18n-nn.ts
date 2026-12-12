@@ -44,6 +44,8 @@ export const NN_STRINGS: UiStrings = {
   updateAvailableBtn: '↻ Ny versjon klar – Oppdater',
   helpBtn: 'Om / Syntaks',
   corpusBadge: 'Korpus',
+  compareChip: 'Komp',
+  compareChipValue: (n) => `${n} korpus`,
   wholeCollection: 'Heile boksamlinga',
   booksUnit: 'bøker',
   bookSingularUnit: 'bok',

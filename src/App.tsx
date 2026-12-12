@@ -2152,8 +2152,28 @@ export const App: React.FC = () => {
                         aria-expanded={composerSheet === 'corpus'}
                         onClick={() => toggleComposerSheet('corpus')}
                       >
-                        <span className="pill-label">{t.corpusBadge}</span>
-                        <span className="pill-value">{corpusSummary}</span>
+                        {/* A comparison only applies to counts and trends; the other views use the single corpus. */}
+                        {compareActive && (activeTab === 'overview' || activeTab === 'trends') ? (
+                          <>
+                            <span className="pill-label">{t.compareChip}</span>
+                            <span className="pill-value compare-chip-value" title={compareCorpora.map((c) => c.label).join(' · ')}>
+                              {compareCorpora.map((c) => (
+                                <span
+                                  key={c.id}
+                                  className="compare-swatch"
+                                  style={{ background: themedColor(c.color, isDarkVolume(themeVolume)) }}
+                                  aria-hidden="true"
+                                />
+                              ))}
+                              {t.compareChipValue(compareCorpora.length)}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="pill-label">{t.corpusBadge}</span>
+                            <span className="pill-value">{corpusSummary}</span>
+                          </>
+                        )}
                       </button>
                       <button
                         type="button"
