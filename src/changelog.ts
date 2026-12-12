@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.29';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.30';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.30',
+    date: '2026-12-12',
+    title: { no: 'Last ned fra hver figur', nn: 'Last ned frå kvar figur', en: 'Download from each figure' },
+    items: {
+      no: ['Nedlasting (PNG, SVG, Excel, talltabell) har fått en ⬇-knapp ved ⓘ i hver trendfigur, også i hvert panel når du sammenligner korpus. Før lå den gjemt i valgene.'],
+      nn: ['Nedlasting (PNG, SVG, Excel, taltabell) har fått ein ⬇-knapp ved ⓘ i kvar trendfigur, også i kvart panel når du samanliknar korpus. Før låg han gøymd i vala.'],
+      en: ['Download (PNG, SVG, Excel, number table) has a ⬇ button next to ⓘ in every trend figure, also in each panel when you compare corpora. It used to be tucked away in the options.'],
+    },
+  },
   {
     version: '2026-12-12.29',
     date: '2026-12-12',

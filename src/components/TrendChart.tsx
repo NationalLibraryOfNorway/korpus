@@ -1336,64 +1336,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         </div>
         )}
 
-        <div className="trend-menu-wrap" ref={downloadMenuRef}>
-          <button
-            type="button"
-            className="btn-secondary"
-            aria-haspopup="menu"
-            aria-expanded={showDownloadMenu}
-            onClick={() => setShowDownloadMenu((v) => !v)}
-            disabled={computedSeries.length === 0 || years.length === 0}
-          >
-            ⬇ {t.downloadMenuBtn}
-          </button>
-          {showDownloadMenu && (
-            <div className="trend-menu" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  if (view !== 'lines') exportGridPng();
-                  else exportPng();
-                }}
-              >
-                {t.menuPng}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  exportSvg();
-                }}
-              >
-                {t.menuSvg}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  exportExcel();
-                }}
-              >
-                {t.menuExcel}
-              </button>
-              <button
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={showNumbers}
-                onClick={() => {
-                  setShowDownloadMenu(false);
-                  setShowNumbers((v) => !v);
-                }}
-              >
-                {showNumbers ? t.hideNumbers : t.showNumbers}
-              </button>
-            </div>
-          )}
-        </div>
       </div>
         {styleBox}
       </ToolPill>
@@ -1467,6 +1409,66 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               >
                 <span aria-hidden="true">ⓘ</span>
               </button>
+              <div className="trend-menu-wrap" ref={downloadMenuRef}>
+                <button
+                  type="button"
+                  className="key-download-btn"
+                  aria-label={t.downloadMenuBtn}
+                  title={t.downloadMenuBtn}
+                  aria-haspopup="menu"
+                  aria-expanded={showDownloadMenu}
+                  onClick={() => setShowDownloadMenu((v) => !v)}
+                  disabled={computedSeries.length === 0 || years.length === 0}
+                >
+                  <span aria-hidden="true">⬇</span>
+                </button>
+                {showDownloadMenu && (
+                  <div className="trend-menu" role="menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowDownloadMenu(false);
+                        if (view !== 'lines') exportGridPng();
+                        else exportPng();
+                      }}
+                    >
+                      {t.menuPng}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowDownloadMenu(false);
+                        exportSvg();
+                      }}
+                    >
+                      {t.menuSvg}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowDownloadMenu(false);
+                        exportExcel();
+                      }}
+                    >
+                      {t.menuExcel}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={showNumbers}
+                      onClick={() => {
+                        setShowDownloadMenu(false);
+                        setShowNumbers((v) => !v);
+                      }}
+                    >
+                      {showNumbers ? t.hideNumbers : t.showNumbers}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             {!secondary && optionsPill}
 

@@ -3338,7 +3338,8 @@ tbody th {
   display: block;
 }
 
-.key-stats-toggle {
+.key-stats-toggle,
+.key-download-btn {
   display: inline-grid;
   place-items: center;
   inline-size: 28px;
@@ -3353,9 +3354,16 @@ tbody th {
   cursor: pointer;
 }
 
-.key-stats-toggle:hover {
+.key-stats-toggle:hover,
+.key-download-btn:hover,
+.key-download-btn[aria-expanded='true'] {
   background: var(--surface-subtle);
   color: var(--text);
+}
+
+.key-download-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .key-stats-toggle[aria-pressed='true'] {
