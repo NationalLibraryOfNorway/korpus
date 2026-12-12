@@ -4163,3 +4163,26 @@ tbody th {
 .nb-page[data-pills='on'] .workbench-panel-area {
   background: var(--bg);
 }
+/* The result cards share the search field's rounding, so the two pieces read as a pair. */
+.nb-page[data-pills='on'] :is(.chart-figure, .card-box, .table-wrapper, .arc-book-selector-card) {
+  border-radius: 1.25rem;
+}
+.nb-page[data-pills='on'] .chart-figure {
+  padding: 1rem;
+}
+.nb-page[data-pills='on'] .table-wrapper {
+  background: var(--surface);
+}
+/* A table inside a card keeps the small radius, so the corners do not double up. */
+.nb-page[data-pills='on'] .card-box .table-wrapper {
+  border-radius: var(--radius-sm);
+}
+.nb-page[data-pills='on'] .docs-list {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  padding: 0.25rem 1rem;
+}
+.nb-page[data-pills='on'] .docs-list > :last-child {
+  border-block-end: none;
+}

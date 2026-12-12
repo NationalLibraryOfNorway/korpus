@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.21';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.22';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.22',
+    date: '2026-12-12',
+    title: { no: 'Runde kort', nn: 'Runde kort', en: 'Rounded cards' },
+    items: {
+      no: ['Figurer, tabeller og dokumentlista har fått samme runde hjørner som søkefeltet, så resultat og søk står som to deler som hører sammen.'],
+      nn: ['Figurar, tabellar og dokumentlista har fått dei same runde hjørna som søkjefeltet, så resultat og søk står som to delar som høyrer saman.'],
+      en: ['Figures, tables and the document list now have the same rounded corners as the search field, so results and search stand as two pieces that belong together.'],
+    },
+  },
   {
     version: '2026-12-12.21',
     date: '2026-12-12',
