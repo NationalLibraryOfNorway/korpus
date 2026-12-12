@@ -394,7 +394,8 @@ export const App: React.FC = () => {
   }, [activeTab]);
 
   // Search expression state + recent queries in localStorage
-  const [queryText, setQueryText] = useState<string>('demokrati, diktatur');
+  // The start page opens with an empty field; the placeholder shows the syntax, the history (▽) earlier searches.
+  const [queryText, setQueryText] = useState<string>('');
   const [windowSize, setWindowSize] = useState<number>(5);
   const [symmetric, setSymmetric] = useState<boolean>(true);
   const [recentQueries, setRecentQueries] = useState<string[]>(loadRecentQueries);

@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.2',
+    date: '2026-12-13',
+    title: { no: 'Tomt søkefelt på startsiden', nn: 'Tomt søkjefelt på startsida', en: 'An empty search field on the start page' },
+    items: {
+      no: ['Startsiden åpner med et tomt søkefelt i stedet for «demokrati, diktatur». Eksempelet står som grå hjelpetekst, og tidligere søk ligger under ▽.'],
+      nn: ['Startsida opnar med eit tomt søkjefelt i staden for «demokrati, diktatur». Dømet står som grå hjelpetekst, og tidlegare søk ligg under ▽.'],
+      en: ['The start page opens with an empty search field instead of «demokrati, diktatur». The example is grey hint text, and earlier searches are under ▽.'],
+    },
+  },
   {
     version: '2026-12-13.1',
     date: '2026-12-13',
