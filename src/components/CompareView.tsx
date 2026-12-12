@@ -1,5 +1,8 @@
-import React from 'react';
-import { useThemedColor } from '../chartTheme';
+import React, { useState } from 'react';
+import { SERIES_COLORS, useThemedColor } from '../chartTheme';
+import { ToolPill } from '../PillMode';
+import { ViewTileSlot } from '../ViewTileSlot';
+import { CompareHeatmap, HeatMode } from './CompareHeatmap';
 import { ParsedQuery, formatClientMs } from '../api';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareCount, CompareTotals, CompareTrend, compareKey } from '../compare';
@@ -20,11 +23,72 @@ interface CompareViewProps {
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
+/** How the trends of M corpora × N expressions are laid out. */
+type CompareLayout = 'byWord' | 'byCorpus' | 'heatmap';
+const LAYOUTS: CompareLayout[] = ['byWord', 'byCorpus', 'heatmap'];
+const LAYOUT_KEY = 'neo-dhlab-compare-layout';
+const HEAT_KEY = 'neo-dhlab-compare-heat';
+
+function useStored<T extends string>(key: string, allowed: readonly T[], fallback: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(() => {
+    try {
+      const s = localStorage.getItem(key) as T | null;
+      return s && allowed.includes(s) ? s : fallback;
+    } catch {
+      return fallback;
+    }
+  });
+  const set = (next: T) => {
+    setV(next);
+    try {
+      localStorage.setItem(key, next);
+    } catch {
+      // private mode: the choice lasts for this page
+    }
+  };
+  return [v, set];
+}
+
 /** The search repeated in several corpora: a count table, or one trend chart per expression with a line per corpus. */
 export function CompareView({ t, kind, list, corpora, counts, totals, trends, loading, error }: CompareViewProps) {
   const themed = useThemedColor();
+  const [layout, setLayout] = useStored<CompareLayout>(LAYOUT_KEY, LAYOUTS, 'byWord');
+  const [heatMode, setHeatMode] = useStored<HeatMode>(HEAT_KEY, ['time', 'total'], 'time');
+  const layoutName = (l: CompareLayout) =>
+    l === 'byWord' ? t.compareLayoutByWord : l === 'byCorpus' ? t.compareLayoutByCorpus : t.compareLayoutHeatmap;
+  const layoutPill = kind === 'trend' && (
+    <ToolPill
+      id="compare-layout"
+      label={t.compareLayoutLabel}
+      summary={layout === 'heatmap' ? `${layoutName(layout)} · ${heatMode === 'time' ? t.compareHeatTime : t.compareHeatTotal}` : layoutName(layout)}
+    >
+      <div className="trend-toolbar">
+        <div className="view-switch" role="group" aria-label={t.compareLayoutLabel}>
+          {LAYOUTS.map((l) => (
+            <button type="button" key={l} className="view-switch-btn" aria-pressed={layout === l} onClick={() => setLayout(l)}>
+              {layoutName(l)}
+            </button>
+          ))}
+        </div>
+        {layout === 'heatmap' && (
+          <div className="view-switch" role="group" aria-label={t.compareLayoutHeatmap}>
+            {(['time', 'total'] as HeatMode[]).map((m) => (
+              <button type="button" key={m} className="view-switch-btn" aria-pressed={heatMode === m} onClick={() => setHeatMode(m)}>
+                {m === 'time' ? t.compareHeatTime : t.compareHeatTotal}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </ToolPill>
+  );
+  const pendingNote = loading && <PendingStatus label={t.countingStatus} />;
+  const swatchFor = (c: CompareCorpus) => (
+    <span className="compare-swatch" style={{ background: themed(c.color) }} aria-hidden="true" />
+  );
   return (
     <div className="panel-inner compare-view">
+      {layoutPill}
       {error && (
         <div role="alert" className="error-banner">
           {error}
@@ -44,6 +108,44 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
       {kind === 'count' && loading && <PendingStatus label={t.countingStatus} />}
       {kind === 'count' ? (
         <CountTable t={t} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />
+      ) : layout === 'heatmap' ? (
+        <>
+          <div className="compare-trend-head">
+            <ViewTileSlot />
+            {pendingNote}
+          </div>
+          <CompareHeatmap t={t} mode={heatMode} list={list} corpora={corpora} trends={trends} />
+        </>
+      ) : layout === 'byCorpus' ? (
+        corpora.map((c) => {
+          // One chart per corpus, a line per expression in the colours the expressions have in a single trend chart.
+          const series: TrendSeriesItem[] = [];
+          const pending: string[] = [];
+          list.forEach((p, i) => {
+            const r = trends[compareKey(i, c.id)];
+            if (r) {
+              series.push({
+                query: p.raw,
+                color: SERIES_COLORS[i % SERIES_COLORS.length],
+                rows: r.rows,
+                countMode: r.countMode,
+                clientMs: r.clientMs,
+                serverMs: r.serverMs,
+              });
+            } else {
+              pending.push(p.raw);
+            }
+          });
+          return (
+            <section key={c.id} className="compare-trend-panel" aria-label={c.label}>
+              <h3 className="compare-trend-title">
+                {swatchFor(c)}
+                {c.label}
+              </h3>
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} />
+            </section>
+          );
+        })
       ) : (
         list.map((p, i) => {
           const series: TrendSeriesItem[] = [];

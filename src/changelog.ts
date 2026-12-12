@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.24';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.25';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.25',
+    date: '2026-12-12',
+    title: { no: 'Sammenligning per ord, per korpus eller som varmekart', nn: 'Samanlikning per ord, per korpus eller som varmekart', en: 'Compare by word, by corpus or as a heatmap' },
+    items: {
+      no: [
+        'Når du sammenligner korpus i Trender, kan du under Valg velge oppsett: ett panel per ord (som før), ett panel per korpus med en linje per ord, eller varmekart.',
+        'Varmekartet viser treff per million ord som fargestyrke, enten over tid (én rad per ord og korpus) eller samlet for hele perioden (ord × korpus).',
+      ],
+      nn: [
+        'Når du samanliknar korpus i Trendar, kan du under Val velje oppsett: eitt panel per ord (som før), eitt panel per korpus med ei linje per ord, eller varmekart.',
+        'Varmekartet viser treff per million ord som fargestyrke, anten over tid (éi rad per ord og korpus) eller samla for heile perioden (ord × korpus).',
+      ],
+      en: [
+        'When you compare corpora in Trends, Options now lets you choose a layout: one panel per word (as before), one panel per corpus with a line per word, or a heatmap.',
+        'The heatmap shows hits per million words as colour strength, either over time (a row per word and corpus) or for the whole period (words × corpora).',
+      ],
+    },
+  },
   {
     version: '2026-12-12.24',
     date: '2026-12-12',

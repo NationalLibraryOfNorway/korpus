@@ -129,6 +129,8 @@
   --accent-soft: rgb(253 242 242 / 0.14);
   --speed-green: #6ee7b7;
   --typicality: #8fd3ff;
+  --heat-high: #f0b8ff;
+  --heat-strong-text: #1f0f24;
   --speed-bg: rgb(16 185 129 / 0.16);
   --border: #523557;
   --border-subtle: #40263e;
@@ -155,6 +157,8 @@
   --accent-soft: rgb(255 255 255 / 0.1);
   --speed-green: #6ee7b7;
   --typicality: #8fd3ff;
+  --heat-high: #f0b8ff;
+  --heat-strong-text: #1f0f24;
   --speed-bg: rgb(16 185 129 / 0.16);
   --border: #444444;
   --border-subtle: #333333;
@@ -180,6 +184,8 @@
   --accent-soft: rgb(255 235 235 / 0.14);
   --speed-green: #6ee7b7;
   --typicality: #8fd3ff;
+  --heat-high: #f0b8ff;
+  --heat-strong-text: #1f0f24;
   --speed-bg: rgb(16 185 129 / 0.16);
   --border: #74264a;
   --border-subtle: #5a123a;
@@ -4201,4 +4207,94 @@ tbody th {
 }
 .nb-page[data-pills='on'] .docs-list > :last-child {
   border-block-end: none;
+}
+
+/* Compare heatmap: colour strength instead of height. Cells mix from the surface towards --heat-high. */
+.nb-page {
+  --heat-high: #4a1a5c;
+  --heat-strong-text: #ffffff;
+}
+.compare-trend-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-end: 0.6rem;
+}
+.compare-trend-title .compare-swatch {
+  margin-inline-end: 0.4rem;
+}
+.compare-heat-grid {
+  display: grid;
+  gap: 1px 0;
+  align-items: stretch;
+  font-size: 0.8rem;
+}
+.compare-heat-expr {
+  font-weight: 700;
+  padding-block: 0.6rem 0.2rem;
+}
+.compare-heat-expr:first-child {
+  padding-block-start: 0;
+}
+.compare-heat-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  padding-inline-end: 0.5rem;
+  color: var(--text-muted);
+}
+.compare-heat-label span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compare-heat-cell {
+  min-block-size: 1.4rem;
+}
+.compare-heat-cell.is-empty {
+  background: var(--surface);
+}
+.compare-heat-cell:not(.is-empty):hover {
+  outline: 2px solid var(--text);
+  outline-offset: -1px;
+}
+.compare-heat-tick {
+  padding-block-start: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: visible;
+}
+.compare-heat-note {
+  margin-block-start: 0.75rem;
+  font-size: 0.8rem;
+}
+.compare-heat-total {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+.compare-heat-total th,
+.compare-heat-total td {
+  padding: 0.5rem 0.75rem;
+  text-align: end;
+  white-space: nowrap;
+}
+.compare-heat-total thead th {
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.compare-heat-total th[scope='row'],
+.compare-heat-total thead th:first-child {
+  text-align: start;
+}
+.compare-heat-total td {
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--surface);
+}
+.compare-heat-total td.is-strong {
+  color: var(--heat-strong-text);
+}
+.compare-heat-total .compare-swatch {
+  margin-inline-end: 0.35rem;
 }

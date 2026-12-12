@@ -83,6 +83,19 @@ export const NN_STRINGS: UiStrings = {
   docsClustering: 'Grupperer dokumenta etter kollokatane …',
   docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} dokument`,
   docsClusterMake: 'Lagre klynga som korpus',
+  compareLayoutLabel: 'Oppsett',
+  compareLayoutByWord: 'Panel per ord',
+  compareLayoutByCorpus: 'Panel per korpus',
+  compareLayoutHeatmap: 'Varmekart',
+  compareHeatTime: 'Over tid',
+  compareHeatTotal: 'Samla',
+  compareHeatExpr: 'Uttrykk',
+  compareHeatCell: (expr, corpus, period, pm, hits) =>
+    `«${expr}» i ${corpus}${period ? `, ${period}` : ''}: ${pm.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} per million ord (${hits.toLocaleString('nb-NO')} treff)`,
+  compareHeatTimeNote: (bin) =>
+    `Fargestyrken viser treff per million ord${bin > 1 ? `, i grupper på ${bin} år` : ''}. Kvart uttrykk har sin eigen skala, felles for korpusa under det. Styrken følgjer kvadratrota, så låge verdiar synest ved sida av ein topp. Tomme felt har ingen tekst.`,
+  compareHeatTotalNote:
+    'Treff per million ord for heile perioden. Fargestyrken er rekna per rad: det sterkaste feltet er korpuset der uttrykket er vanlegast. Styrken følgjer kvadratrota.',
   docsClusterSaved: 'Lagra ✓',
   docsCorpusSaved: (label, size) =>
     `Korpuset «${label}» (${size.toLocaleString('nb-NO')} dokument) er lagra under «Mine korpus». Vel det der når du vil bruke det.`,

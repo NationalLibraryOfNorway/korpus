@@ -87,6 +87,16 @@ export interface UiStrings {
   docsClustering: string;
   docsClusterHead: (n: number) => string;
   docsClusterMake: string;
+  compareLayoutLabel: string;
+  compareLayoutByWord: string;
+  compareLayoutByCorpus: string;
+  compareLayoutHeatmap: string;
+  compareHeatTime: string;
+  compareHeatTotal: string;
+  compareHeatExpr: string;
+  compareHeatCell: (expr: string, corpus: string, period: string, perMillion: number, hits: number) => string;
+  compareHeatTimeNote: (bin: number) => string;
+  compareHeatTotalNote: string;
   docsClusterSaved: string;
   docsCorpusSaved: (label: string, size: number) => string;
   docsTypicality: (sim: number) => string;
@@ -489,6 +499,19 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsClustering: 'Grupperer dokumentene etter kollokatene …',
     docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument' : 'dokumenter'}`,
     docsClusterMake: 'Lagre klyngen som korpus',
+    compareLayoutLabel: 'Oppsett',
+    compareLayoutByWord: 'Panel per ord',
+    compareLayoutByCorpus: 'Panel per korpus',
+    compareLayoutHeatmap: 'Varmekart',
+    compareHeatTime: 'Over tid',
+    compareHeatTotal: 'Samlet',
+    compareHeatExpr: 'Uttrykk',
+    compareHeatCell: (expr, corpus, period, pm, hits) =>
+      `«${expr}» i ${corpus}${period ? `, ${period}` : ''}: ${pm.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} per million ord (${hits.toLocaleString('nb-NO')} treff)`,
+    compareHeatTimeNote: (bin) =>
+      `Fargestyrken viser treff per million ord${bin > 1 ? `, i grupper på ${bin} år` : ''}. Hvert uttrykk har sin egen skala, felles for korpusene under det. Styrken følger kvadratroten, så lave verdier synes ved siden av en topp. Tomme felt har ingen tekst.`,
+    compareHeatTotalNote:
+      'Treff per million ord for hele perioden. Fargestyrken er regnet per rad: det sterkeste feltet er korpuset der uttrykket er vanligst. Styrken følger kvadratroten.',
     docsClusterSaved: 'Lagret ✓',
     docsCorpusSaved: (label, size) =>
       `Korpuset «${label}» (${size.toLocaleString('nb-NO')} dokumenter) er lagret under «Mine korpus». Velg det der når du vil bruke det.`,
@@ -1001,6 +1024,19 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsClustering: 'Grouping the documents by collocates …',
     docsClusterHead: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'document' : 'documents'}`,
     docsClusterMake: 'Save the cluster as a corpus',
+    compareLayoutLabel: 'Layout',
+    compareLayoutByWord: 'Panel per word',
+    compareLayoutByCorpus: 'Panel per corpus',
+    compareLayoutHeatmap: 'Heatmap',
+    compareHeatTime: 'Over time',
+    compareHeatTotal: 'Overall',
+    compareHeatExpr: 'Expression',
+    compareHeatCell: (expr, corpus, period, pm, hits) =>
+      `"${expr}" in ${corpus}${period ? `, ${period}` : ''}: ${pm.toLocaleString('en-GB', { maximumFractionDigits: 2 })} per million words (${hits.toLocaleString('en-GB')} hits)`,
+    compareHeatTimeNote: (bin) =>
+      `Colour strength shows hits per million words${bin > 1 ? `, in groups of ${bin} years` : ''}. Each expression has its own scale, shared by the corpora under it. Strength follows the square root, so low values show next to a peak. Blank cells have no text.`,
+    compareHeatTotalNote:
+      'Hits per million words for the whole period. Colour strength is per row: the strongest cell is the corpus where the expression is most common. Strength follows the square root.',
     docsClusterSaved: 'Saved ✓',
     docsCorpusSaved: (label, size) =>
       `The corpus "${label}" (${size.toLocaleString('en-GB')} documents) is saved under "My corpora". Pick it there when you want to use it.`,
