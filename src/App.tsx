@@ -1431,6 +1431,9 @@ export const App: React.FC = () => {
                   </span>
                 ))}
                 <span className="muted"> · {t.compareOnlyTabs}</span>
+                <button type="button" className="btn-tiny compare-banner-stop" onClick={stopComparison}>
+                  {t.compareStop}
+                </button>
               </div>
             )}
             {corpus.enabled && corpus.size > 0 ? (
@@ -1510,6 +1513,21 @@ export const App: React.FC = () => {
                   <button type="button" className="btn-tiny" onClick={() => closeComparePicker()}>
                     {t.closeBtn}
                   </button>
+                </div>
+                <div className="compare-picker-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={compareCorpora.length < 2}
+                    onClick={() => closeComparePicker(true)}
+                  >
+                    {t.compareApply(compareCorpora.length)}
+                  </button>
+                  {compareIds.length > 0 && (
+                    <button type="button" className="btn-secondary" onClick={stopComparison}>
+                      {t.compareStop}
+                    </button>
+                  )}
                 </div>
                 <p className="muted compare-picker-hint">{t.compareHint(MAX_COMPARE)}</p>
                 <ul className="compare-choice-list">
@@ -1599,21 +1617,6 @@ export const App: React.FC = () => {
                     )}
                   </div>
                 )}
-                <div className="compare-picker-actions">
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={compareCorpora.length < 2}
-                    onClick={() => closeComparePicker(true)}
-                  >
-                    {t.compareApply(compareCorpora.length)}
-                  </button>
-                  {compareIds.length > 0 && (
-                    <button type="button" className="btn-secondary" onClick={stopComparison}>
-                      {t.compareStop}
-                    </button>
-                  )}
-                </div>
               </div>
             )}
 

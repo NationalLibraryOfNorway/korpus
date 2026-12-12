@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.28';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.29';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.29',
+    date: '2026-12-12',
+    title: { no: 'Lettere å avslutte en sammenligning', nn: 'Lettare å avslutte ei samanlikning', en: 'Easier to end a comparison' },
+    items: {
+      no: ['«Avslutt sammenligning» står nå øverst i korpusvalget, ved linjen som viser hvilke korpus du sammenligner, og øverst i sammenligningslisten.'],
+      nn: ['«Avslutt samanlikning» står no øvst i korpusvalet, ved lina som viser kva korpus du samanliknar, og øvst i samanlikningslista.'],
+      en: ['«End comparison» now sits at the top of the corpus sheet, next to the line naming the corpora you compare, and at the top of the comparison list.'],
+    },
+  },
   {
     version: '2026-12-12.28',
     date: '2026-12-12',

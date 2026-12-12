@@ -2632,8 +2632,12 @@ tbody th {
   display: flex;
   gap: 0.5rem;
   padding: 0.5rem 0.25rem 0.25rem;
-  border-block-start: 1px solid var(--border);
-  margin-block-start: 0.4rem;
+  /* At the top, under the title: apply and end are found without scrolling a long list. */
+  border-block-end: 1px solid var(--border);
+  margin-block-end: 0.4rem;
+}
+.compare-banner-stop {
+  margin-inline-start: 0.5rem;
 }
 .compare-swatch {
   display: inline-block;
