@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { SERIES_COLORS, useThemedColor } from '../chartTheme';
 import { ToolPill } from '../PillMode';
 import { ViewTileSlot } from '../ViewTileSlot';
-import { CompareHeatmap, HeatMode } from './CompareHeatmap';
+import { CompareHeatmap, HeatMode, HeatOuter } from './CompareHeatmap';
 import { ParsedQuery, formatClientMs } from '../api';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareCount, CompareTotals, CompareTrend, compareKey } from '../compare';
@@ -28,6 +28,7 @@ type CompareLayout = 'byWord' | 'byCorpus' | 'heatmap';
 const LAYOUTS: CompareLayout[] = ['byWord', 'byCorpus', 'heatmap'];
 const LAYOUT_KEY = 'neo-dhlab-compare-layout';
 const HEAT_KEY = 'neo-dhlab-compare-heat';
+const HEAT_OUTER_KEY = 'neo-dhlab-compare-heat-outer';
 
 function useStored<T extends string>(key: string, allowed: readonly T[], fallback: T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => {
@@ -54,13 +55,14 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
   const themed = useThemedColor();
   const [layout, setLayout] = useStored<CompareLayout>(LAYOUT_KEY, LAYOUTS, 'byWord');
   const [heatMode, setHeatMode] = useStored<HeatMode>(HEAT_KEY, ['time', 'total'], 'time');
+  const [heatOuter, setHeatOuter] = useStored<HeatOuter>(HEAT_OUTER_KEY, ['word', 'corpus'], 'word');
   const layoutName = (l: CompareLayout) =>
     l === 'byWord' ? t.compareLayoutByWord : l === 'byCorpus' ? t.compareLayoutByCorpus : t.compareLayoutHeatmap;
   const layoutPill = kind === 'trend' && (
     <ToolPill
       id="compare-layout"
       label={t.compareLayoutLabel}
-      summary={layout === 'heatmap' ? `${layoutName(layout)} · ${heatMode === 'time' ? t.compareHeatTime : t.compareHeatTotal}` : layoutName(layout)}
+      summary={layout === 'heatmap' ? `${layoutName(layout)} · ${heatMode === 'time' ? t.compareHeatTime : t.compareHeatTotal} · ${heatOuter === 'word' ? t.compareHeatOuterWord : t.compareHeatOuterCorpus}` : layoutName(layout)}
     >
       <div className="trend-toolbar">
         <div className="view-switch" role="group" aria-label={t.compareLayoutLabel}>
@@ -75,6 +77,16 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
             {(['time', 'total'] as HeatMode[]).map((m) => (
               <button type="button" key={m} className="view-switch-btn" aria-pressed={heatMode === m} onClick={() => setHeatMode(m)}>
                 {m === 'time' ? t.compareHeatTime : t.compareHeatTotal}
+              </button>
+            ))}
+          </div>
+        )}
+        {layout === 'heatmap' && (
+          <div className="view-switch" role="group" aria-label={t.compareHeatOuterLabel}>
+            <span className="view-switch-caption muted">{t.compareHeatOuterLabel}</span>
+            {(['word', 'corpus'] as HeatOuter[]).map((o) => (
+              <button type="button" key={o} className="view-switch-btn" aria-pressed={heatOuter === o} onClick={() => setHeatOuter(o)}>
+                {o === 'word' ? t.compareHeatOuterWord : t.compareHeatOuterCorpus}
               </button>
             ))}
           </div>
@@ -115,7 +127,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
             <ViewTileSlot />
             {pendingNote}
           </div>
-          <CompareHeatmap t={t} mode={heatMode} list={list} corpora={corpora} trends={trends} />
+          <CompareHeatmap t={t} mode={heatMode} outer={heatOuter} list={list} corpora={corpora} trends={trends} />
         </>
       ) : layout === 'byCorpus' ? (
         corpora.map((c, idx) => {

@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.26';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.27';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.27',
+    date: '2026-12-12',
+    title: { no: 'Kompakt varmekart, gruppert etter ord eller korpus', nn: 'Kompakt varmekart, gruppert etter ord eller korpus', en: 'A compact heatmap, grouped by word or by corpus' },
+    items: {
+      no: ['Varmekartet i sammenligningen kan grupperes etter ord eller etter korpus (under Valg), og «Samlet» snus tilsvarende. Radene er lavere, så hele matrisen får plass på én skjerm.'],
+      nn: ['Varmekartet i samanlikninga kan grupperast etter ord eller etter korpus (under Val), og «Samla» blir snudd tilsvarande. Radene er lågare, så heile matrisa får plass på éin skjerm.'],
+      en: ['The comparison heatmap can be grouped by word or by corpus (under Options), and «Overall» is transposed to match. Rows are lower, so the whole matrix fits on one screen.'],
+    },
+  },
   {
     version: '2026-12-12.26',
     date: '2026-12-12',

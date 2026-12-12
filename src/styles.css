@@ -4240,9 +4240,14 @@ tbody th {
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1;
   min-inline-size: 0;
   padding-inline-end: 0.5rem;
   color: var(--text-muted);
+}
+.compare-heat-label {
+  max-inline-size: 14rem;
 }
 .compare-heat-label span:last-child {
   overflow: hidden;
@@ -4250,7 +4255,31 @@ tbody th {
   white-space: nowrap;
 }
 .compare-heat-cell {
-  min-block-size: 1.4rem;
+  min-block-size: 12px;
+}
+.compare-heat-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  padding-inline-end: 0.5rem;
+  font-weight: 700;
+  max-inline-size: 16rem;
+  border-inline-end: 2px solid var(--border-subtle);
+  margin-inline-end: 0.4rem;
+}
+.compare-heat-group span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compare-heat-gap {
+  block-size: 6px;
+}
+.view-switch-caption {
+  align-self: center;
+  font-size: 0.8rem;
+  margin-inline-end: 0.3rem;
 }
 .compare-heat-cell.is-empty {
   background: var(--surface);

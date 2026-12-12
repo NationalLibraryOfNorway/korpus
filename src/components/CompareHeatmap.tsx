@@ -6,9 +6,13 @@ import { useThemedColor } from '../chartTheme';
 
 export type HeatMode = 'time' | 'total';
 
+/** Which dimension is outermost: groups of corpora under each expression, or of expressions under each corpus. */
+export type HeatOuter = 'word' | 'corpus';
+
 interface Props {
   t: UiStrings;
   mode: HeatMode;
+  outer: HeatOuter;
   list: ParsedQuery[];
   corpora: CompareCorpus[];
   trends: Record<string, CompareTrend>;
@@ -32,7 +36,7 @@ const cellBg = (s: number) => `color-mix(in oklab, var(--heat-high) ${Math.round
  * The comparison as colour instead of height: per million words for every expression × corpus, either over time
  * (one row per pair, one column per year or group of years) or for the whole period (expressions × corpora).
  */
-export function CompareHeatmap({ t, mode, list, corpora, trends }: Props) {
+export function CompareHeatmap({ t, mode, outer, list, corpora, trends }: Props) {
   const themed = useThemedColor();
 
   const time = useMemo(() => {
@@ -63,14 +67,29 @@ export function CompareHeatmap({ t, mode, list, corpora, trends }: Props) {
       }
       return cols.map((_, k) => (tokens[k] > 0 ? { pm: (hits[k] / tokens[k]) * 1e6, hits: hits[k] } : null));
     };
-    const rows = list.map((p, i) => {
-      const perCorpus = corpora.map((c) => ({ c, cells: cell(trends[compareKey(i, c.id)]), ready: !!trends[compareKey(i, c.id)] }));
-      // One scale per expression, shared by its corpora, so the rows under it compare directly.
-      const max = Math.max(0, ...perCorpus.flatMap((r) => r.cells.map((x) => x?.pm ?? 0)));
-      return { p, perCorpus, max };
-    });
-    return { cols, bin, rows, maxY };
-  }, [trends, list, corpora]);
+    const cellsByPair = new Map<string, ReturnType<typeof cell>>();
+    list.forEach((_, i) => corpora.forEach((c) => cellsByPair.set(compareKey(i, c.id), cell(trends[compareKey(i, c.id)]))));
+    // One scale per group, shared by its rows, so the rows inside a group compare directly.
+    const groups =
+      outer === 'word'
+        ? list.map((p, i) => ({
+            key: `w${i}-${p.raw}`,
+            label: `«${p.raw}»`,
+            corpus: undefined as CompareCorpus | undefined,
+            members: corpora.map((c) => ({ key: c.id, corpus: c, expr: p.raw, cells: cellsByPair.get(compareKey(i, c.id))! })),
+          }))
+        : corpora.map((c) => ({
+            key: `c${c.id}`,
+            label: c.label,
+            corpus: c as CompareCorpus | undefined,
+            members: list.map((p, i) => ({ key: `${i}-${p.raw}`, corpus: c, expr: p.raw, cells: cellsByPair.get(compareKey(i, c.id))! })),
+          }));
+    const withMax = groups.map((g) => ({
+      ...g,
+      max: Math.max(0, ...g.members.flatMap((m) => m.cells.map((x) => x?.pm ?? 0))),
+    }));
+    return { cols, bin, groups: withMax, maxY };
+  }, [trends, list, corpora, outer]);
 
   const total = useMemo(
     () =>
@@ -97,33 +116,60 @@ export function CompareHeatmap({ t, mode, list, corpora, trends }: Props) {
   );
 
   if (mode === 'total') {
+    // Rows are the outer dimension; the colour is scaled per row.
+    const byWord = outer === 'word';
+    const rowsT = byWord
+      ? total.map(({ p, vals, max }) => ({ key: p.raw, head: <>{p.raw}</>, vals, max, expr: (_j: number) => p.raw, corpus: (j: number) => corpora[j].label }))
+      : corpora.map((c, j) => {
+          const vals = total.map((r) => r.vals[j]);
+          return {
+            key: c.id,
+            head: (
+              <>
+                {swatch(c)}
+                {c.label}
+              </>
+            ),
+            vals,
+            max: Math.max(0, ...vals.map((v) => v?.pm ?? 0)),
+            expr: (k: number) => list[k].raw,
+            corpus: (_k: number) => c.label,
+          };
+        });
+    const colHeads = byWord
+      ? corpora.map((c) => (
+          <th key={c.id} scope="col">
+            {swatch(c)}
+            {c.label}
+          </th>
+        ))
+      : list.map((p, i) => (
+          <th key={`${i}-${p.raw}`} scope="col">
+            {p.raw}
+          </th>
+        ));
     return (
       <figure className="chart-figure compare-heat">
         <div className="table-wrapper compare-heat-total-wrap">
           <table className="compare-heat-total">
             <thead>
               <tr>
-                <th scope="col">{t.compareHeatExpr}</th>
-                {corpora.map((c) => (
-                  <th key={c.id} scope="col">
-                    {swatch(c)}
-                    {c.label}
-                  </th>
-                ))}
+                <th scope="col">{byWord ? t.compareHeatExpr : t.compareHeatCorpus}</th>
+                {colHeads}
               </tr>
             </thead>
             <tbody>
-              {total.map(({ p, vals, max }, i) => (
-                <tr key={`${i}-${p.raw}`}>
-                  <th scope="row">{p.raw}</th>
-                  {vals.map((v, j) => {
-                    const s = v ? strength(v.pm, max) : 0;
+              {rowsT.map((r) => (
+                <tr key={r.key}>
+                  <th scope="row">{r.head}</th>
+                  {r.vals.map((v, j) => {
+                    const st = v ? strength(v.pm, r.max) : 0;
                     return (
                       <td
-                        key={corpora[j].id}
-                        className={s > 0.62 ? 'is-strong' : undefined}
-                        style={v ? { background: cellBg(s) } : undefined}
-                        title={v ? t.compareHeatCell(p.raw, corpora[j].label, '', v.pm, v.hits) : undefined}
+                        key={j}
+                        className={st > 0.62 ? 'is-strong' : undefined}
+                        style={v ? { background: cellBg(st) } : undefined}
+                        title={v ? t.compareHeatCell(r.expr(j), r.corpus(j), '', v.pm, v.hits) : undefined}
                       >
                         {v ? fmt(v.pm) : '–'}
                       </td>
@@ -134,55 +180,80 @@ export function CompareHeatmap({ t, mode, list, corpora, trends }: Props) {
             </tbody>
           </table>
         </div>
-        <figcaption className="muted compare-heat-note">{t.compareHeatTotalNote}</figcaption>
+        <figcaption className="muted compare-heat-note">{t.compareHeatTotalNote(outer)}</figcaption>
       </figure>
     );
   }
 
   if (!time) return null;
-  const { cols, bin, rows, maxY } = time;
+  const { cols, bin, groups, maxY } = time;
   const colLabel = (y: number) => (bin === 1 ? String(y) : `${y}–${Math.min(y + bin - 1, maxY)}`);
   const tickEvery = Math.max(1, Math.round(10 / bin)) * (bin >= 10 ? 1 : bin === 5 ? 2 : 1);
+  // Every element gets an explicit grid row: the group name spans its rows, and a thin gap separates groups.
+  let row = 1;
+  const placed = groups.map((g) => {
+    const first = row;
+    row += g.members.length;
+    const out = { g, first };
+    row += 1; // gap
+    return out;
+  });
+  const tickRow = row;
   return (
     <figure className="chart-figure compare-heat">
       <div
         className="compare-heat-grid"
-        style={{ gridTemplateColumns: `minmax(9rem, 14rem) repeat(${cols.length}, minmax(3px, 1fr))` }}
+        style={{ gridTemplateColumns: `auto auto repeat(${cols.length}, minmax(2px, 1fr))` }}
         role="table"
         aria-label={t.compareLayoutHeatmap}
       >
-        {rows.map(({ p, perCorpus, max }, i) => (
-          <React.Fragment key={`${i}-${p.raw}`}>
-            <div className="compare-heat-expr" role="rowheader" style={{ gridColumn: `1 / span ${cols.length + 1}` }}>
-              «{p.raw}»
+        {placed.map(({ g, first }) => (
+          <React.Fragment key={g.key}>
+            <div
+              className="compare-heat-group"
+              role="rowheader"
+              title={g.label}
+              style={{ gridColumn: 1, gridRow: `${first} / span ${g.members.length}` }}
+            >
+              {g.corpus ? swatch(g.corpus) : null}
+              <span>{g.label}</span>
             </div>
-            {perCorpus.map(({ c, cells }) => (
-              <React.Fragment key={c.id}>
-                <div className="compare-heat-label" role="rowheader" title={c.label}>
-                  {swatch(c)}
-                  <span>{c.label}</span>
+            {g.members.map((m, r) => (
+              <React.Fragment key={m.key}>
+                <div
+                  className="compare-heat-label"
+                  role="rowheader"
+                  title={outer === 'word' ? m.corpus.label : m.expr}
+                  style={{ gridColumn: 2, gridRow: first + r }}
+                >
+                  {outer === 'word' ? swatch(m.corpus) : null}
+                  <span>{outer === 'word' ? m.corpus.label : m.expr}</span>
                 </div>
-                {cells.map((x, k) => (
+                {m.cells.map((x, k) => (
                   <div
                     key={k}
                     role="cell"
                     className={x ? 'compare-heat-cell' : 'compare-heat-cell is-empty'}
-                    style={x ? { background: cellBg(strength(x.pm, max)) } : undefined}
-                    title={x ? t.compareHeatCell(p.raw, c.label, colLabel(cols[k]), x.pm, x.hits) : undefined}
+                    style={{
+                      gridColumn: k + 3,
+                      gridRow: first + r,
+                      ...(x ? { background: cellBg(strength(x.pm, g.max)) } : {}),
+                    }}
+                    title={x ? t.compareHeatCell(m.expr, m.corpus.label, colLabel(cols[k]), x.pm, x.hits) : undefined}
                   />
                 ))}
               </React.Fragment>
             ))}
+            <div className="compare-heat-gap" aria-hidden="true" style={{ gridColumn: '1 / -1', gridRow: first + g.members.length }} />
           </React.Fragment>
         ))}
-        <div aria-hidden="true" />
         {cols.map((y, k) => (
-          <div key={y} className="compare-heat-tick" aria-hidden="true">
+          <div key={y} className="compare-heat-tick" aria-hidden="true" style={{ gridColumn: k + 3, gridRow: tickRow }}>
             {k % tickEvery === 0 ? y : ''}
           </div>
         ))}
       </div>
-      <figcaption className="muted compare-heat-note">{t.compareHeatTimeNote(bin)}</figcaption>
+      <figcaption className="muted compare-heat-note">{t.compareHeatTimeNote(bin, outer)}</figcaption>
     </figure>
   );
 }
