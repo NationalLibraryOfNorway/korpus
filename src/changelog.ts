@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.33';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.1',
+    date: '2026-12-13',
+    title: { no: 'Frittstående | betyr «eller»', nn: 'Frittståande | tyder «eller»', en: 'A lone | means «or»' },
+    items: {
+      no: ['En | med mellomrom rundt, som i «(skib skip) | båt», leses nå som OR. Før ble den søkt etter som et eget ord, og søket kunne henge.'],
+      nn: ['Ein | med mellomrom rundt, som i «(skib skip) | båt», blir no lesen som OR. Før vart han søkt etter som eit eige ord, og søket kunne henge.'],
+      en: ['A | with spaces around it, as in «(skib skip) | båt», is now read as OR. It used to be searched for as a word of its own, and the search could hang.'],
+    },
+  },
   {
     version: '2026-12-12.33',
     date: '2026-12-12',

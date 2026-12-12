@@ -857,8 +857,9 @@ function parseCnfGroups(
     const rawTok = working.slice(start, i).trim();
     if (!rawTok) continue;
 
-    // Sjekk ALL-CAPS operatorer: OR, AND, NEAR, NEAR/10, NOT
-    if (rawTok === 'OR') {
+    // Sjekk ALL-CAPS operatorer: OR, AND, NEAR, NEAR/10, NOT. A lone | between groups is OR too
+    // (otherwise it was searched for as a word: «(a b) | (c d)» became three groups, one of them «|»).
+    if (rawTok === 'OR' || /^\|+$/.test(rawTok)) {
       usedExplicitSyntax = true;
       items.push({ kind: 'op', op: 'OR' });
     } else if (rawTok === 'AND') {
