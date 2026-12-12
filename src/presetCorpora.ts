@@ -13,6 +13,7 @@ export type PresetCorpusId =
   | 'social'
   | 'religion'
   | 'biology'
+  | 'medicine'
   | 'chemistry'
   | 'food'
   | 'easter'
@@ -45,6 +46,8 @@ export const PRESET_CORPORA: PresetCorpus[] = [
   { id: 'religion', doctype: ['digibok'], query: bookQuery(ddc('2')) },
   // Biology with botany and zoology: 570–590.
   { id: 'biology', doctype: ['digibok'], query: bookQuery(ddc('57', '58', '59')) },
+  // Medicine and health: 610–619.
+  { id: 'medicine', doctype: ['digibok'], query: bookQuery(ddc('61')) },
   { id: 'chemistry', doctype: ['digibok'], query: bookQuery(ddc('54')) },
   { id: 'food', doctype: ['digibok'], query: bookQuery(ddc('641')) },
   { id: 'easter', doctype: ['digavis'], query: newsPeriod('easter') },
