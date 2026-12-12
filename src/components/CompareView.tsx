@@ -102,6 +102,13 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
     <TrendStyleShareProvider>
     <div className="panel-inner compare-view">
       {layoutPill}
+      {/* Trends: the view tile heads the whole comparison, above every panel and layout. */}
+      {kind === 'trend' && (
+        <div className="compare-trend-head">
+          <ViewTileSlot />
+          {layout === 'heatmap' && pendingNote}
+        </div>
+      )}
       {error && (
         <div role="alert" className="error-banner">
           {error}
@@ -123,10 +130,6 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
         <CountTable t={t} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />
       ) : layout === 'heatmap' ? (
         <>
-          <div className="compare-trend-head">
-            <ViewTileSlot />
-            {pendingNote}
-          </div>
           <CompareHeatmap t={t} mode={heatMode} outer={heatOuter} list={list} corpora={corpora} trends={trends} />
         </>
       ) : layout === 'byCorpus' ? (
@@ -155,7 +158,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
                 {swatchFor(c)}
                 {c.label}
               </h3>
-              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} />
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} hideViewTile />
             </section>
           );
         })
@@ -184,7 +187,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
               <h3 className="compare-trend-title">
                 «{p.raw}»
               </h3>
-              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} />
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} hideViewTile />
             </section>
           );
         })

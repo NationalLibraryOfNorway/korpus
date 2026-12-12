@@ -28,8 +28,10 @@ interface TrendChartProps {
   seriesList: TrendSeriesItem[];
   pendingQueries: string[];
   loading: boolean;
-  /** A chart after the first in a row of panels: no view tile and no options of its own (the first one's apply). */
+  /** A chart after the first in a row of panels: no options of its own (the first one's apply). */
   secondary?: boolean;
+  /** The view tile sits in a row above the panels, not in this chart's key. */
+  hideViewTile?: boolean;
 }
 
 type MetricType =
@@ -147,6 +149,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   pendingQueries,
   loading,
   secondary = false,
+  hideViewTile = false,
 }) => {
   const shared = useContext(TrendStyleShareContext);
   // Series keep their slot; on a dark surface each slot is drawn in its dark-theme colour.
@@ -1419,7 +1422,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         <>
           <figure className="chart-figure">
             <div className={`chart-compact-key${showStats ? ' with-stats' : ''}`}>
-              {!secondary && <ViewTileSlot />}
+              {!secondary && !hideViewTile && <ViewTileSlot />}
               {computedSeries.map((s) => {
                 const stats = `${s.totalHits.toLocaleString('nb-NO')} ${t.colHits.toLowerCase()} · ${s.totalDocs.toLocaleString('nb-NO')} ${t.booksUnit} (${s.overallConcentration.toFixed(1)} ${t.hitsPerBook}) · ${formatClientMs(s.clientMs, t.cachedMs)}`;
                 return (
