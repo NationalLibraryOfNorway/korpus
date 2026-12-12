@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.25';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.26';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.26',
+    date: '2026-12-12',
+    title: { no: 'Ett sett valg for alle panelene', nn: 'Eitt sett val for alle panela', en: 'One set of options for all panels' },
+    items: {
+      no: ['Når du sammenligner korpus i Trender, gjelder valgene (visning, mål, glatting, kurvestil) alle panelene på en gang. Visningsflisen og valgknappen står bare over det første panelet.'],
+      nn: ['Når du samanliknar korpus i Trendar, gjeld vala (vising, mål, glatting, kurvestil) alle panela på ein gong. Visingsflisa og valknappen står berre over det første panelet.'],
+      en: ['When you compare corpora in Trends, the options (view, measure, smoothing, curve style) apply to all panels at once. The view tile and the options button sit above the first panel only.'],
+    },
+  },
   {
     version: '2026-12-12.25',
     date: '2026-12-12',

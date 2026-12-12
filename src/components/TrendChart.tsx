@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DarkChartsContext, themedColor } from '../chartTheme';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
@@ -28,6 +28,8 @@ interface TrendChartProps {
   seriesList: TrendSeriesItem[];
   pendingQueries: string[];
   loading: boolean;
+  /** A chart after the first in a row of panels: no view tile and no options of its own (the first one's apply). */
+  secondary?: boolean;
 }
 
 type MetricType =
@@ -127,12 +129,26 @@ function loadTrendStyle(): TrendStyle {
 
 export { SERIES_COLORS } from '../chartTheme';
 
+/**
+ * One set of chart options for a row of panels (corpus comparison): every chart starts from `style`, a change in
+ * one is published, and the others take it over. Outside a provider each chart keeps its own options.
+ */
+export const TrendStyleShareContext = createContext<{ style: TrendStyle | null; publish: (s: TrendStyle) => void } | null>(null);
+
+export function TrendStyleShareProvider({ children }: { children: React.ReactNode }) {
+  const [style, setStyle] = useState<TrendStyle | null>(null);
+  const value = useMemo(() => ({ style, publish: setStyle }), [style]);
+  return <TrendStyleShareContext.Provider value={value}>{children}</TrendStyleShareContext.Provider>;
+}
+
 export const TrendChart: React.FC<TrendChartProps> = ({
   t,
   seriesList: rawSeriesList,
   pendingQueries,
   loading,
+  secondary = false,
 }) => {
+  const shared = useContext(TrendStyleShareContext);
   // Series keep their slot; on a dark surface each slot is drawn in its dark-theme colour.
   const darkCharts = useContext(DarkChartsContext);
   const seriesList = useMemo(
@@ -146,7 +162,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const strokeWidthSliderId = useId();
   const strokeAlphaSliderId = useId();
 
-  const [initialStyle] = useState(loadTrendStyle);
+  const [initialStyle] = useState(() => shared?.style ?? loadTrendStyle());
   const [metric, setMetric] = useState<MetricType>(initialStyle.metric);
   const [smoothing, setSmoothing] = useState<number>(initialStyle.smoothing);
   // Zoomed period (null = the corpus' own period). Set by dragging across the chart.
@@ -201,6 +217,28 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   // Breadth and depth: its own chart, drawn from the raw year counts (no measure, no smoothing).
   const isBreadth = view === 'breadth';
 
+  // Take over options changed in another panel of the same comparison.
+  useEffect(() => {
+    const st = shared?.style;
+    if (!st) return;
+    setMetric(st.metric);
+    setSmoothing(st.smoothing);
+    setLineWidth(st.lineWidth);
+    setLineAlpha(st.lineAlpha);
+    setFillArea(st.fillArea);
+    setFillAuto(st.fillAuto);
+    setView(st.view);
+    setRowSort(st.rowSort);
+    setRowScale(st.rowScale);
+    setShowCentre(st.showCentre);
+    setCircleSize(st.circleSize);
+    setBreadthNorm(st.breadthNorm);
+    setBreadthBin(st.breadthBin);
+    setBreadthLine(st.breadthLine);
+    setBreadthPoint(st.breadthPoint);
+    setBreadthFont(st.breadthFont);
+  }, [shared?.style]);
+
   useEffect(() => {
     try {
       const style: TrendStyle = {
@@ -221,6 +259,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         breadthPoint,
         breadthFont,
       };
+      if (shared && JSON.stringify(style) !== JSON.stringify(shared.style)) shared.publish(style);
       localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
@@ -1380,7 +1419,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         <>
           <figure className="chart-figure">
             <div className={`chart-compact-key${showStats ? ' with-stats' : ''}`}>
-              <ViewTileSlot />
+              {!secondary && <ViewTileSlot />}
               {computedSeries.map((s) => {
                 const stats = `${s.totalHits.toLocaleString('nb-NO')} ${t.colHits.toLowerCase()} · ${s.totalDocs.toLocaleString('nb-NO')} ${t.booksUnit} (${s.overallConcentration.toFixed(1)} ${t.hitsPerBook}) · ${formatClientMs(s.clientMs, t.cachedMs)}`;
                 return (
@@ -1426,7 +1465,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <span aria-hidden="true">ⓘ</span>
               </button>
             </div>
-            {optionsPill}
+            {!secondary && optionsPill}
 
             {isBreadth ? (
               <BreadthDepthChart

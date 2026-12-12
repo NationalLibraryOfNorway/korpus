@@ -6,7 +6,7 @@ import { CompareHeatmap, HeatMode } from './CompareHeatmap';
 import { ParsedQuery, formatClientMs } from '../api';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareCount, CompareTotals, CompareTrend, compareKey } from '../compare';
-import { TrendChart, TrendSeriesItem } from './TrendChart';
+import { TrendChart, TrendSeriesItem, TrendStyleShareProvider } from './TrendChart';
 import { PendingStatus } from './PendingStatus';
 
 interface CompareViewProps {
@@ -87,6 +87,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
     <span className="compare-swatch" style={{ background: themed(c.color) }} aria-hidden="true" />
   );
   return (
+    <TrendStyleShareProvider>
     <div className="panel-inner compare-view">
       {layoutPill}
       {error && (
@@ -117,7 +118,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
           <CompareHeatmap t={t} mode={heatMode} list={list} corpora={corpora} trends={trends} />
         </>
       ) : layout === 'byCorpus' ? (
-        corpora.map((c) => {
+        corpora.map((c, idx) => {
           // One chart per corpus, a line per expression in the colours the expressions have in a single trend chart.
           const series: TrendSeriesItem[] = [];
           const pending: string[] = [];
@@ -142,12 +143,13 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
                 {swatchFor(c)}
                 {c.label}
               </h3>
-              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} />
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} />
             </section>
           );
         })
       ) : (
         list.map((p, i) => {
+          const idx = i;
           const series: TrendSeriesItem[] = [];
           const pending: string[] = [];
           for (const c of corpora) {
@@ -170,12 +172,13 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
               <h3 className="compare-trend-title">
                 «{p.raw}»
               </h3>
-              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} />
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} />
             </section>
           );
         })
       )}
     </div>
+    </TrendStyleShareProvider>
   );
 }
 
