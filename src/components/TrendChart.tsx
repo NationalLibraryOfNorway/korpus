@@ -56,7 +56,7 @@ type RowScale = 'row' | 'shared';
 /** Chart look the user chose last time (metric, smoothing, line style), kept per browser. */
 const TREND_STYLE_KEY = 'neo_dhlab_trend_style_v1';
 /** Above this many lines, overlapping fills turn muddy and read as stacked. */
-const FILL_AUTO_MAX = 4;
+const FILL_AUTO_MAX = 3;
 
 interface TrendStyle {
   metric: MetricType;
