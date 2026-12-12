@@ -21,7 +21,7 @@ import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { FanoView } from './FanoView';
 import { PendingStatus } from './PendingStatus';
-import { SERIES_COLORS } from './TrendChart';
+import { useSeriesPalette } from '../chartTheme';
 import { ViewTileSlot } from '../ViewTileSlot';
 
 interface DispersionViewProps {
@@ -51,6 +51,8 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
   onNewMetadata,
   candidateBookIdsFromConcordance,
 }) => {
+  // Series colours for the current theme (a lighter set on dark surfaces), same slot order.
+  const SERIES_COLORS = useSeriesPalette();
   const modeSelectId = useId();
   const smoothSelectId = useId();
   const bookPickerInputId = useId();
@@ -605,6 +607,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
 
     return null;
   }, [
+    SERIES_COLORS,
     dispData,
     knownMetadata,
     multiLayout,

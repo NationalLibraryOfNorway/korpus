@@ -1,4 +1,5 @@
 import React from 'react';
+import { useThemedColor } from '../chartTheme';
 import { ParsedQuery, formatClientMs } from '../api';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareCount, CompareTotals, CompareTrend, compareKey } from '../compare';
@@ -21,6 +22,7 @@ const fmt = (n: number) => n.toLocaleString('nb-NO');
 
 /** The search repeated in several corpora: a count table, or one trend chart per expression with a line per corpus. */
 export function CompareView({ t, kind, list, corpora, counts, totals, trends, loading, error }: CompareViewProps) {
+  const themed = useThemedColor();
   return (
     <div className="panel-inner compare-view">
       {error && (
@@ -33,7 +35,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
       <div className="compare-key" aria-label={t.compareActiveLabel(corpora.length)}>
         {corpora.map((c) => (
           <span key={c.id} className="compare-key-item">
-            <span className="compare-swatch" style={{ background: c.color }} aria-hidden="true" />
+            <span className="compare-swatch" style={{ background: themed(c.color) }} aria-hidden="true" />
             {c.label}
           </span>
         ))}

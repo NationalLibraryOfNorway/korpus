@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { DarkChartsContext, themedColor } from '../chartTheme';
 import { formatClientMs, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
@@ -124,22 +125,20 @@ function loadTrendStyle(): TrendStyle {
   }
 }
 
-export const SERIES_COLORS = [
-  '#4d2857', // NB Plomme / Aubergine
-  '#c0392b', // Varm karminrød
-  '#1f6f78', // Dyp petrol
-  '#c86d25', // Oker / rav
-  '#2e6f40', // Skoggrønn
-  '#5b4b8a', // Dyp fiolett
-  '#2b5ea8', // Dyp blå
-];
+export { SERIES_COLORS } from '../chartTheme';
 
 export const TrendChart: React.FC<TrendChartProps> = ({
   t,
-  seriesList,
+  seriesList: rawSeriesList,
   pendingQueries,
   loading,
 }) => {
+  // Series keep their slot; on a dark surface each slot is drawn in its dark-theme colour.
+  const darkCharts = useContext(DarkChartsContext);
+  const seriesList = useMemo(
+    () => (darkCharts ? rawSeriesList.map((s) => ({ ...s, color: themedColor(s.color, true) })) : rawSeriesList),
+    [rawSeriesList, darkCharts]
+  );
   const tableCaptionId = useId();
   const noBooksPatternId = `nobooks-${tableCaptionId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const metricGroupName = useId();

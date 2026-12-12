@@ -19,9 +19,25 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.18';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.19';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.19',
+    date: '2026-12-12',
+    title: { no: 'Kurver som synes i mørkt tema', nn: 'Kurver som synest i mørkt tema', en: 'Curves that show in dark themes' },
+    items: {
+      no: [
+        'I de mørke temaene tegnes trender, narrative buer og Fano-kurver med lysere farger i de samme fargefamiliene, så hvert ord beholder fargen sin. Fargene er sjekket for kontrast mot bakgrunnen og for fargeblindhet.',
+      ],
+      nn: [
+        'I dei mørke temaa blir trendar, narrative bogar og Fano-kurver teikna med lysare fargar i dei same fargefamiliane, så kvart ord held på fargen sin. Fargane er sjekka for kontrast mot bakgrunnen og for fargeblindskap.',
+      ],
+      en: [
+        'In the dark themes, trends, narrative arcs and Fano curves are drawn in lighter colours from the same families, so each word keeps its colour. The colours are checked for contrast against the background and for colour blindness.',
+      ],
+    },
+  },
   {
     version: '2026-12-12.18',
     date: '2026-12-12',

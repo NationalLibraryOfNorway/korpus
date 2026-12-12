@@ -66,6 +66,7 @@ import { InspectCorpusView } from './components/InspectCorpusView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
+import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
 import { PanelOptionsContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
@@ -1442,7 +1443,7 @@ export const App: React.FC = () => {
                     const checked = compareIds.includes(c.id);
                     const full = !checked && compareIds.length >= MAX_COMPARE;
                     const color = checked
-                      ? SERIES_COLORS[compareIds.indexOf(c.id) % SERIES_COLORS.length]
+                      ? themedColor(SERIES_COLORS[compareIds.indexOf(c.id) % SERIES_COLORS.length], isDarkVolume(themeVolume))
                       : 'transparent';
                     return (
                       <li key={c.id}>
@@ -1729,6 +1730,7 @@ export const App: React.FC = () => {
 
   return (
     <PanelOptionsContext.Provider value={panelOptionsContext}>
+    <DarkChartsContext.Provider value={isDarkVolume(themeVolume)}>
     <div className="nb-page" data-volume={themeVolume} data-pills="on"
       data-start={!hasSearched ? 'on' : undefined}
     >
@@ -2338,6 +2340,7 @@ export const App: React.FC = () => {
       </main>
       </div>
     </div>
+    </DarkChartsContext.Provider>
     </PanelOptionsContext.Provider>
   );
 };

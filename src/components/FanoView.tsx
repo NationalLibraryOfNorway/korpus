@@ -11,6 +11,7 @@ import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { downloadPng, downloadSvg, fileStem } from '../svgExport';
 import { SERIES_COLORS } from './TrendChart';
+import { useThemedColor } from '../chartTheme';
 
 interface Props {
   t: UiStrings;
@@ -199,7 +200,10 @@ function declutter(items: { id: string; y: number; h: number }[], top: number, b
   return new Map(sorted.map((it, i) => [it.id, ys[i]]));
 }
 
-const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: string }> = ({ t, b, title, author }) => {
+const FanoPanel: React.FC<{ t: UiStrings; b: BookFano; title: string; author: string }> = ({ t, b: rawB, title, author }) => {
+  // Term colours are stored in light-theme slots; draw them in the current theme's.
+  const themed = useThemedColor();
+  const b = { ...rawB, terms: rawB.terms.map((x) => ({ ...x, color: themed(x.color) })) };
   const svgRef = useRef<SVGSVGElement>(null);
   const values = [
     ...b.q25, ...b.q75, 1,
