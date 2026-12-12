@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.32';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.33';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.33',
+    date: '2026-12-12',
+    title: { no: 'Del opp en opplastet fil etter en kolonne', nn: 'Del opp ei opplasta fil etter ein kolonne', en: 'Split an uploaded file by a column' },
+    items: {
+      no: ['Laster du opp et regneark eller en CSV med dhlabid eller URN og flere kolonner (med +), kan du velge en kolonne å gruppere etter. Hver verdi blir et eget korpus under Mine korpus, og de sammenlignes med en gang i Telling og Trender. Tomme celler blir «ukjent», og med mange verdier samles de minste i «annet».'],
+      nn: ['Lastar du opp eit rekneark eller ein CSV med dhlabid eller URN og fleire kolonnar (med +), kan du velje ein kolonne å gruppere etter. Kvar verdi blir eit eige korpus under Mine korpus, og dei blir samanlikna med ein gong i Teljing og Trendar. Tomme celler blir «ukjend», og med mange verdiar blir dei minste samla i «anna».'],
+      en: ['When you upload a spreadsheet or CSV with dhlabid or URN and more columns (with +), you can pick a column to group by. Each value becomes a corpus of its own under My corpora, and they are compared at once in Counts and Trends. Empty cells become «unknown», and with many values the smallest are folded into «other».'],
+    },
+  },
   {
     version: '2026-12-12.32',
     date: '2026-12-12',

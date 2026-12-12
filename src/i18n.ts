@@ -39,6 +39,15 @@ export interface UiStrings {
   uploadCorpusBtn: string;
   uploadingCorpus: string;
   uploadNoIds: (file: string) => string;
+  groupUploadTitle: (file: string) => string;
+  groupUploadHint: string;
+  groupUploadColumn: string;
+  groupUploadValues: (n: number) => string;
+  groupUploadOther: string;
+  groupUploadUnknown: string;
+  groupUploadMake: (n: number) => string;
+  groupUploadBusy: string;
+  groupUploadSkip: string;
   trendFillAuto: (n: number) => string;
   startPrompt: string;
   viewSwitch: string;
@@ -452,6 +461,16 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     uploadCorpusBtn: 'Last opp korpus (.xlsx, .csv, .txt eller lagret token)',
     uploadingCorpus: 'Leser korpusfila …',
     uploadNoIds: (file) => `Fant ingen gyldige dhlabid eller URN i «${file}».`,
+    groupUploadTitle: (file) => `Del opp «${file}»`,
+    groupUploadHint:
+      'Hele filen er nå korpuset ditt. Vil du heller sammenligne grupper i den, velger du en kolonne: hver verdi blir et eget korpus, lagret under Mine korpus, og de sammenlignes i Telling og Trender.',
+    groupUploadColumn: 'Grupper etter kolonne',
+    groupUploadValues: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'verdi' : 'verdier'}`,
+    groupUploadOther: 'annet',
+    groupUploadUnknown: 'ukjent',
+    groupUploadMake: (n) => (n < 2 ? 'Velg minst 2 grupper' : `Lag ${n} korpus og sammenlign`),
+    groupUploadBusy: 'Lager korpus …',
+    groupUploadSkip: 'Nei takk, bruk hele filen',
     trendFillAuto: (n) => `Uten fyll ved mer enn ${n} linjer`,
     startPrompt: 'Hvilke ord vil du se på?',
     viewSwitch: 'Bytt visning',
@@ -985,6 +1004,16 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     uploadCorpusBtn: 'Upload a corpus (.xlsx, .csv, .txt or a saved token)',
     uploadingCorpus: 'Reading the corpus file …',
     uploadNoIds: (file) => `No valid dhlabid or URN found in "${file}".`,
+    groupUploadTitle: (file) => `Split «${file}»`,
+    groupUploadHint:
+      'The whole file is now your corpus. To compare groups in it instead, pick a column: each value becomes a corpus of its own, saved under My corpora, and they are compared in Counts and Trends.',
+    groupUploadColumn: 'Group by column',
+    groupUploadValues: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'value' : 'values'}`,
+    groupUploadOther: 'other',
+    groupUploadUnknown: 'unknown',
+    groupUploadMake: (n) => (n < 2 ? 'Choose at least 2 groups' : `Make ${n} corpora and compare`),
+    groupUploadBusy: 'Making corpora …',
+    groupUploadSkip: 'No thanks, use the whole file',
     trendFillAuto: (n) => `No fill with more than ${n} lines`,
     startPrompt: 'Which words would you like to look at?',
     viewSwitch: 'Change view',

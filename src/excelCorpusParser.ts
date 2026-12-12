@@ -320,3 +320,97 @@ export async function parseCorpusFile(file: File): Promise<ExtractedCorpusIds> {
   const rows = parseDelimitedRows(text);
   return extractIdsFromTable(rows);
 }
+
+/** A table with a named id column (dhlabid or urn): the other columns can split the corpus into groups. */
+export interface CorpusTable {
+  header: string[];
+  idCol: number;
+  idKind: 'dhlabid' | 'urn';
+  rows: string[][];
+}
+
+/** One group of a column: the ids of its rows, and how many rows it has. */
+export interface CorpusGroup {
+  /** The cell value; '' for empty cells, OTHER_GROUP for the rest folded together. */
+  value: string;
+  rows: number;
+  dhlabids: number[];
+  urns: string[];
+}
+
+export const OTHER_GROUP = '\u0000other';
+
+/** Reads a corpus file as a table, when it has a header with a dhlabid or urn column and at least one more column. */
+export async function readCorpusTable(file: File): Promise<CorpusTable | null> {
+  const name = file.name.toLowerCase();
+  let rows: string[][];
+  if (name.endsWith('.xlsx')) rows = await parseXlsxRows(await file.arrayBuffer());
+  else if (/\.(csv|tsv|txt)$/.test(name)) rows = parseDelimitedRows(await file.text());
+  else return null;
+  if (rows.length < 2) return null;
+  const header = Array.from(rows[0], (h) => (h ?? '').trim());
+  const lower = header.map((h) => h.toLowerCase());
+  let idCol = lower.findIndex((h) => h === 'dhlabid' || h === 'book_id' || h === 'id');
+  let idKind: 'dhlabid' | 'urn' = 'dhlabid';
+  if (idCol === -1) {
+    idCol = lower.findIndex((h) => Boolean(h) && (h === 'urn' || (h.startsWith('urn') && !h.startsWith('urn:'))));
+    idKind = 'urn';
+  }
+  if (idCol === -1 || header.filter((h, i) => i !== idCol && h).length === 0) return null;
+  return { header, idCol, idKind, rows: rows.slice(1).filter((r) => r.some((c) => (c ?? '').trim())) };
+}
+
+function addId(raw: string, kind: 'dhlabid' | 'urn', ids: Set<number>, urns: Set<string>) {
+  const v = (raw ?? '').trim();
+  if (!v) return;
+  const num = v.replace(/\.0+$/, '');
+  if (kind === 'dhlabid') {
+    if (/^\d+$/.test(num) && parseInt(num, 10) > 0) ids.add(parseInt(num, 10));
+  } else if (v.toUpperCase().startsWith('URN:')) urns.add(v);
+  else if (v.startsWith('digibok_')) urns.add(`URN:NBN:no-nb_${v}`);
+  else if (/^\d{13}$/.test(v)) urns.add(`URN:NBN:no-nb_digibok_${v}`);
+  else if (/^\d{9,10}$/.test(num)) ids.add(parseInt(num, 10));
+}
+
+/** Distinct non-empty values in a column (for choosing which column to group by). */
+export function distinctValues(table: CorpusTable, col: number): number {
+  return new Set(table.rows.map((r) => (r[col] ?? '').trim()).filter(Boolean)).size;
+}
+
+/**
+ * Splits the table's ids by a column's value, largest groups first. Empty cells make their own
+ * group (''); beyond `maxGroups` (empty cells included) the smallest values are folded into OTHER_GROUP.
+ */
+export function groupCorpusTable(table: CorpusTable, col: number, maxGroups: number): CorpusGroup[] {
+  const byValue = new Map<string, { rows: number; ids: Set<number>; urns: Set<string> }>();
+  for (const r of table.rows) {
+    const value = (r[col] ?? '').trim();
+    let g = byValue.get(value);
+    if (!g) byValue.set(value, (g = { rows: 0, ids: new Set(), urns: new Set() }));
+    g.rows += 1;
+    addId(r[table.idCol] ?? '', table.idKind, g.ids, g.urns);
+  }
+  const toGroup = (value: string, g: { rows: number; ids: Set<number>; urns: Set<string> }): CorpusGroup => ({
+    value,
+    rows: g.rows,
+    dhlabids: [...g.ids],
+    urns: [...g.urns],
+  });
+  const empty = byValue.get('');
+  const named = [...byValue.entries()].filter(([v]) => v !== '').sort((a, b) => b[1].rows - a[1].rows);
+  const slots = maxGroups - (empty ? 1 : 0);
+  let groups: CorpusGroup[];
+  if (named.length <= slots) groups = named.map(([v, g]) => toGroup(v, g));
+  else {
+    const keep = named.slice(0, slots - 1).map(([v, g]) => toGroup(v, g));
+    const rest = { rows: 0, ids: new Set<number>(), urns: new Set<string>() };
+    for (const [, g] of named.slice(slots - 1)) {
+      rest.rows += g.rows;
+      g.ids.forEach((x) => rest.ids.add(x));
+      g.urns.forEach((x) => rest.urns.add(x));
+    }
+    groups = [...keep, toGroup(OTHER_GROUP, rest)];
+  }
+  if (empty) groups.push(toGroup('', empty));
+  return groups;
+}

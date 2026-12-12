@@ -3,6 +3,8 @@ import { ViewSwitcher } from './components/ViewSwitcher';
 import { DialogPanel } from './components/DialogPanel';
 import { ServerStatus } from './components/ServerStatus';
 import { CORPUS_FILE_ACCEPT, corpusFromFile } from './corpusUpload';
+import { CorpusGroup, CorpusTable, readCorpusTable } from './excelCorpusParser';
+import { GroupUploadDialog, groupValueLabel } from './components/GroupUploadDialog';
 import { ViewTileContext } from './ViewTileSlot';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -275,6 +277,10 @@ export const App: React.FC = () => {
   const corpusFileRef = useRef<HTMLInputElement>(null);
   const [corpusUploading, setCorpusUploading] = useState(false);
   const [corpusUploadError, setCorpusUploadError] = useState<string | null>(null);
+  // An uploaded table with more columns: offered to split into a corpus per value of one column.
+  const [groupUpload, setGroupUpload] = useState<{ fileName: string; table: CorpusTable } | null>(null);
+  const [groupUploadBusy, setGroupUploadBusy] = useState(false);
+  const [groupUploadError, setGroupUploadError] = useState<string | null>(null);
   const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
     setComposerSheet((cur) => (cur === sheet ? null : sheet));
   /** Closing a sheet with × or Escape returns focus to the chip that opened it. */
@@ -1102,11 +1108,13 @@ export const App: React.FC = () => {
   const visibleCorpora = savedCorpora.filter((sc) => fitsDoctype(corpusDoctypeOf(sc), doctype));
 
   /** Puts a corpus first in «Mine korpus» (at most 25), replacing one with the same token or name. */
-  const saveCorpusEntry = (c: Omit<SavedCorpusEntry, 'id' | 'savedAt'>) => {
+  const saveCorpusEntry = (c: Omit<SavedCorpusEntry, 'id' | 'savedAt'>): string => {
+    // Unique even when several are saved in one go (a split upload).
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setSavedCorpora((prev) => {
       const entry: SavedCorpusEntry = {
         ...c,
-        id: `${Date.now()}`,
+        id,
         savedAt: new Date().toLocaleDateString('nb-NO'),
       };
       const filtered = prev.filter((x) => x.corpusToken !== entry.corpusToken && x.label !== entry.label);
@@ -1118,6 +1126,7 @@ export const App: React.FC = () => {
       }
       return next;
     });
+    return id;
   };
 
   // The ticked corpora (with the year cut, if any) merged into one new corpus by the server.
@@ -1178,11 +1187,67 @@ export const App: React.FC = () => {
     setCorpusUploadError(null);
     try {
       handleCorpusUpdate(await corpusFromFile(baseUrl, file, t));
+      // A table with more columns than the ids: offer to split it into groups to compare.
+      try {
+        const table = await readCorpusTable(file);
+        if (table) {
+          setGroupUploadError(null);
+          setGroupUpload({ fileName: file.name, table });
+        }
+      } catch {
+        // the whole file is still the corpus
+      }
     } catch (err) {
       setCorpusUploadError(err instanceof Error ? err.message : String(err));
     } finally {
       setCorpusUploading(false);
       if (corpusFileRef.current) corpusFileRef.current.value = '';
+    }
+  };
+
+  /** Makes a corpus per chosen group of an uploaded table, saves them under My corpora and compares them. */
+  const buildGroupCorpora = async (column: string, groups: CorpusGroup[]) => {
+    if (!groupUpload) return;
+    setGroupUploadBusy(true);
+    setGroupUploadError(null);
+    const base = groupUpload.fileName;
+    try {
+      const built = await Promise.all(
+        groups.map(async (g) => {
+          const req: { dhlabids?: number[]; urns?: string[] } = {};
+          if (g.dhlabids.length > 0) req.dhlabids = g.dhlabids;
+          if (g.urns.length > 0) req.urns = g.urns;
+          const { data, clientMs } = await buildCorpusRequest(baseUrl, req);
+          return { g, data, clientMs };
+        })
+      );
+      const usable = built.filter((b) => b.data.size > 0);
+      if (usable.length < 2) throw new Error(t.uploadNoIds(base));
+      const corpora: CompareCorpus[] = usable.map(({ g, data, clientMs }, j) => {
+        const label = `${base} · ${column} = ${groupValueLabel(g.value, t)}`;
+        const sourceDescription = `Roaring (${clientMs} ms)`;
+        // Like a plain upload, the groups carry no collection of their own (an id list is taken as books).
+        const id = saveCorpusEntry({ label, corpusToken: data.corpusToken, size: data.size, sourceDescription });
+        const groupDoctype = corpusDoctypeOf({});
+        return {
+          id,
+          label,
+          corpus: { enabled: true, label, corpusToken: data.corpusToken, filterIds: [], size: data.size, sourceDescription, doctype: groupDoctype },
+          doctype: groupDoctype,
+          color: SERIES_COLORS[j % SERIES_COLORS.length],
+        };
+      });
+      setCompareIds(corpora.map((c) => c.id));
+      setGroupUpload(null);
+      // Leave the start page so the comparison shows (when there are words to search).
+      if (parsedList.length > 0) setHasSearched(true);
+      const tab = activeTab === 'trends' ? 'trends' : 'overview';
+      if (tab !== activeTab) setActiveTab(tab);
+      void executeCompare(tab === 'overview' ? 'count' : 'trend', parsedList, corpora);
+    } catch (err) {
+      setGroupUploadError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setGroupUploadBusy(false);
     }
   };
 
@@ -2075,6 +2140,18 @@ export const App: React.FC = () => {
             <form onSubmit={handleFormSubmit} className="command-form">
               {!hasSearched && (
                 <h1 className="composer-hello">{t.startPrompt}</h1>
+              )}
+              {groupUpload && (
+                <GroupUploadDialog
+                  t={t}
+                  fileName={groupUpload.fileName}
+                  table={groupUpload.table}
+                  maxGroups={MAX_COMPARE}
+                  busy={groupUploadBusy}
+                  error={groupUploadError}
+                  onClose={() => setGroupUpload(null)}
+                  onBuild={(column, groups) => void buildGroupCorpora(column, groups)}
+                />
               )}
               {composerSheet && (
                 <DialogPanel
