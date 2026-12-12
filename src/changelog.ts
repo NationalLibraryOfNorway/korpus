@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.27';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.28';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.28',
+    date: '2026-12-12',
+    title: { no: 'Fast topplinje, og appen husker visning og korpus', nn: 'Fast topplinje, og appen hugsar vising og korpus', en: 'A fixed top bar, and the app remembers view and corpus' },
+    items: {
+      no: ['Topplinjen blir stående øverst når du blar, så oppdateringer, hjelp og innstillinger alltid er for hånden.', 'Siste visning og siste korpus huskes til neste besøk, så første søk havner der du slapp.'],
+      nn: ['Topplinja blir ståande øvst når du blar, så oppdateringar, hjelp og innstillingar alltid er for handa.', 'Siste vising og siste korpus blir hugsa til neste besøk, så første søk hamnar der du slapp.'],
+      en: ['The top bar stays at the top as you scroll, so updates, help and settings are always at hand.', 'The last view and corpus are remembered until your next visit, so the first search lands where you left off.'],
+    },
+  },
   {
     version: '2026-12-12.27',
     date: '2026-12-12',

@@ -4327,3 +4327,13 @@ tbody th {
 .compare-heat-total .compare-swatch {
   margin-inline-end: 0.35rem;
 }
+
+/* The top bar stays in place: update notices, help and settings are always within reach. */
+.nb-page[data-pills='on'] .nb-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+}
+html {
+  scroll-padding-block-start: 4rem;
+}

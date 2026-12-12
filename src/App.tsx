@@ -72,6 +72,38 @@ import { PanelOptionsContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
+const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect'];
+
+/** The last view and corpus are remembered, so the next visit's first search lands where the last one left off. */
+const LAST_TAB_KEY = 'neo-dhlab-last-tab';
+const LAST_CORPUS_KEY = 'neo-dhlab-last-corpus';
+const WHOLE_COLLECTION: ActiveCorpus = {
+  enabled: false,
+  label: 'Hele samlingen',
+  corpusToken: null,
+  filterIds: [],
+  size: 0,
+  sourceDescription: '',
+};
+function loadLastTab(): TabId {
+  try {
+    const v = localStorage.getItem(LAST_TAB_KEY) as TabId | null;
+    return v && TAB_IDS.includes(v) ? v : 'overview';
+  } catch {
+    return 'overview';
+  }
+}
+function loadLastCorpus(): ActiveCorpus {
+  try {
+    const c = JSON.parse(localStorage.getItem(LAST_CORPUS_KEY) ?? 'null') as ActiveCorpus | null;
+    if (c && c.enabled && typeof c.corpusToken === 'string' && c.corpusToken && typeof c.size === 'number') {
+      return { ...c, filterIds: [] };
+    }
+  } catch {
+    // fall back to the whole collection
+  }
+  return WHOLE_COLLECTION;
+}
 
 const RECENT_STORAGE_KEY = 'neo_dhlab_recent_queries_v1';
 const SAVED_CORPORA_KEY = 'neo_dhlab_saved_corpora_v1';
@@ -303,14 +335,18 @@ export const App: React.FC = () => {
   };
 
   // Corpus context state
-  const [corpus, setCorpus] = useState<ActiveCorpus>({
-    enabled: false,
-    label: 'Hele samlingen',
-    corpusToken: null,
-    filterIds: [],
-    size: 0,
-    sourceDescription: '',
-  });
+  const [corpus, setCorpus] = useState<ActiveCorpus>(loadLastCorpus);
+  useEffect(() => {
+    try {
+      if (corpus.enabled && corpus.corpusToken) {
+        localStorage.setItem(LAST_CORPUS_KEY, JSON.stringify({ ...corpus, filterIds: [] }));
+      } else {
+        localStorage.removeItem(LAST_CORPUS_KEY);
+      }
+    } catch {
+      // storage full or unavailable: the corpus is simply not remembered
+    }
+  }, [corpus]);
   // Words in the corpus and books that have metadata but no text yet; fetched in the background.
   const [corpusTextStats, setCorpusTextStats] = useState<CorpusTextStats | null>(null);
   const [corpusDialogOpen, setCorpusDialogOpen] = useState<boolean>(false);
@@ -342,7 +378,14 @@ export const App: React.FC = () => {
   };
 
   // Active option tab ABOVE the search input
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [activeTab, setActiveTab] = useState<TabId>(loadLastTab);
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_TAB_KEY, activeTab);
+    } catch {
+      // not remembered
+    }
+  }, [activeTab]);
 
   // Search expression state + recent queries in localStorage
   const [queryText, setQueryText] = useState<string>('demokrati, diktatur');
