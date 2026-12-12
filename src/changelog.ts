@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.30';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.31';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.31',
+    date: '2026-12-12',
+    title: { no: 'Én valgdialog, og sammenligning kan snus', nn: 'Éin valdialog, og samanlikning kan snuast', en: 'One options dialog, and comparisons can be flipped' },
+    items: {
+      no: ['Valgene for en visning åpner i én dialog, med en seksjon per gruppe av valg.', 'Sammenligning har ett felles valg, «Grupper etter: Ord / Korpus», for både Telling og Trender. I Trender velger du i tillegg Linjer eller Varmekart; med Linjer blir det et panel per ord eller per korpus.'],
+      nn: ['Vala for ei vising opnar i éin dialog, med ein seksjon per gruppe av val.', 'Samanlikning har eitt felles val, «Grupper etter: Ord / Korpus», for både Teljing og Trendar. I Trendar vel du i tillegg Linjer eller Varmekart; med Linjer blir det eit panel per ord eller per korpus.'],
+      en: ['The options for a view open in one dialog, with a section per group of options.', 'Comparison has one shared choice, «Group by: Word / Corpus», for both Counts and Trends. In Trends you also choose Lines or Heatmap; with Lines you get a panel per word or per corpus.'],
+    },
+  },
   {
     version: '2026-12-12.30',
     date: '2026-12-12',

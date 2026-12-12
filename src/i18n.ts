@@ -98,6 +98,8 @@ export interface UiStrings {
   compareHeatTimeNote: (bin: number, outer: 'word' | 'corpus') => string;
   compareHeatTotalNote: (outer: 'word' | 'corpus') => string;
   compareHeatCorpus: string;
+  compareLayoutLines: string;
+  comparePanelView: string;
   compareHeatOuterLabel: string;
   compareHeatOuterWord: string;
   compareHeatOuterCorpus: string;
@@ -517,6 +519,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     compareHeatTotalNote: (outer) =>
       `Treff per million ord for hele perioden. Fargestyrken er regnet per rad: det sterkeste feltet er ${outer === 'word' ? 'korpuset der uttrykket er vanligst' : 'uttrykket som er vanligst i korpuset'}. Styrken følger kvadratroten.`,
     compareHeatCorpus: 'Korpus',
+    compareLayoutLines: 'Linjer',
+    comparePanelView: 'I hvert panel',
     compareHeatOuterLabel: 'Grupper etter',
     compareHeatOuterWord: 'Ord',
     compareHeatOuterCorpus: 'Korpus',
@@ -1046,6 +1050,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     compareHeatTotalNote: (outer) =>
       `Hits per million words for the whole period. Colour strength is per row: the strongest cell is ${outer === 'word' ? 'the corpus where the expression is most common' : 'the expression most common in the corpus'}. Strength follows the square root.`,
     compareHeatCorpus: 'Corpus',
+    compareLayoutLines: 'Lines',
+    comparePanelView: 'In each panel',
     compareHeatOuterLabel: 'Group by',
     compareHeatOuterWord: 'Word',
     compareHeatOuterCorpus: 'Corpus',

@@ -97,6 +97,8 @@ export const NN_STRINGS: UiStrings = {
   compareHeatTotalNote: (outer) =>
     `Treff per million ord for heile perioden. Fargestyrken er rekna per rad: det sterkaste feltet er ${outer === 'word' ? 'korpuset der uttrykket er vanlegast' : 'uttrykket som er vanlegast i korpuset'}. Styrken følgjer kvadratrota.`,
   compareHeatCorpus: 'Korpus',
+  compareLayoutLines: 'Linjer',
+  comparePanelView: 'I kvart panel',
   compareHeatOuterLabel: 'Grupper etter',
   compareHeatOuterWord: 'Ord',
   compareHeatOuterCorpus: 'Korpus',

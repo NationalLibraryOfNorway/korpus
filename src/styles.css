@@ -3727,6 +3727,11 @@ tbody th {
   justify-content: flex-start;
   pointer-events: none;
 }
+.panel-options-section + .panel-options-section {
+  margin-block-start: 0.6rem;
+  padding-block-start: 0.6rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
 .panel-options-host > .dialog-panel {
   max-inline-size: min(100%, 52rem);
   max-block-size: 70vh;

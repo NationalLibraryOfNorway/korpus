@@ -24,9 +24,10 @@ interface CompareViewProps {
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
 /** How the trends of M corpora × N expressions are laid out. */
-type CompareLayout = 'byWord' | 'byCorpus' | 'heatmap';
-const LAYOUTS: CompareLayout[] = ['byWord', 'byCorpus', 'heatmap'];
-const LAYOUT_KEY = 'neo-dhlab-compare-layout';
+/** Trends draw lines (a panel per group) or a heatmap; which of words and corpora is outermost is a choice of its own. */
+type CompareForm = 'lines' | 'heatmap';
+const FORMS: CompareForm[] = ['lines', 'heatmap'];
+const FORM_KEY = 'neo-dhlab-compare-form';
 const HEAT_KEY = 'neo-dhlab-compare-heat';
 const HEAT_OUTER_KEY = 'neo-dhlab-compare-heat-outer';
 
@@ -53,40 +54,37 @@ function useStored<T extends string>(key: string, allowed: readonly T[], fallbac
 /** The search repeated in several corpora: a count table, or one trend chart per expression with a line per corpus. */
 export function CompareView({ t, kind, list, corpora, counts, totals, trends, loading, error }: CompareViewProps) {
   const themed = useThemedColor();
-  const [layout, setLayout] = useStored<CompareLayout>(LAYOUT_KEY, LAYOUTS, 'byWord');
+  const [form, setForm] = useStored<CompareForm>(FORM_KEY, FORMS, 'lines');
   const [heatMode, setHeatMode] = useStored<HeatMode>(HEAT_KEY, ['time', 'total'], 'time');
   const [heatOuter, setHeatOuter] = useStored<HeatOuter>(HEAT_OUTER_KEY, ['word', 'corpus'], 'word');
-  const layoutName = (l: CompareLayout) =>
-    l === 'byWord' ? t.compareLayoutByWord : l === 'byCorpus' ? t.compareLayoutByCorpus : t.compareLayoutHeatmap;
-  const layoutPill = kind === 'trend' && (
-    <ToolPill
-      id="compare-layout"
-      label={t.compareLayoutLabel}
-      summary={layout === 'heatmap' ? `${layoutName(layout)} · ${heatMode === 'time' ? t.compareHeatTime : t.compareHeatTotal} · ${heatOuter === 'word' ? t.compareHeatOuterWord : t.compareHeatOuterCorpus}` : layoutName(layout)}
-    >
+  const formName = (f: CompareForm) => (f === 'lines' ? t.compareLayoutLines : t.compareLayoutHeatmap);
+  // One set of compare options for counts and trends: words or corpora outermost, and for trends lines or a heatmap.
+  const layoutPill = (
+    <ToolPill id="compare-layout" label={t.compareLayoutLabel}>
       <div className="trend-toolbar">
-        <div className="view-switch" role="group" aria-label={t.compareLayoutLabel}>
-          {LAYOUTS.map((l) => (
-            <button type="button" key={l} className="view-switch-btn" aria-pressed={layout === l} onClick={() => setLayout(l)}>
-              {layoutName(l)}
-            </button>
-          ))}
-        </div>
-        {layout === 'heatmap' && (
-          <div className="view-switch" role="group" aria-label={t.compareLayoutHeatmap}>
-            {(['time', 'total'] as HeatMode[]).map((m) => (
-              <button type="button" key={m} className="view-switch-btn" aria-pressed={heatMode === m} onClick={() => setHeatMode(m)}>
-                {m === 'time' ? t.compareHeatTime : t.compareHeatTotal}
+        {kind === 'trend' && (
+          <div className="view-switch" role="group" aria-label={t.compareLayoutLabel}>
+            <span className="view-switch-caption muted">{t.compareLayoutLabel}</span>
+            {FORMS.map((f) => (
+              <button type="button" key={f} className="view-switch-btn" aria-pressed={form === f} onClick={() => setForm(f)}>
+                {formName(f)}
               </button>
             ))}
           </div>
         )}
-        {layout === 'heatmap' && (
-          <div className="view-switch" role="group" aria-label={t.compareHeatOuterLabel}>
-            <span className="view-switch-caption muted">{t.compareHeatOuterLabel}</span>
-            {(['word', 'corpus'] as HeatOuter[]).map((o) => (
-              <button type="button" key={o} className="view-switch-btn" aria-pressed={heatOuter === o} onClick={() => setHeatOuter(o)}>
-                {o === 'word' ? t.compareHeatOuterWord : t.compareHeatOuterCorpus}
+        <div className="view-switch" role="group" aria-label={t.compareHeatOuterLabel}>
+          <span className="view-switch-caption muted">{t.compareHeatOuterLabel}</span>
+          {(['word', 'corpus'] as HeatOuter[]).map((o) => (
+            <button type="button" key={o} className="view-switch-btn" aria-pressed={heatOuter === o} onClick={() => setHeatOuter(o)}>
+              {o === 'word' ? t.compareHeatOuterWord : t.compareHeatOuterCorpus}
+            </button>
+          ))}
+        </div>
+        {kind === 'trend' && form === 'heatmap' && (
+          <div className="view-switch" role="group" aria-label={t.compareLayoutHeatmap}>
+            {(['time', 'total'] as HeatMode[]).map((m) => (
+              <button type="button" key={m} className="view-switch-btn" aria-pressed={heatMode === m} onClick={() => setHeatMode(m)}>
+                {m === 'time' ? t.compareHeatTime : t.compareHeatTotal}
               </button>
             ))}
           </div>
@@ -106,7 +104,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
       {kind === 'trend' && (
         <div className="compare-trend-head">
           <ViewTileSlot />
-          {layout === 'heatmap' && pendingNote}
+          {form === 'heatmap' && pendingNote}
         </div>
       )}
       {error && (
@@ -127,12 +125,12 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
       )}
       {kind === 'count' && loading && <PendingStatus label={t.countingStatus} />}
       {kind === 'count' ? (
-        <CountTable t={t} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />
-      ) : layout === 'heatmap' ? (
+        <CountTable t={t} outer={heatOuter} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />
+      ) : form === 'heatmap' ? (
         <>
           <CompareHeatmap t={t} mode={heatMode} outer={heatOuter} list={list} corpora={corpora} trends={trends} />
         </>
-      ) : layout === 'byCorpus' ? (
+      ) : heatOuter === 'corpus' ? (
         corpora.map((c, idx) => {
           // One chart per corpus, a line per expression in the colours the expressions have in a single trend chart.
           const series: TrendSeriesItem[] = [];
@@ -199,6 +197,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
 
 function CountTable({
   t,
+  outer,
   list,
   corpora,
   counts,
@@ -206,19 +205,43 @@ function CountTable({
   loading,
 }: {
   t: UiStrings;
+  outer: HeatOuter;
   list: ParsedQuery[];
   corpora: CompareCorpus[];
   counts: Record<string, CompareCount>;
   totals: Record<string, CompareTotals>;
   loading: boolean;
 }) {
+  const ppmOf = (i: number, c: CompareCorpus) => {
+    const r = counts[compareKey(i, c.id)];
+    const tot = totals[c.id];
+    return r && tot && tot.tokens > 0 ? (r.result.total / tot.tokens) * 1e6 : null;
+  };
+  // Rows grouped by the outer dimension; the bars are scaled within each group.
+  const groups =
+    outer === 'word'
+      ? list.map((p, i) => ({
+          key: `w${i}`,
+          head: <code>{p.raw}</code>,
+          members: corpora.map((c) => ({ i, c })),
+        }))
+      : corpora.map((c) => ({
+          key: `c${c.id}`,
+          head: (
+            <>
+              <span className="compare-swatch" style={{ background: c.color }} aria-hidden="true" />
+              {c.label}
+            </>
+          ),
+          members: list.map((_, i) => ({ i, c })),
+        }));
   return (
     <div className="table-wrapper">
       <table className="compare-count-table">
         <thead>
           <tr>
-            <th scope="col">{t.compareExprCol}</th>
-            <th scope="col">{t.compareCorpusCol}</th>
+            <th scope="col">{outer === 'word' ? t.compareExprCol : t.compareCorpusCol}</th>
+            <th scope="col">{outer === 'word' ? t.compareCorpusCol : t.compareExprCol}</th>
             <th scope="col" className="num">{t.compareHitsCol}</th>
             <th scope="col" className="num">{t.compareDocsCol}</th>
             <th scope="col" className="num">{t.compareCoverageCol}</th>
@@ -227,28 +250,30 @@ function CountTable({
           </tr>
         </thead>
         <tbody>
-          {list.map((p, i) => {
-            const ppms = corpora.map((c) => {
-              const r = counts[compareKey(i, c.id)];
-              const tot = totals[c.id];
-              return r && tot && tot.tokens > 0 ? (r.result.total / tot.tokens) * 1e6 : null;
-            });
+          {groups.map((g) => {
+            const ppms = g.members.map(({ i, c }) => ppmOf(i, c));
             const maxPpm = Math.max(0, ...ppms.map((v) => v ?? 0));
-            return corpora.map((c, j) => {
+            return g.members.map(({ i, c }, j) => {
               const r = counts[compareKey(i, c.id)];
               const tot = totals[c.id];
               const ppm = ppms[j];
               const coverage = r && tot && tot.docs > 0 ? (r.result.docs / tot.docs) * 100 : null;
               return (
-                <tr key={`${i}|${c.id}`} className={j === 0 ? 'compare-group-start' : undefined}>
+                <tr key={`${g.key}|${i}|${c.id}`} className={j === 0 ? 'compare-group-start' : undefined}>
                   {j === 0 && (
-                    <th scope="rowgroup" rowSpan={corpora.length}>
-                      <code>{p.raw}</code>
+                    <th scope="rowgroup" rowSpan={g.members.length}>
+                      {g.head}
                     </th>
                   )}
                   <td>
-                    <span className="compare-swatch" style={{ background: c.color }} aria-hidden="true" />
-                    {c.label}
+                    {outer === 'word' ? (
+                      <>
+                        <span className="compare-swatch" style={{ background: c.color }} aria-hidden="true" />
+                        {c.label}
+                      </>
+                    ) : (
+                      <code>{list[i].raw}</code>
+                    )}
                   </td>
                   <td className="num">{r ? fmt(r.result.total) : loading ? '…' : '–'}</td>
                   <td className="num">{r ? fmt(r.result.docs) : loading ? '…' : '–'}</td>

@@ -2263,7 +2263,19 @@ export const App: React.FC = () => {
           <ViewTileContext.Provider value={viewTileContext}>
           <div className="workbench-body" ref={trackResultsArea}>
             <div className="workbench-panel-area">
-              <div className="panel-options-host" ref={setPanelOptionsHost} />
+              {/* One options dialog for the view; every option pill of the panel adds a section to its body. */}
+              <div className="panel-options-host">
+                {panelOptionsOpen && panelOptionPills > 0 && (
+                  <DialogPanel
+                    title={t.panelOptions}
+                    closeLabel={t.closeBtn}
+                    onClose={closePanelOptions}
+                    className="panel-options-dialog"
+                  >
+                    <div className="panel-options-sections" ref={setPanelOptionsHost} />
+                  </DialogPanel>
+                )}
+              </div>
               {viewTileSlots === 0 && <div className="panel-head">{viewTile}</div>}
               {serverBusy && (
                 <div role="status" aria-live="polite" className="server-busy-banner">

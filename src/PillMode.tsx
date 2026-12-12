@@ -10,7 +10,7 @@ import { DialogPanel } from './components/DialogPanel';
 export interface PanelOptionsValue {
   open: boolean;
   register: () => () => void;
-  /** Where the options dialog floats (top of the results area); inline when missing. */
+  /** The body of the view's one options dialog: each panel pill adds its section there; inline when missing. */
   host: HTMLElement | null;
   close: () => void;
   title: string;
@@ -81,19 +81,17 @@ export function ToolPill({
   };
   if (isPanel) {
     if (!panelOptions.open) return null;
-    // A dialog over the results: the controls keep their state (a portal stays in this tree),
-    // and the results change under it as the options are set.
-    const dialog = (
-      <DialogPanel
-        title={panelOptions.title}
-        closeLabel={panelOptions.closeLabel}
-        onClose={panelOptions.close}
-        className={`panel-options-dialog${className ? ` ${className}` : ''}`}
+    // A section of the view's one options dialog over the results: the controls keep their state
+    // (a portal stays in this tree), and the results change under it as the options are set.
+    const section = (
+      <section
+        className={`panel-options-section${className ? ` ${className}` : ''}`}
+        aria-label={title ?? (typeof label === 'string' ? label : undefined)}
       >
         {children}
-      </DialogPanel>
+      </section>
     );
-    return panelOptions.host ? createPortal(dialog, panelOptions.host) : dialog;
+    return panelOptions.host ? createPortal(section, panelOptions.host) : section;
   }
   return (
     <div className={`tool-pill${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}>

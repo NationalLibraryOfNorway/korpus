@@ -1265,7 +1265,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         summary={`${view === 'lines' ? t.viewLines : view === 'heatmap' ? t.viewHeatmap : view === 'circles' ? t.viewCircles : t.viewBreadth}${isBreadth ? '' : ` · ${metricShortLabel}`}`}
       >
       <div className="trend-toolbar">
-        <div className="view-switch" role="group" aria-label={t.trendViewLabel}>
+        <div className="view-switch" role="group" aria-label={shared ? t.comparePanelView : t.trendViewLabel}>
+          {shared && <span className="view-switch-caption muted">{t.comparePanelView}</span>}
           {VIEWS.map((v) => (
             <button
               type="button"
