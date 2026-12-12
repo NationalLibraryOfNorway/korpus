@@ -1,5 +1,5 @@
 import { ActiveCorpus, buildCorpusRequest } from './api';
-import { namedPeriodRanges, rangesNode } from './periods';
+import { DateRange, namedPeriodRanges, rangesNode } from './periods';
 
 /**
  * Corpora ready from the start, kept as recipes (a /corpus query), not as tokens: about 100 bytes each in the
@@ -17,7 +17,10 @@ export type PresetCorpusId =
   | 'chemistry'
   | 'food'
   | 'easter'
-  | 'summer';
+  | 'summer'
+  | 'advent'
+  | 'christmas'
+  | 'newyear';
 
 export interface PresetCorpus {
   id: PresetCorpusId;
@@ -32,9 +35,20 @@ const books = { k: 'doctype', v: 'digibok' };
 const ddc = (...prefixes: string[]) =>
   prefixes.length === 1 ? { k: 'ddc', prefix: prefixes[0] } : { or: prefixes.map((p) => ({ k: 'ddc', prefix: p })) };
 const bookQuery = (node: Record<string, unknown>) => () => ({ and: [node, years, books] });
-const newsPeriod = (period: 'easter' | 'summer') => () => ({
-  and: [rangesNode(namedPeriodRanges(period, FROM, TO)), { k: 'doctype', v: 'digavis' }],
-});
+const newsRanges = (ranges: (year: number) => DateRange) => () => {
+  const all: DateRange[] = [];
+  for (let y = FROM; y <= TO; y += 1) all.push(ranges(y));
+  return { and: [rangesNode(all), { k: 'doctype', v: 'digavis' }] };
+};
+const newsPeriod = (period: 'easter' | 'summer') => newsRanges((y) => namedPeriodRanges(period, y, y)[0]);
+
+/** First Sunday of Advent: the fourth Sunday before Christmas Day (27 November to 3 December). */
+function adventSunday(year: number): number {
+  const christmas = new Date(Date.UTC(year, 11, 25));
+  const back = christmas.getUTCDay() === 0 ? 28 : 21 + christmas.getUTCDay();
+  const d = new Date(christmas.getTime() - back * 86_400_000);
+  return year * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
 
 /** In menu order: literature, then subjects by Dewey, then newspaper periods. */
 export const PRESET_CORPORA: PresetCorpus[] = [
@@ -52,6 +66,10 @@ export const PRESET_CORPORA: PresetCorpus[] = [
   { id: 'food', doctype: ['digibok'], query: bookQuery(ddc('641')) },
   { id: 'easter', doctype: ['digavis'], query: newsPeriod('easter') },
   { id: 'summer', doctype: ['digavis'], query: newsPeriod('summer') },
+  // Advent: from the first Sunday of Advent to 23 December (few newspapers come out on Sundays themselves).
+  { id: 'advent', doctype: ['digavis'], query: newsRanges((y) => ({ from: adventSunday(y), to: y * 10000 + 1223 })) },
+  { id: 'christmas', doctype: ['digavis'], query: newsRanges((y) => ({ from: y * 10000 + 1221, to: y * 10000 + 1227 })) },
+  { id: 'newyear', doctype: ['digavis'], query: newsRanges((y) => ({ from: y * 10000 + 1230, to: (y + 1) * 10000 + 101 })) },
 ];
 
 export const PRESET_ID_PREFIX = 'preset:';

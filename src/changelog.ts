@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.23';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.24';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.24',
+    date: '2026-12-12',
+    title: { no: 'Advent, jul og nyttår', nn: 'Advent, jul og nyttår', en: 'Advent, Christmas and New Year' },
+    items: {
+      no: ['Tre nye ferdige korpus med aviser 1950–2025: advent (første søndag i advent til 23. desember), jul (21.–27. desember) og nyttår (30. desember til 1. januar).'],
+      nn: ['Tre nye ferdige korpus med aviser 1950–2025: advent (første sundag i advent til 23. desember), jul (21.–27. desember) og nyttår (30. desember til 1. januar).'],
+      en: ['Three new ready-made newspaper corpora for 1950–2025: Advent (first Sunday of Advent to 23 December), Christmas (21–27 December) and New Year (30 December to 1 January).'],
+    },
+  },
   {
     version: '2026-12-12.23',
     date: '2026-12-12',
