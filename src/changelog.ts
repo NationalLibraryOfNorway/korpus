@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.19';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.20';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.20',
+    date: '2026-12-12',
+    title: { no: 'Ferdige korpus', nn: 'Ferdige korpus', en: 'Ready-made corpora' },
+    items: {
+      no: [
+        'Under «Mine korpus» ligger ti ferdige korpus for 1950–2025: skjønnlitteratur, faglitteratur, historie, samfunnsfag, religion, biologi, kjemi og mat og drikke (etter Dewey), og aviser i påsken og i fellesferien.',
+        'De bygges første gang du velger dem, på under et sekund, og kan også sammenlignes med hverandre under «Sammenlign korpus».',
+      ],
+      nn: [
+        'Under «Mine korpus» ligg ti ferdige korpus for 1950–2025: skjønnlitteratur, faglitteratur, historie, samfunnsfag, religion, biologi, kjemi og mat og drikke (etter Dewey), og aviser i påska og i fellesferien.',
+        'Dei blir bygde første gong du vel dei, på under eitt sekund, og kan også samanliknast med kvarandre under «Samanlikn korpus».',
+      ],
+      en: [
+        'Under «My corpora» there are ten ready-made corpora for 1950–2025: fiction, non-fiction, history, social sciences, religion, biology, chemistry and food and drink (by Dewey), and newspapers at Easter and in the summer holiday.',
+        'They are built the first time you pick them, in under a second, and can be compared with each other under «Compare corpora».',
+      ],
+    },
+  },
   {
     version: '2026-12-12.19',
     date: '2026-12-12',

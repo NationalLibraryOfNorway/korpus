@@ -4139,3 +4139,16 @@ tbody th {
   font-weight: 700;
   color: var(--typicality, #0b5f8a);
 }
+
+/* Ready-made corpora in the corpus menu: a small heading over the group, then «Mine korpus». */
+.preset-corpora {
+  display: flex;
+  flex-direction: column;
+}
+.preset-corpora-head {
+  padding: 0.6rem 0.75rem 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

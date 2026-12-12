@@ -200,6 +200,8 @@ export interface ActiveCorpus {
   sourceDescription: string;
   /** Document types the corpus was built for, when known (not for uploaded lists or pasted tokens). */
   doctype?: string[];
+  /** Set for a ready-made corpus (presetCorpora.ts): it is not saved under «Mine korpus». */
+  presetId?: string;
 }
 
 export interface SearchLogEntry {

@@ -79,6 +79,10 @@ export interface UiStrings {
   docsLayoutList: string;
   docsLayoutCovers: string;
   docsLayoutClusters: string;
+  presetCorporaHeader: string;
+  presetBuilding: string;
+  presetCorpusLabel: (id: string) => string;
+  presetCorpusNote: (id: string) => string;
   docsClusterCount: string;
   docsClustering: string;
   docsClusterHead: (n: number) => string;
@@ -475,6 +479,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutList: 'Liste',
     docsLayoutCovers: 'Forsider',
     docsLayoutClusters: 'Klynger',
+    presetCorporaHeader: 'Ferdige korpus',
+    presetBuilding: 'Bygger …',
+    presetCorpusLabel: (id) => `${({ fiction: 'Skjønnlitteratur', nonfiction: 'Faglitteratur', history: 'Historie', social: 'Samfunnsfag', religion: 'Religion', biology: 'Biologi', chemistry: 'Kjemi', food: 'Mat og drikke', easter: 'Aviser i påsken', summer: 'Aviser i fellesferien' } as Record<string, string>)[id] ?? id} 1950–2025`,
+    presetCorpusNote: (id) => ({ fiction: 'Bøker med litterær form skjønnlitteratur', nonfiction: 'Bøker med litterær form faglitteratur', history: 'Dewey 930–990, uten geografi og biografi', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, med botanikk og zoologi', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palmesøndag til 2. påskedag hvert år', summer: 'Uke 28–30 hvert år' } as Record<string, string>)[id] ?? '',
     docsClusterCount: 'Antall klynger',
     docsClustering: 'Grupperer dokumentene etter kollokatene …',
     docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument' : 'dokumenter'}`,
@@ -980,6 +988,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutList: 'List',
     docsLayoutCovers: 'Covers',
     docsLayoutClusters: 'Clusters',
+    presetCorporaHeader: 'Ready-made corpora',
+    presetBuilding: 'Building …',
+    presetCorpusLabel: (id) => `${({ fiction: 'Fiction', nonfiction: 'Non-fiction', history: 'History', social: 'Social sciences', religion: 'Religion', biology: 'Biology', chemistry: 'Chemistry', food: 'Food and drink', easter: 'Newspapers at Easter', summer: 'Newspapers in the summer holiday' } as Record<string, string>)[id] ?? id} 1950–2025`,
+    presetCorpusNote: (id) => ({ fiction: 'Books with the literary form fiction', nonfiction: 'Books with the literary form non-fiction', history: 'Dewey 930–990, without geography and biography', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, with botany and zoology', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palm Sunday to Easter Monday each year', summer: 'Weeks 28–30 each year (the common holiday)' } as Record<string, string>)[id] ?? '',
     docsClusterCount: 'Number of clusters',
     docsClustering: 'Grouping the documents by collocates …',
     docsClusterHead: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'document' : 'documents'}`,
@@ -1498,6 +1510,8 @@ const KEEP_KEYS = new Set([
   'corpusDoctypeMismatch',
   'wholeCollectionOf',
   'compareHint',
+  'presetCorpusLabel',
+  'presetCorpusNote',
 ]);
 
 export function adaptStrings(t: UiStrings, lang: UiLang, doctype: string[]): UiStrings {

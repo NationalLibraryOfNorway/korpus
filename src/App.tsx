@@ -67,6 +67,7 @@ import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
 import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
+import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus } from './presetCorpora';
 import { PanelOptionsContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
@@ -325,6 +326,10 @@ export const App: React.FC = () => {
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
   const [savedCorpora, setSavedCorpora] = useState<SavedCorpusEntry[]>(loadSavedCorpora);
   const [corpusMenuOpen, setCorpusMenuOpen] = useState<boolean>(false);
+  // Ready-made corpora: which one is being built, and a tick that redraws once tokens arrive.
+  const [presetBuilding, setPresetBuilding] = useState<string | null>(null);
+  const [presetTick, setPresetTick] = useState(0);
+  const [presetError, setPresetError] = useState<string | null>(null);
 
   const handleOpenChangelog = () => {
     setChangelogOpen(true);
@@ -404,6 +409,13 @@ export const App: React.FC = () => {
       doctype: [d],
       color: '',
     }));
+    // Ready-made corpora join the comparison once their token is built (the picker builds them when it opens).
+    const presets: CompareCorpus[] = PRESET_CORPORA.flatMap((p) => {
+      const built = cachedPreset(p.id);
+      if (!built) return [];
+      const label = TRANSLATIONS[uiLang].presetCorpusLabel(p.id);
+      return [{ id: `${PRESET_ID_PREFIX}${p.id}`, label, corpus: presetAsCorpus(p, built, label), doctype: p.doctype, color: '' }];
+    });
     const saved: CompareCorpus[] = savedCorpora.map((sc) => ({
       id: sc.id,
       label: sc.label,
@@ -419,8 +431,8 @@ export const App: React.FC = () => {
       doctype: corpusDoctypeOf(sc),
       color: '',
     }));
-    return [...whole, ...saved];
-  }, [knownDoctypes, savedCorpora, uiLang]);
+    return [...whole, ...presets, ...saved];
+  }, [knownDoctypes, savedCorpora, uiLang, presetTick]);
 
   const compareCorpora = useMemo<CompareCorpus[]>(
     () =>
@@ -1103,7 +1115,7 @@ export const App: React.FC = () => {
     setCorpus(nextCorpus);
     setCorpusMenuOpen(false);
     setCorpusUploadError(null);
-    if (nextCorpus.enabled && nextCorpus.corpusToken && nextCorpus.size > 0) {
+    if (nextCorpus.enabled && nextCorpus.corpusToken && nextCorpus.size > 0 && !nextCorpus.presetId) {
       saveCorpusEntry({
         label: nextCorpus.label,
         corpusToken: nextCorpus.corpusToken,
@@ -1137,8 +1149,27 @@ export const App: React.FC = () => {
     else if (activeTab === 'trends') void executeTrendQueue(parsedList, startYear, endYear, corpus);
   };
 
+  /** Makes a ready-made corpus the active one, building its token the first time. */
+  const choosePreset = async (p: PresetCorpus) => {
+    setPresetBuilding(p.id);
+    setPresetError(null);
+    try {
+      const built = await buildPreset(baseUrl, p);
+      setPresetTick((n) => n + 1);
+      handleCorpusUpdate(presetAsCorpus(p, built, t.presetCorpusLabel(p.id)));
+    } catch (err) {
+      setPresetError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPresetBuilding(null);
+    }
+  };
+
   const openComparePicker = () => {
     setCorpusMenuOpen(false);
+    // Build the ready-made corpora in the background so they can be ticked.
+    for (const p of PRESET_CORPORA) {
+      if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
+    }
     compareIdsAtOpen.current = compareIds;
     cutAtOpen.current = cutKey;
     setMergeStatus(null);
@@ -1543,7 +1574,7 @@ export const App: React.FC = () => {
               </div>
             )}
 
-            {visibleCorpora.length > 0 && (
+            {(
               <button
                 type="button"
                 className="history-dropdown-btn"
@@ -1553,7 +1584,7 @@ export const App: React.FC = () => {
                   setCorpusMenuOpen((v) => !v);
                 }}
               >
-                {t.myCorpora} ({visibleCorpora.length}) ▾
+                {t.myCorpora}{visibleCorpora.length > 0 ? ` (${visibleCorpora.length})` : ''} ▾
               </button>
             )}
 
@@ -1625,6 +1656,38 @@ export const App: React.FC = () => {
                   <strong>{t.wholeCollection}</strong>{' '}
                   <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit})</span>
                 </button>
+                <div className="preset-corpora" role="group" aria-label={t.presetCorporaHeader}>
+                  <div className="preset-corpora-head muted">{t.presetCorporaHeader}</div>
+                  {PRESET_CORPORA.map((p) => {
+                    const built = cachedPreset(p.id);
+                    const unit = t.doctypeName(p.doctype[0]).toLowerCase();
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="history-item-btn preset-corpus-btn"
+                        disabled={presetBuilding !== null}
+                        title={t.presetCorpusNote(p.id)}
+                        onClick={() => void choosePreset(p)}
+                      >
+                        <strong>{t.presetCorpusLabel(p.id)}</strong>{' '}
+                        <span className="muted">
+                          {presetBuilding === p.id
+                            ? t.presetBuilding
+                            : built
+                              ? `(${built.size.toLocaleString('nb-NO')} ${unit})`
+                              : `(${t.presetCorpusNote(p.id)})`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {presetError && (
+                    <div role="alert" className="error-banner">
+                      {presetError}
+                    </div>
+                  )}
+                </div>
+                {visibleCorpora.length > 0 && <div className="preset-corpora-head muted">{t.myCorpora}</div>}
                 {visibleCorpora.map((sc) => (
                   <div
                     key={sc.id}
