@@ -3147,6 +3147,15 @@ tbody th {
 .composer-icon.history-dropdown-btn {
   font-size: 0.95rem;
 }
+/* The history button: a grey triangle with a dark edge (the edge follows the text colour in dark themes). */
+.history-triangle {
+  inline-size: 20px;
+  block-size: 18px;
+  fill: #b5b0b8;
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
 
 .composer-icon:hover {
   background: var(--accent-soft);

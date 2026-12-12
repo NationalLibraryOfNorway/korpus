@@ -2129,7 +2129,9 @@ export const App: React.FC = () => {
                         title={t.recentSearches}
                         onClick={() => setHistoryOpen((v) => !v)}
                       >
-                        <span aria-hidden="true">▾</span>
+                        <svg className="history-triangle" viewBox="0 0 16 14" aria-hidden="true">
+                          <path d="M2 2.5 H14 L8 11.5 Z" />
+                        </svg>
                       </button>
                       <button
                         type="submit"
