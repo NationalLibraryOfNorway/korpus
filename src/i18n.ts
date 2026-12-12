@@ -87,6 +87,8 @@ export interface UiStrings {
   docsClustering: string;
   docsClusterHead: (n: number) => string;
   docsClusterMake: string;
+  docsClusterSaved: string;
+  docsCorpusSaved: (label: string, size: number) => string;
   docsTypicality: (sim: number) => string;
   docsCorpusClusterLabel: (expr: string, words: string[]) => string;
   docsClustersNote: (docs: number, cols: number, seconds: number) => string;
@@ -486,7 +488,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsClusterCount: 'Antall klynger',
     docsClustering: 'Grupperer dokumentene etter kollokatene …',
     docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument' : 'dokumenter'}`,
-    docsClusterMake: 'Lag korpus av klyngen',
+    docsClusterMake: 'Lagre klyngen som korpus',
+    docsClusterSaved: 'Lagret ✓',
+    docsCorpusSaved: (label, size) =>
+      `Korpuset «${label}» (${size.toLocaleString('nb-NO')} dokumenter) er lagret under «Mine korpus». Velg det der når du vil bruke det.`,
     docsTypicality: (sim) => `typiskhet: ${sim.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
     docsClustersNote: (docs, cols, seconds) =>
@@ -995,7 +1000,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsClusterCount: 'Number of clusters',
     docsClustering: 'Grouping the documents by collocates …',
     docsClusterHead: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'document' : 'documents'}`,
-    docsClusterMake: 'Make a corpus of the cluster',
+    docsClusterMake: 'Save the cluster as a corpus',
+    docsClusterSaved: 'Saved ✓',
+    docsCorpusSaved: (label, size) =>
+      `The corpus "${label}" (${size.toLocaleString('en-GB')} documents) is saved under "My corpora". Pick it there when you want to use it.`,
     docsTypicality: (sim) => `typicality: ${sim.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
     docsClustersNote: (docs, cols, seconds) =>

@@ -2395,6 +2395,7 @@ export const App: React.FC = () => {
                     doctypeKey={doctype.join(',')}
                     doctype={doctype}
                     onCorpusChange={handleCorpusUpdate}
+                    onCorpusSave={(c) => saveCorpusEntry(c)}
                   />
                 </div>
               )}

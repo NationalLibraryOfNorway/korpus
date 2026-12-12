@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.22';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.23';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.23',
+    date: '2026-12-12',
+    title: { no: 'Klynger blir liggende', nn: 'Klynger blir liggjande', en: 'Clusters stay put' },
+    items: {
+      no: ['«Lagre klyngen som korpus» lagrer klyngen under «Mine korpus» uten å ta den i bruk. Klyngene blir stående, så du kan lagre flere av dem og velge korpus selv etterpå.'],
+      nn: ['«Lagre klynga som korpus» lagrar klynga under «Mine korpus» utan å ta henne i bruk. Klyngene blir ståande, så du kan lagre fleire av dei og velje korpus sjølv etterpå.'],
+      en: ['"Save the cluster as a corpus" saves the cluster under "My corpora" without switching to it. The clusters stay, so you can save several and pick the corpus yourself afterwards.'],
+    },
+  },
   {
     version: '2026-12-12.22',
     date: '2026-12-12',

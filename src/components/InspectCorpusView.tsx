@@ -28,6 +28,8 @@ interface InspectCorpusViewProps {
   doctype: string[];
   /** Makes a corpus the active one (and saves it under My corpora). */
   onCorpusChange: (corpus: ActiveCorpus) => void;
+  /** Saves a corpus under «Mine korpus» without making it the active one (cluster corpora). */
+  onCorpusSave: (corpus: { label: string; corpusToken: string; size: number; sourceDescription: string; doctype?: string[] }) => void;
 }
 
 /** Documents with hits to draw from: the server gives a fixed sample of this size. */
@@ -120,6 +122,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
   doctypeKey,
   doctype,
   onCorpusChange,
+  onCorpusSave,
 }) => {
   const [exprIndex, setExprIndex] = useState(0);
   const [layout, setLayoutState] = useState<DocsLayout>(loadDocsLayout);
@@ -160,7 +163,9 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
   // Picked documents stay picked across new samples and searches, until a corpus is made of them.
   const [picks, setPicks] = useState<Map<number, BookMetadataRow>>(() => new Map());
   const [making, setMaking] = useState(false);
-  const [made, setMade] = useState<{ label: string; size: number } | null>(null);
+  const [made, setMade] = useState<{ label: string; size: number; savedOnly?: boolean } | null>(null);
+  // Clusters saved as corpora in this clustering, by index: the clusters stay, and the button says it is done.
+  const [savedClusters, setSavedClusters] = useState<Set<number>>(() => new Set());
   const [makeError, setMakeError] = useState<string | null>(null);
   const togglePick = (m: BookMetadataRow) =>
     setPicks((prev) => {
@@ -281,6 +286,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
         const samples = top.map((ids) => ids.map((id) => byId.get(id)).filter((r): r is BookMetadataRow => Boolean(r)));
         if (signal.aborted) return;
         setClusterView({ key, k: clusterK, clustering, samples });
+        setSavedClusters(new Set());
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         setClusterError(err instanceof Error ? err.message : String(err));
@@ -293,13 +299,23 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
 
   useEffect(() => () => clusterAbortRef.current?.abort(), []);
 
-  const makeFromCluster = async (ids: number[], words: string[]) => {
+  /** Saves the cluster as a corpus under «Mine korpus»; the active corpus and the clusters stay as they are. */
+  const makeFromCluster = async (index: number, ids: number[], words: string[]) => {
     if (!parsed || ids.length === 0) return;
     setMaking(true);
     setMakeError(null);
     try {
       const { data, clientMs } = await buildCorpusRequest(baseUrl, { dhlabids: ids });
-      applyNewCorpus(t.docsCorpusClusterLabel(parsed.raw, words.slice(0, 3)), data.corpusToken, data.size, `Roaring (${clientMs} ms)`);
+      const label = t.docsCorpusClusterLabel(parsed.raw, words.slice(0, 3));
+      onCorpusSave({
+        label,
+        corpusToken: data.corpusToken,
+        size: data.size,
+        sourceDescription: `Roaring (${clientMs} ms)`,
+        doctype: doctype.length > 0 ? doctype : undefined,
+      });
+      setSavedClusters((prev) => new Set(prev).add(index));
+      setMade({ label, size: data.size, savedOnly: true });
     } catch (err) {
       setMakeError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -404,7 +420,7 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
 
       {made && (
         <div className="docs-made" role="status">
-          <p>{t.docsCorpusMade(made.label, made.size)}</p>
+          <p>{made.savedOnly ? t.docsCorpusSaved(made.label, made.size) : t.docsCorpusMade(made.label, made.size)}</p>
           <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} title={t.closeBtn} onClick={() => setMade(null)}>
             <span aria-hidden="true">×</span>
           </button>
@@ -473,10 +489,10 @@ export const InspectCorpusView: React.FC<InspectCorpusViewProps> = ({
                       <button
                         type="button"
                         className="btn-secondary docs-cluster-make"
-                        disabled={making}
-                        onClick={() => void makeFromCluster(c.ids, c.words)}
+                        disabled={making || savedClusters.has(i)}
+                        onClick={() => void makeFromCluster(i, c.ids, c.words)}
                       >
-                        {t.docsClusterMake}
+                        {savedClusters.has(i) ? t.docsClusterSaved : t.docsClusterMake}
                       </button>
                     </div>
                     <ol className="docs-grid docs-cluster-grid">

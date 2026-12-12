@@ -82,7 +82,10 @@ export const NN_STRINGS: UiStrings = {
   docsClusterCount: 'Tal på klynger',
   docsClustering: 'Grupperer dokumenta etter kollokatane …',
   docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} dokument`,
-  docsClusterMake: 'Lag korpus av klynga',
+  docsClusterMake: 'Lagre klynga som korpus',
+  docsClusterSaved: 'Lagra ✓',
+  docsCorpusSaved: (label, size) =>
+    `Korpuset «${label}» (${size.toLocaleString('nb-NO')} dokument) er lagra under «Mine korpus». Vel det der når du vil bruke det.`,
   docsTypicality: (sim) =>
     `typiskheit: ${sim.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
   docsCorpusClusterLabel: (expr, words) => `${expr} · ${words.join(', ')}`,
