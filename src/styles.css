@@ -4152,3 +4152,14 @@ tbody th {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* Tile mode: no card around panel and search field; the results area takes the page's background, so the
+   figure, tables and the search field stand as white cards on it. */
+.nb-page[data-pills='on'] .tabs {
+  background: var(--bg);
+  border-color: transparent;
+  box-shadow: none;
+}
+.nb-page[data-pills='on'] .workbench-panel-area {
+  background: var(--bg);
+}

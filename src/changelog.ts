@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-12.20';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-12.21';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-12.21',
+    date: '2026-12-12',
+    title: { no: 'Roligere flate', nn: 'Roligare flate', en: 'A calmer page' },
+    items: {
+      no: ['Den hvite boksen rundt resultatene og søkefeltet er borte. Figurer, tabeller og søkefeltet står nå som egne kort på bakgrunnen.'],
+      nn: ['Den kvite boksen rundt resultata og søkjefeltet er borte. Figurar, tabellar og søkjefeltet står no som eigne kort på bakgrunnen.'],
+      en: ['The white box around the results and the search field is gone. Figures, tables and the search field now stand as cards of their own on the background.'],
+    },
+  },
   {
     version: '2026-12-12.20',
     date: '2026-12-12',
