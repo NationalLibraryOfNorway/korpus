@@ -4529,3 +4529,12 @@ html {
   color: var(--text-muted);
   opacity: 0.5;
 }
+
+/* The link to the user guide at the top of the help dialog. */
+.help-guide-link {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+.help-guide-link a {
+  color: var(--accent);
+}

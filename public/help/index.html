@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Brukerveiledning · DHLAB Korpusmotor</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --surface: #ffffff;
+      --surface-subtle: #efebea;
+      --text: #17181b;
+      --text-muted: #55565c;
+      --accent: #550029;
+      --accent-soft: #ffeaea;
+      --border: #d6d0cf;
+      --border-subtle: #e4dfde;
+      --font-title: 'Sentinel', 'ITC Clearface Std', 'Iowan Old Style', 'Times New Roman', serif;
+      --font-body: 'STK Bureau Sans', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'STK Gerhard', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 var(--font-body);
+    }
+    a { color: var(--accent); }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--surface-subtle);
+      padding: 0.05em 0.35em;
+      border-radius: 4px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.6rem 1.25rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topbar .brand { font-weight: 700; }
+    .topbar .brand span { font-family: var(--font-mono); font-weight: 400; color: var(--text-muted); margin-inline-start: 0.4rem; }
+    .topbar .to-app { margin-inline-start: auto; font-size: 0.9rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: 2rem;
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    /* The contents: a fixed menu on the left, the current section marked. */
+    nav.toc {
+      position: sticky;
+      top: 4.25rem;
+      align-self: start;
+      max-height: calc(100vh - 5.5rem);
+      overflow: auto;
+      font-size: 0.92rem;
+    }
+    nav.toc .toc-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0 0 0.5rem 0.75rem;
+    }
+    nav.toc ol { list-style: none; margin: 0; padding: 0; }
+    nav.toc ol ol { margin: 0.1rem 0 0.35rem 0.75rem; }
+    nav.toc a {
+      display: block;
+      padding: 0.3rem 0.75rem;
+      border-radius: 0.5rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    nav.toc ol ol a { color: var(--text-muted); padding-block: 0.2rem; }
+    nav.toc a:hover { background: var(--surface-subtle); }
+    nav.toc a.is-current {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    main { min-width: 0; }
+    main > header h1 {
+      font-family: var(--font-title);
+      font-size: 2.1rem;
+      line-height: 1.2;
+      margin: 0 0 0.25rem;
+    }
+    main > header p { color: var(--text-muted); margin: 0 0 1.5rem; }
+
+    /* Each section is a white card, like the panels in the app. */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.25rem;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+    section h2 { font-family: var(--font-title); font-size: 1.5rem; margin: 0 0 0.75rem; }
+    section h3 { font-size: 1.1rem; margin: 1.75rem 0 0.5rem; }
+    section p, section li { max-width: 46rem; }
+
+    figure { margin: 1.25rem 0; }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+      background: var(--bg);
+    }
+    figcaption { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.95rem; }
+    th, td { text-align: start; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+
+    .view {
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 1.75rem;
+      padding-top: 0.25rem;
+    }
+    .view h3 { margin-top: 1.25rem; }
+    .note { font-size: 0.9rem; color: var(--text-muted); }
+
+    @media (max-width: 52rem) {
+      .layout { grid-template-columns: 1fr; gap: 0; padding-top: 0.75rem; }
+      nav.toc {
+        position: static;
+        max-height: none;
+        background: var(--surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 1rem;
+        padding: 0.75rem 0.5rem;
+        margin-bottom: 1.25rem;
+      }
+      section { padding: 1.25rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">Nasjonalbiblioteket<span>DHLAB · Korpusmotor</span></span>
+    <a class="to-app" href="../">Til appen →</a>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Innhold">
+      <p class="toc-title">Innhold</p>
+      <ol>
+        <li><a href="#om">Hva appen er</a></li>
+        <li><a href="#forste-sok">Første søk</a></li>
+        <li>
+          <a href="#visninger">De seks visningene</a>
+          <ol>
+            <li><a href="#telling">∑ Telling</a></li>
+            <li><a href="#trender">📈 Trender</a></li>
+            <li><a href="#konkordans">≡ Konkordans</a></li>
+            <li><a href="#kollokasjoner">◎ Kollokasjoner</a></li>
+            <li><a href="#buer">〰 Narrative buer</a></li>
+            <li><a href="#dokumenter">▤ Dokumenter</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#korpus">Korpus</a>
+          <ol>
+            <li><a href="#lynvelger">Bytte korpus raskt</a></li>
+          </ol>
+        </li>
+        <li><a href="#sammenligne">Sammenligne korpus</a></li>
+        <li><a href="#innstillinger">Valg og innstillinger</a></li>
+        <li><a href="#oppdagelse">På oppdagelsesferd</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <header>
+        <h1>Brukerveiledning</h1>
+        <p>Kladd, desember 2026. Skjermbildene viser appen slik den så ut da, og noen detaljer kan endre seg.</p>
+      </header>
+
+      <section id="om">
+        <h2>Hva appen er</h2>
+        <p>Korpusmotoren lar deg se på ord i Nasjonalbibliotekets digitaliserte bøker og aviser: hvor ofte de brukes, hvordan bruken endrer seg over tid, hvilke ord de står sammen med, og i hvilke dokumenter de finnes. Bøkene går fra 1473 til i dag.</p>
+        <p>De fleste svar kommer på under et sekund, så appen er laget for å prøve, se og prøve igjen. Den trenger ingen innlogging, og grensesnittet finnes på bokmål, nynorsk og engelsk (kloden øverst til høyre).</p>
+        <figure>
+          <img src="img/start.png" alt="Startsiden med søkefeltet under «Hvilke ord vil du se på?»" width="800" height="340" />
+          <figcaption>Startsiden. Søkefeltet står midt på siden til du har søkt første gang.</figcaption>
+        </figure>
+      </section>
+
+      <section id="forste-sok">
+        <h2>Første søk</h2>
+        <p>Skriv ett eller flere ord i søkefeltet og trykk Enter. Appen åpner i Trender og tegner en kurve per uttrykk. Komma skiller uttrykk: <code>demokrati, diktatur</code> gir to kurver.</p>
+        <figure>
+          <img src="img/trender.jpg" alt="Trender for demokrati og diktatur i bøker, 1799–2023, per million ord" width="800" height="523" />
+          <figcaption><code>demokrati, diktatur</code> i hele boksamlingen, zoomet inn på 1799–2023. Søkefeltet flytter seg ned under resultatet.</figcaption>
+        </figure>
+        <p>Flere ord uten komma søkes sammen, innenfor vinduet som står på brikken «Vindu» (±5 ord som standard):</p>
+        <table>
+          <thead><tr><th>Uttrykk</th><th>Betyr</th></tr></thead>
+          <tbody>
+            <tr><td><code>demokrati</code></td><td>ordet alene</td></tr>
+            <tr><td><code>demokrati diktatur</code></td><td>begge ordene nær hverandre</td></tr>
+            <tr><td><code>demokrati ^diktatur</code></td><td>tell «diktatur» når «demokrati» står nær</td></tr>
+            <tr><td><code>"i forhold til"</code></td><td>nøyaktig denne ordrekkefølgen</td></tr>
+            <tr><td><code>(skib OR skip) storm</code> eller <code>skib|skip storm</code></td><td>ett av flere ord</td></tr>
+            <tr><td><code>demokrati*</code></td><td>alle ord som begynner slik</td></tr>
+            <tr><td><code>NEAR(skib storm, 10)</code></td><td>innenfor 10 ord, uansett vindu</td></tr>
+          </tbody>
+        </table>
+        <p>«Hjelp» under tannhjulet viser flere eksempler, og et klikk på et eksempel kjører det.</p>
+        <p>Søkefeltet har fire små verktøy på linjen under teksten: <strong>+</strong> laster opp en korpusfil, <strong>Korpus</strong> og <strong>Vindu</strong> åpner valg for hva og hvor nært det søkes, og <strong>▽</strong> viser søkehistorikken.</p>
+      </section>
+
+      <section id="visninger">
+        <h2>De seks visningene</h2>
+        <p>Samme søk kan ses på seks måter. Du bytter visning med flisen øverst til venstre i panelet, og søket kjøres på nytt i den nye visningen. Glidebryterne ved siden av flisen åpner valgene for visningen.</p>
+
+        <div class="view" id="telling">
+          <h3>∑ Telling</h3>
+          <p>Antall treff og antall dokumenter per uttrykk, med dekning (andelen dokumenter med treff) og intensitet (treff per dokument). Godt til å sammenligne størrelser. «Vis →» går rett til konkordansen for uttrykket.</p>
+          <figure>
+            <img src="img/telling.png" alt="Tellingstabell for demokrati og diktatur i bøker" width="800" height="300" />
+          </figure>
+        </div>
+
+        <div class="view" id="trender">
+          <h3>📈 Trender</h3>
+          <p>Bruk per år. Over figuren er det én nøkkel: et klikk på et navn skjuler eller viser kurven, og tallene bak den vises når du holder musen over, eller under navnet når ⓘ er på. Dra over figuren for å zoome inn på en periode, og trykk «Hele perioden» for å gå tilbake.</p>
+          <p>Hyppige ord vises i prosent og sjeldnere ord i ppm (per million ord). Enheten står under tallene på y-aksen. ⬇ i nøkkelraden laster ned figuren som PNG, SVG, Excel eller talltabell.</p>
+          <p class="note">Figuren står under <a href="#forste-sok">Første søk</a>.</p>
+        </div>
+
+        <div class="view" id="konkordans">
+          <h3>≡ Konkordans</h3>
+          <p>Treffene i sin sammenheng, én linje per bok, med lenke til boken i Nettbiblioteket. Godt til å lese hvordan ordet brukes. «Bue» viser hvor i boken ordene står.</p>
+          <figure>
+            <img src="img/konkordans.png" alt="Konkordans for demokrati, med teksten rundt treffene gjort uskarp" width="800" height="410" />
+            <figcaption>Teksten rundt treffene er gjort uskarp i dette bildet. I appen står den i klartekst.</figcaption>
+          </figure>
+          <p class="note">Konkordansen følger rammene for opphavsrett: høyst 25 ord per utdrag og høyst 2 000 linjer.</p>
+        </div>
+
+        <div class="view" id="kollokasjoner">
+          <h3>◎ Kollokasjoner</h3>
+          <p>Ordene som står nær søkeordet, foran og etter, med antall, avstand og styrke. Et klikk på en kolonne sorterer etter den. G (log-likelihood) løfter fram ord som står oftere nær søkeordet enn i samlingen ellers.</p>
+          <figure>
+            <img src="img/kollokasjoner.png" alt="Kollokasjoner foran og etter demokrati, sortert etter G" width="800" height="370" />
+            <figcaption>Ord foran og etter «demokrati», sortert etter G.</figcaption>
+          </figure>
+        </div>
+
+        <div class="view" id="buer">
+          <h3>〰 Narrative buer</h3>
+          <p>Hvor i en bok ordene står, fra første til siste side. Velg én til ti bøker fra korpuset, eller trykk «Bue» i konkordansen. Godt til å følge personer eller temaer gjennom en roman.</p>
+          <figure>
+            <img src="img/buer.png" alt="Narrativ bue for demokrati gjennom én bok" width="800" height="348" />
+            <figcaption>«demokrati» gjennom én bok. Den vannrette aksen er posisjonen i boken, fra 0 til 100 %.</figcaption>
+          </figure>
+        </div>
+
+        <div class="view" id="dokumenter">
+          <h3>▤ Dokumenter</h3>
+          <p>Bøkene og avisene med treff, som liste, omslag eller klynger. Du kan lage et nytt korpus av alle treffene, eller av dokumenter du har krysset av. Klyngene grupperer dokumentene etter ordene rundt søket og viser de mest typiske i hver gruppe.</p>
+          <figure>
+            <img src="img/dokumenter.png" alt="Dokumentliste med tilfeldig utvalgte bøker med treff på demokrati" width="800" height="473" />
+            <figcaption>Et tilfeldig utvalg av de 70 219 bøkene med treff på «demokrati».</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="korpus">
+        <h2>Korpus</h2>
+        <p>Et korpus er utvalget av dokumenter du søker i. Brikken «Korpus» i søkefeltet viser hvilket som er valgt, og et klikk på den åpner korpuspanelet.</p>
+        <figure>
+          <img src="img/korpuspanel.jpg" alt="Korpuspanelet over søkefeltet" width="800" height="523" />
+        </figure>
+        <ul>
+          <li><strong>Samling:</strong> Aviser, Bøker eller Begge.</li>
+          <li><strong>Mine korpus:</strong> ferdige korpus, korpus du har laget, og «Sist brukt» øverst.</li>
+          <li><strong>Definer korpus…:</strong> bygg et korpus fra katalogen (år, språk, litterær form, forfatter, emne, Dewey) eller fra en fil.</li>
+          <li><strong>Sammenlign korpus:</strong> se flere korpus side om side.</li>
+        </ul>
+        <p>De ferdige korpusene er blant annet skjønnlitteratur, faglitteratur og historie fra 1950–2025, og aviser i julen, påsken og fellesferien.</p>
+        <p>En fil med en kolonne for dhlabid eller URN blir et korpus med <strong>+</strong> i søkefeltet. Har filen flere kolonner, kan du velge én av dem og få et korpus per verdi, for eksempel per tiår eller per forfatter. Korpusene sammenlignes da med en gang.</p>
+
+        <h3 id="lynvelger">Bytte korpus raskt</h3>
+        <p>Pilen <strong>▾</strong> rett til høyre for korpusbrikken åpner en lynvelger med de fem siste korpusene du har søkt i, og hele samlingen. Ett klikk bytter korpus og kjører søket på nytt i samme visning, så du kan flippe mellom to eller tre korpus. Før du har brukt egne korpus, viser den tre ferdige korpus. Piltastene og Enter virker også.</p>
+        <figure>
+          <img src="img/lynvelger.jpg" alt="Lynvelgeren åpnet fra pilen ved korpusbrikken" width="800" height="523" />
+        </figure>
+      </section>
+
+      <section id="sammenligne">
+        <h2>Sammenligne korpus</h2>
+        <p>Med «Sammenlign korpus» i korpuspanelet krysser du av to eller flere korpus. Telling og Trender viser dem da side om side, og korpusbrikken heter «Komp» med en fargeprikk per korpus. De andre visningene bruker fortsatt ett korpus.</p>
+        <ul>
+          <li><strong>Grupper etter:</strong> ord eller korpus ytterst. I Trender gir «Ord» ett panel per uttrykk med en linje per korpus, og «Korpus» ett panel per korpus med en linje per uttrykk.</li>
+          <li><strong>Linjer eller varmekart</strong> (bare i Trender). Varmekartet viser mange uttrykk og korpus kompakt, enten over tid eller samlet.</li>
+        </ul>
+        <p>Tallene er per million ord, så korpus av ulik størrelse kan sammenlignes. Sammenligningen avsluttes med knappen øverst i korpuspanelet.</p>
+      </section>
+
+      <section id="innstillinger">
+        <h2>Valg og innstillinger</h2>
+        <p>Hver visning har sine valg bak glidebryterne ved siden av visningsflisen. De åpner som en boks over resultatene, så du ser endringen mens du justerer. Escape eller × lukker boksen.</p>
+        <ul>
+          <li><strong>Nedlasting:</strong> ⬇ i nøkkelraden over en figur gir PNG, SVG, Excel eller en talltabell. Tabeller i de andre visningene kan lastes ned som Excel.</li>
+          <li><strong>Tannhjulet</strong> øverst til høyre har fargevalg, «Hjelp», Nyheter og cache.</li>
+          <li><strong>Kloden</strong> bytter språk: bokmål, nynorsk eller engelsk.</li>
+          <li><strong>Lampen og millisekundene</strong> øverst viser hvor raskt serveren svarer, og et klikk viser hvor mye den har å gjøre akkurat nå.</li>
+        </ul>
+        <p>Cachen husker svar i økten. Med «Cache på» kommer et søk du har gjort før, med en gang, også når du flipper mellom visninger og korpus. Slå den bare av når du vil måle svartider.</p>
+      </section>
+
+      <section id="oppdagelse">
+        <h2>På oppdagelsesferd</h2>
+        <p>En god runde starter bredt og snevrer inn:</p>
+        <ol>
+          <li>Søk etter et par ord i Trender og se hvor kurvene skiller lag.</li>
+          <li>Bytt til Konkordans for å lese hvordan ordene brukes i årene som skiller seg ut.</li>
+          <li>Se i Kollokasjoner hvilke ord som følger med, og søk videre på dem.</li>
+          <li>Lag et korpus av treffene i Dokumenter, eller bygg et etter år eller sjanger, og flipp mellom korpusene med ▾.</li>
+          <li>Sammenlign korpusene i Trender når du vil se dem side om side.</li>
+        </ol>
+        <h3>Hva appen husker</h3>
+        <p>Appen husker i nettleseren hvor du var: siste visning, siste korpus, «Sist brukt», korpusene dine, fargevalg og språk. Ingenting av dette sendes noe sted. Korpus du lager, kan lastes ned som en liten fil og deles med andre.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Mark the section in view in the contents menu.
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+      var byId = {};
+      links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+      var targets = Object.keys(byId).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      function update() {
+        var current = targets[0];
+        for (var i = 0; i < targets.length; i++) {
+          if (targets[i].getBoundingClientRect().top <= 110) current = targets[i];
+        }
+        if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = targets[targets.length - 1];
+        links.forEach(function (a) { a.classList.remove('is-current'); a.removeAttribute('aria-current'); });
+        var a = current && byId[current.id];
+        if (a) { a.classList.add('is-current'); a.setAttribute('aria-current', 'location'); }
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
+  </script>
+</body>
+</html>

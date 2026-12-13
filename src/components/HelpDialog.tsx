@@ -53,6 +53,12 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
       </div>
 
       <div className="help-content">
+        {/* The user guide is a page of its own (public/help); it opens in a new tab so the search stays. */}
+        <p className="help-guide-link">
+          <a href="help/index.html" target="_blank" rel="noopener">
+            {t.helpGuideLink}
+          </a>
+        </p>
         <p>{t.helpIntro}</p>
 
         <section className="help-section">

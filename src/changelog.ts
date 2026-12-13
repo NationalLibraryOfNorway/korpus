@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.9';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.10';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.10',
+    date: '2026-12-13',
+    title: { no: 'Brukerveiledning', nn: 'Brukarrettleiing', en: 'User guide' },
+    items: {
+      no: ['Ny brukerveiledning med innholdsmeny og et eksempel på hver visning. Den åpnes fra «Hjelp» under tannhjulet, som før het «Om / Syntaks».'],
+      nn: ['Ny brukarrettleiing (på bokmål) med innhaldsmeny og eit døme på kvar vising. Ho blir opna frå «Hjelp» under tannhjulet, som før heitte «Om / Syntaks».'],
+      en: ['A new user guide (in Norwegian) with a contents menu and an example of each view. It opens from «Help» under the gear, formerly «About / Syntax».'],
+    },
+  },
   {
     version: '2026-12-13.9',
     date: '2026-12-13',

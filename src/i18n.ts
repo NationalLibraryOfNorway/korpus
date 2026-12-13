@@ -64,6 +64,7 @@ export interface UiStrings {
   whatsNewTitle: string;
   updateAvailableBtn: string;
   helpBtn: string;
+  helpGuideLink: string;
   corpusBadge: string;
   compareChip: string;
   compareChipValue: (n: number) => string;
@@ -492,7 +493,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     whatsNewBtn: 'Nyheter',
     whatsNewTitle: 'Hva er nytt i Neo-DHLAB',
     updateAvailableBtn: '↻ Ny versjon klar – Oppdater',
-    helpBtn: 'Om / Syntaks',
+    helpBtn: 'Hjelp',
+    helpGuideLink: 'Les brukerveiledningen →',
     corpusBadge: 'Korpus',
     compareChip: 'Komp',
     compareChipValue: (n) => `${n} korpus`,
@@ -1040,7 +1042,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     whatsNewBtn: "What's new",
     whatsNewTitle: "What's new in Neo-DHLAB",
     updateAvailableBtn: '↻ Update ready – Reload',
-    helpBtn: 'About / Syntax',
+    helpBtn: 'Help',
+    helpGuideLink: 'Read the user guide (in Norwegian) →',
     corpusBadge: 'Corpus',
     compareChip: 'Comp',
     compareChipValue: (n) => `${n} corpora`,
