@@ -167,9 +167,9 @@ function loadThemeVolume(): ThemeVolume {
   } catch {
     // ignore storage errors
   }
-  // Standard (Aubergine on Fersken 20, the design profile's starting point), with the top bar in the
-  // background colour: the tile layout is quiet enough that the bar need not stand apart.
-  return 'peach';
+  // «Som nb.no»: grey and white surfaces with the profile colours only as accents, as nb.no itself does;
+  // coloured surfaces as well made the page too busy (Lars, 2026-12-13).
+  return 'nbweb';
 }
 
 function loadCacheEnabled(): boolean {
@@ -2097,9 +2097,9 @@ export const App: React.FC = () => {
               }
             >
               <optgroup label={t.profileGroupLight}>
-                <option value="peach">{t.profilePeach}</option>
                 <option value="nbweb">{t.profileNbWeb}</option>
                 <option value="nbweb-band">{t.profileNbWebBand}</option>
+                <option value="peach">{t.profilePeach}</option>
                 <option value="mix-band">{t.profileMixBand}</option>
                 <option value="neutral">{t.profileNeutral}</option>
                 <option value="loud">{t.profileLoud}</option>

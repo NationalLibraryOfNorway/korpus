@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.8';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.9';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.9',
+    date: '2026-12-13',
+    title: { no: '«Som nb.no» er standard', nn: '«Som nb.no» er standard', en: '«Like nb.no» is the default' },
+    items: {
+      no: ['Appen bruker nå fargevalget «Som nb.no» som standard: grå og hvite flater, med profilfargene bare til utheving. Har du valgt farger selv, beholdes valget ditt.'],
+      nn: ['Appen brukar no fargevalet «Som nb.no» som standard: grå og kvite flater, med profilfargane berre til utheving. Har du valt fargar sjølv, blir valet ditt verande.'],
+      en: ['The app now uses the «Like nb.no» colours by default: grey and white surfaces, with the profile colours only as accents. If you chose colours yourself, your choice is kept.'],
+    },
+  },
   {
     version: '2026-12-13.8',
     date: '2026-12-13',
