@@ -90,9 +90,10 @@ const WHOLE_COLLECTION: ActiveCorpus = {
 function loadLastTab(): TabId {
   try {
     const v = localStorage.getItem(LAST_TAB_KEY) as TabId | null;
-    return v && TAB_IDS.includes(v) ? v : 'overview';
+    // Trends answer fast and show the most at a glance, so a first visit starts there.
+    return v && TAB_IDS.includes(v) ? v : 'trends';
   } catch {
-    return 'overview';
+    return 'trends';
   }
 }
 function loadLastCorpus(): ActiveCorpus {

@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.4',
+    date: '2026-12-13',
+    title: { no: 'Trender er første visning', nn: 'Trendar er første vising', en: 'Trends is the first view' },
+    items: {
+      no: ['Første gang du bruker appen, åpner den i Trender med bøker som samling. Etterpå husker den visningen og samlingen du brukte sist.'],
+      nn: ['Første gong du brukar appen, opnar han i Trendar med bøker som samling. Etterpå hugsar han visinga og samlinga du brukte sist.'],
+      en: ['The first time you use the app, it opens in Trends with books as the collection. After that it remembers the view and collection you used last.'],
+    },
+  },
   {
     version: '2026-12-13.3',
     date: '2026-12-13',
