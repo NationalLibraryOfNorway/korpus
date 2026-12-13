@@ -79,6 +79,19 @@ const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', '
 /** The last view and corpus are remembered, so the next visit's first search lands where the last one left off. */
 const LAST_TAB_KEY = 'neo-dhlab-last-tab';
 const LAST_CORPUS_KEY = 'neo-dhlab-last-corpus';
+/** The last few corpora searched, newest first: a quick way to flip between them («Sist brukt» in My corpora). */
+const RECENT_CORPORA_KEY = 'neo-dhlab-recent-corpora';
+const RECENT_CORPORA_MAX = 5;
+function loadRecentCorpora(): ActiveCorpus[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_CORPORA_KEY) ?? '[]') as ActiveCorpus[];
+    return Array.isArray(list)
+      ? list.filter((c) => c && typeof c.corpusToken === 'string' && c.corpusToken && typeof c.size === 'number')
+      : [];
+  } catch {
+    return [];
+  }
+}
 const WHOLE_COLLECTION: ActiveCorpus = {
   enabled: false,
   label: 'Hele samlingen',
@@ -343,6 +356,20 @@ export const App: React.FC = () => {
 
   // Corpus context state
   const [corpus, setCorpus] = useState<ActiveCorpus>(loadLastCorpus);
+  const [recentCorpora, setRecentCorpora] = useState<ActiveCorpus[]>(loadRecentCorpora);
+  useEffect(() => {
+    if (!corpus.enabled || !corpus.corpusToken) return;
+    setRecentCorpora((prev) => {
+      const entry: ActiveCorpus = { ...corpus, filterIds: [] };
+      const next = [entry, ...prev.filter((c) => c.corpusToken !== corpus.corpusToken)].slice(0, RECENT_CORPORA_MAX);
+      try {
+        localStorage.setItem(RECENT_CORPORA_KEY, JSON.stringify(next));
+      } catch {
+        // not remembered
+      }
+      return next;
+    });
+  }, [corpus]);
   useEffect(() => {
     try {
       if (corpus.enabled && corpus.corpusToken) {
@@ -1108,6 +1135,7 @@ export const App: React.FC = () => {
 
   // Only corpora built from the chosen collection are offered; with books and newspapers together, all are.
   const visibleCorpora = savedCorpora.filter((sc) => fitsDoctype(corpusDoctypeOf(sc), doctype));
+  const visibleRecent = recentCorpora.filter((c) => fitsDoctype(corpusDoctypeOf(c), doctype));
 
   /** Puts a corpus first in «Mine korpus» (at most 25), replacing one with the same token or name. */
   const saveCorpusEntry = (c: Omit<SavedCorpusEntry, 'id' | 'savedAt'>): string => {
@@ -1752,6 +1780,29 @@ export const App: React.FC = () => {
                     {t.closeBtn}
                   </button>
                 </div>
+                {/* The last corpora used, newest first, to flip between; the lists below keep their fixed order. */}
+                {visibleRecent.length > 0 && (
+                  <div className="preset-corpora recent-corpora" role="group" aria-label={t.recentCorporaHeader}>
+                    <div className="preset-corpora-head muted">{t.recentCorporaHeader}</div>
+                    {visibleRecent.map((c) => {
+                      const active = corpus.enabled && corpus.corpusToken === c.corpusToken;
+                      return (
+                        <button
+                          key={c.corpusToken}
+                          type="button"
+                          className={`history-item-btn recent-corpus-btn${active ? ' is-active' : ''}`}
+                          aria-current={active ? 'true' : undefined}
+                          onClick={() => {
+                            if (!active) handleCorpusUpdate({ ...c, filterIds: [] });
+                          }}
+                        >
+                          <strong>{c.label}</strong>{' '}
+                          <span className="muted">({c.size.toLocaleString('nb-NO')} {t.doctypeName(corpusDoctypeOf(c)[0]).toLowerCase()})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <button
                   type="button"
                   className="history-item-btn"

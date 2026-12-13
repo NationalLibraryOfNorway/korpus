@@ -4432,3 +4432,9 @@ html {
   margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
+
+/* «Sist brukt» in My corpora: the active corpus is marked. */
+.recent-corpus-btn.is-active {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}

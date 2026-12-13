@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.5',
+    date: '2026-12-13',
+    title: { no: 'Sist brukte korpus øverst', nn: 'Sist brukte korpus øvst', en: 'Recently used corpora first' },
+    items: {
+      no: ['«Mine korpus» viser de fem siste korpusene du har søkt i øverst, med det aktive markert, så du kan bytte mellom dem med ett klikk. Listene under står fast som før.'],
+      nn: ['«Mine korpus» viser dei fem siste korpusa du har søkt i øvst, med det aktive markert, så du kan byte mellom dei med eitt klikk. Listene under står fast som før.'],
+      en: ['«My corpora» shows the last five corpora you searched at the top, the active one marked, so you can switch between them with one click. The lists below keep their order.'],
+    },
+  },
   {
     version: '2026-12-13.4',
     date: '2026-12-13',
