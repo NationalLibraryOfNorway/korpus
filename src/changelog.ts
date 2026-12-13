@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.6';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.7';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.7',
+    date: '2026-12-13',
+    title: { no: 'Ferdige korpus i lynvelgeren', nn: 'Ferdige korpus i lynveljaren', en: 'Ready-made corpora in the quick picker' },
+    items: {
+      no: ['Før du har brukt egne korpus, viser ▾ tre ferdige korpus å bytte mellom: Skjønnlitteratur, Faglitteratur og Historie for bøker, og aviser i julen, påsken og fellesferien. De bygges i bakgrunnen ved oppstart.'],
+      nn: ['Før du har brukt eigne korpus, viser ▾ tre ferdige korpus å byte mellom: Skjønnlitteratur, Faglitteratur og Historie for bøker, og aviser i jula, påska og fellesferien. Dei blir bygde i bakgrunnen ved oppstart.'],
+      en: ['Before you have used corpora of your own, ▾ shows three ready-made corpora to switch between: Fiction, Non-fiction and History for books, and newspapers at Christmas, at Easter and in the summer holiday. They are built in the background at start.'],
+    },
+  },
   {
     version: '2026-12-13.6',
     date: '2026-12-13',

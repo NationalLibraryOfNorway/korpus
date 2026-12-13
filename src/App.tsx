@@ -70,7 +70,7 @@ import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
 import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
-import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus } from './presetCorpora';
+import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus, starterPresets } from './presetCorpora';
 import { PanelOptionsContext, ToolPill } from './PillMode';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
@@ -358,6 +358,7 @@ export const App: React.FC = () => {
   // Corpus context state
   const [corpus, setCorpus] = useState<ActiveCorpus>(loadLastCorpus);
   const [recentCorpora, setRecentCorpora] = useState<ActiveCorpus[]>(loadRecentCorpora);
+  const noRecentCorpora = recentCorpora.length === 0;
   useEffect(() => {
     if (!corpus.enabled || !corpus.corpusToken) return;
     setRecentCorpora((prev) => {
@@ -400,6 +401,13 @@ export const App: React.FC = () => {
   // Ready-made corpora: which one is being built, and a tick that redraws once tokens arrive.
   const [presetBuilding, setPresetBuilding] = useState<string | null>(null);
   const [presetTick, setPresetTick] = useState(0);
+  // With no recent corpora yet, build the starter presets for the quick picker in the background.
+  useEffect(() => {
+    if (!noRecentCorpora) return;
+    for (const p of starterPresets(doctype)) {
+      if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
+    }
+  }, [noRecentCorpora, doctype, baseUrl]);
   const [presetError, setPresetError] = useState<string | null>(null);
 
   const handleOpenChangelog = () => {
@@ -1137,6 +1145,14 @@ export const App: React.FC = () => {
   // Only corpora built from the chosen collection are offered; with books and newspapers together, all are.
   const visibleCorpora = savedCorpora.filter((sc) => fitsDoctype(corpusDoctypeOf(sc), doctype));
   const visibleRecent = recentCorpora.filter((c) => fitsDoctype(corpusDoctypeOf(c), doctype));
+  // Until the user has recent corpora, the quick picker offers ready-made ones (built in the background).
+  const quickStarters =
+    recentCorpora.length === 0
+      ? starterPresets(doctype).flatMap((p) => {
+          const built = cachedPreset(p.id);
+          return built ? [presetAsCorpus(p, built, t.presetCorpusLabel(p.id))] : [];
+        })
+      : [];
 
   /** Puts a corpus first in «Mine korpus» (at most 25), replacing one with the same token or name. */
   const saveCorpusEntry = (c: Omit<SavedCorpusEntry, 'id' | 'savedAt'>): string => {
@@ -2315,6 +2331,7 @@ export const App: React.FC = () => {
                         <QuickCorpusPicker
                           t={t}
                           recent={recentCorpora}
+                          starters={quickStarters}
                           activeToken={corpus.enabled ? corpus.corpusToken : null}
                           wholeLabel={t.wholeCollection}
                           unitOf={(c) => t.doctypeName(corpusDoctypeOf(c)[0]).toLowerCase()}

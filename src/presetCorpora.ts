@@ -72,6 +72,17 @@ export const PRESET_CORPORA: PresetCorpus[] = [
   { id: 'newyear', doctype: ['digavis'], query: newsRanges((y) => ({ from: y * 10000 + 1230, to: (y + 1) * 10000 + 101 })) },
 ];
 
+/**
+ * Ready-made corpora offered in the quick corpus picker while the user has no recent corpora yet, so there is
+ * something to flip between from the first search: three per collection.
+ */
+export function starterPresets(doctype: string[]): PresetCorpus[] {
+  const ids: PresetCorpusId[] = doctype.includes('digibok')
+    ? ['fiction', 'nonfiction', 'history']
+    : ['christmas', 'easter', 'summer'];
+  return ids.map((id) => PRESET_CORPORA.find((p) => p.id === id)).filter((p): p is PresetCorpus => !!p);
+}
+
 export const PRESET_ID_PREFIX = 'preset:';
 
 const CACHE_KEY = 'neo-dhlab-preset-corpora';

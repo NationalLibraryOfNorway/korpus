@@ -10,17 +10,21 @@ import type { UiStrings } from '../i18n';
 export const QuickCorpusPicker: React.FC<{
   t: UiStrings;
   recent: ActiveCorpus[];
+  /** Shown instead while there are no recent corpora: ready-made corpora to start flipping with. */
+  starters?: ActiveCorpus[];
   activeToken: string | null;
   wholeLabel: string;
   unitOf: (c: ActiveCorpus) => string;
   onPick: (c: ActiveCorpus | null) => void;
-}> = ({ t, recent, activeToken, wholeLabel, unitOf, onPick }) => {
+}> = ({ t, recent, starters = [], activeToken, wholeLabel, unitOf, onPick }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // Items: the recent corpora, then the whole collection (null).
-  const items: (ActiveCorpus | null)[] = [...recent, null];
+  const showStarters = recent.length === 0 && starters.length > 0;
+  const list = showStarters ? starters : recent;
+  const items: (ActiveCorpus | null)[] = [...list, null];
   const activeIndex = activeToken ? items.findIndex((c) => c?.corpusToken === activeToken) : items.length - 1;
 
   useEffect(() => {
@@ -75,8 +79,10 @@ export const QuickCorpusPicker: React.FC<{
       </button>
       {open && (
         <div className="quick-corpus-menu" role="menu" aria-label={t.quickCorpusLabel} onKeyDown={onKey}>
-          <div className="quick-corpus-head muted">{t.recentCorporaHeader}</div>
-          {recent.length === 0 && <div className="quick-corpus-empty muted">{t.quickCorpusEmpty}</div>}
+          <div className="quick-corpus-head muted">
+            {showStarters ? t.presetCorporaHeader : t.recentCorporaHeader}
+          </div>
+          {list.length === 0 && <div className="quick-corpus-empty muted">{t.quickCorpusEmpty}</div>}
           {items.map((c, i) => (
             <button
               key={c ? c.corpusToken : 'whole'}
