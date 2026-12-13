@@ -17,6 +17,8 @@ export interface UiStrings {
   brandSub: string;
   profileCalm: string;
   profilePeach: string;
+  profileNbWeb: string;
+  profileNbWebBand: string;
   profileDark: string;
   profileNeutral: string;
   profileLoud: string;
@@ -439,6 +441,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     brandSub: 'DHLAB · Korpusmotor',
     profileCalm: 'Rolig · grå',
     profilePeach: 'Standard · Fersken 20',
+    profileNbWeb: 'Som nb.no',
+    profileNbWebBand: 'Som nb.no · grå topplinje',
     profileDark: 'Mørk standard · Aubergine',
     profileNeutral: 'Nøytral · hvit',
     profileLoud: 'Høylytt · Fersken 40',
@@ -982,6 +986,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     brandSub: 'DHLAB · Corpus Engine',
     profileCalm: 'Calm · grey',
     profilePeach: 'Standard · Peach 20',
+    profileNbWeb: 'Like nb.no',
+    profileNbWebBand: 'Like nb.no · grey top bar',
     profileDark: 'Dark standard · Aubergine',
     profileNeutral: 'Neutral · white',
     profileLoud: 'Loud · Peach 40',

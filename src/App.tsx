@@ -133,11 +133,11 @@ const CACHE_ENABLED_KEY = 'neo_dhlab_cache_enabled_v1';
 const SEEN_CHANGELOG_KEY = 'neo_dhlab_seen_changelog_v1';
 
 /** NB colour volumes (nb.no/design), light and dark, plus mixes that give the top bar or corpus line another volume. */
-type ThemeVolume = 'calm' | 'neutral' | 'peach' | 'loud' | 'dark' | 'dark-neutral' | 'dark-loud' | 'mix-band' | 'mix-strip' | 'mix-night';
+type ThemeVolume = 'calm' | 'neutral' | 'peach' | 'nbweb' | 'nbweb-band' | 'loud' | 'dark' | 'dark-neutral' | 'dark-loud' | 'mix-band' | 'mix-strip' | 'mix-night';
 /** Whether the options of the panel in view are shown (tile mode). */
 const PANEL_OPTIONS_KEY = 'neo-dhlab-panel-options';
 const THEME_VOLUMES: ThemeVolume[] = [
-  'neutral', 'peach', 'loud', 'calm', 'dark', 'dark-neutral', 'dark-loud', 'mix-band', 'mix-strip', 'mix-night',
+  'neutral', 'peach', 'nbweb', 'nbweb-band', 'loud', 'calm', 'dark', 'dark-neutral', 'dark-loud', 'mix-band', 'mix-strip', 'mix-night',
 ];
 
 /** The arc tab lists a small corpus's own books; otherwise it takes its books from the concordance hits. */
@@ -2029,6 +2029,8 @@ export const App: React.FC = () => {
             >
               <optgroup label={t.profileGroupLight}>
                 <option value="peach">{t.profilePeach}</option>
+                <option value="nbweb">{t.profileNbWeb}</option>
+                <option value="nbweb-band">{t.profileNbWebBand}</option>
                 <option value="mix-band">{t.profileMixBand}</option>
                 <option value="neutral">{t.profileNeutral}</option>
                 <option value="loud">{t.profileLoud}</option>

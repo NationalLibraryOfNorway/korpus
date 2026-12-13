@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.3',
+    date: '2026-12-13',
+    title: { no: 'Fargevalg som nb.no', nn: 'Fargeval som nb.no', en: 'Colours like nb.no' },
+    items: {
+      no: ['Nytt fargevalg «Som nb.no»: lys grå side, hvite kort og nesten sort tekst, med Plomme og Fersken bare til utheving, slik nb.no selv bruker profilfargene. «Som nb.no · grå topplinje» gir topplinjen nb.no sin mørkere, varme grå.'],
+      nn: ['Nytt fargeval «Som nb.no»: lys grå side, kvite kort og nesten svart tekst, med Plomme og Fersken berre til utheving, slik nb.no sjølv brukar profilfargane. «Som nb.no · grå topplinje» gir topplinja den mørkare, varme gråfargen frå nb.no.'],
+      en: ['New colour choice «Like nb.no»: a light grey page, white cards and near-black text, with Plomme and Fersken only for what stands out, as nb.no itself uses the profile colours. «Like nb.no · grey top bar» gives the top bar nb.no\'s darker warm grey.'],
+    },
+  },
   {
     version: '2026-12-13.2',
     date: '2026-12-13',

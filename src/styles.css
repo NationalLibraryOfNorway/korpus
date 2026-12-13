@@ -96,6 +96,38 @@
   --strip-hover: rgb(64 38 62 / 0.08);
 }
 
+/* As nb.no itself: grey and white surfaces, near-black text; Plomme and Fersken only for what stands out. */
+.nb-page[data-volume='nbweb'],
+.nb-page[data-volume='nbweb-band'] {
+  --bg: #f4f4f4;
+  --surface: #ffffff;
+  --surface-subtle: #efebea;
+  --text: #17181b;
+  --text-muted: #55565c;
+  --accent: #550029;
+  --accent-hover: #40263e;
+  --accent-soft: #ffeaea;
+  --border: #d6d0cf;
+  --border-subtle: #e4dfde;
+  --header-bg: #f4f4f4;
+  --header-text: #17181b;
+  --header-muted: #55565c;
+  --header-hover: rgb(23 24 27 / 0.06);
+  --header-line: #e4dfde;
+  --strip-bg: #e4dfde;
+  --strip-text: #17181b;
+  --strip-muted: #55565c;
+  --strip-line: #d6d0cf;
+  --strip-hover: rgb(23 24 27 / 0.06);
+}
+
+/* The same, with the top bar in nb.no's darker warm grey. */
+.nb-page[data-volume='nbweb-band'] {
+  --header-bg: #e4dfde;
+  --header-line: #d6d0cf;
+  --header-hover: rgb(23 24 27 / 0.08);
+}
+
 .nb-page[data-volume='loud'] {
   --bg: #ffebeb;
   --surface: #ffffff;

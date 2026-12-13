@@ -5,6 +5,8 @@ export const NN_STRINGS: UiStrings = {
   brandSub: 'DHLAB · Korpusmotor',
   profileCalm: 'Roleg · grå',
   profilePeach: 'Standard · Fersken 20',
+  profileNbWeb: 'Som nb.no',
+  profileNbWebBand: 'Som nb.no · grå topplinje',
   profileDark: 'Mørk standard · Aubergine',
   profileNeutral: 'Nøytral · kvit',
   profileLoud: 'Høglydt · Fersken 40',
