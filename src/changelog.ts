@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.7';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.8';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.8',
+    date: '2026-12-13',
+    title: { no: 'ppm eller prosent etter behov', nn: 'ppm eller prosent etter behov', en: 'ppm or percent as needed' },
+    items: {
+      no: ['Trender med «Per million ord» viser prosent når den høyeste synlige verdien er minst 0,01 % (100 per million), og ppm ellers, slik n-gram-appen gjør. Enheten står én gang under tallene på y-aksen, og i tallene når du holder musen over.'],
+      nn: ['Trendar med «Per million ord» viser prosent når den høgaste synlege verdien er minst 0,01 % (100 per million), og ppm elles, slik n-gram-appen gjer. Eininga står éin gong under tala på y-aksen, og i tala når du held musa over.'],
+      en: ['Trends with «Per million words» show percent when the highest visible value is at least 0.01 % (100 per million), and ppm otherwise, as the n-gram app does. The unit is written once under the numbers on the y axis, and in the numbers on hover.'],
+    },
+  },
   {
     version: '2026-12-13.7',
     date: '2026-12-13',

@@ -43,6 +43,8 @@ type MetricType =
   | 'total'
   | 'cumulative';
 
+/** Per million at or above this (0.01 %) is shown as percent. */
+const PPM_PERCENT_THRESHOLD = 100;
 const METRICS: readonly MetricType[] = ['perMillion', 'cohort', 'concentration', 'clumping', 'docShare', 'total', 'cumulative'];
 
 /** Lines over time, or one row per word with the value as colour strength or circle size. */
@@ -595,14 +597,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       ctx.stroke();
 
       ctx.fillStyle = textMuted;
-      const yLabel =
-        metric === 'total' || metric === 'cumulative'
-          ? Math.round(tVal).toLocaleString('nb-NO')
-          : metric === 'cohort' || metric === 'docShare'
-          ? `${tVal.toFixed(0)} %`
-          : tVal.toFixed(tVal >= 10 ? 1 : 2);
+      const yLabel = yTickLabel(tVal);
       ctx.fillText(yLabel, padLeft - 8, y + 4);
     });
+    if (metric === 'perMillion') {
+      ctx.textAlign = 'center';
+      ctx.fillText(rateUnit, unitX, height - 12);
+      ctx.textAlign = 'right';
+    }
     ctx.setLineDash([]);
 
     // X-aksetikker
@@ -820,11 +822,30 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxVal * t);
 
+  /**
+   * Per million switches to percent when the highest visible value reaches 100 per million (0.01 %), as the
+   * n-gram app does: frequent words read better as a share, rare ones per million.
+   */
+  const ppmAsPercent = metric === 'perMillion' && maxVal >= PPM_PERCENT_THRESHOLD;
+  /** The unit of the per-million axis, written once above its numbers to keep the column narrow. */
+  const rateUnit = ppmAsPercent ? '%' : 'ppm';
+  const formatRate = (v: number, fixed?: number, withUnit = true) => {
+    const x = ppmAsPercent ? v / 10_000 : v;
+    const d = fixed ?? (ppmAsPercent ? (x >= 10 ? 1 : x >= 1 ? 2 : 3) : x >= 10 ? 1 : 2);
+    const num = x.toLocaleString('nb-NO', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return withUnit ? `${num} ${rateUnit}` : num;
+  };
+
+  // One number of decimals for the whole axis, from its top value.
+  const axisTop = ppmAsPercent ? maxVal / 10_000 : maxVal;
+  const axisDigits = ppmAsPercent ? (axisTop >= 10 ? 1 : axisTop >= 1 ? 2 : 3) : axisTop >= 10 ? 1 : 2;
   const yTickLabel = (v: number) =>
     metric === 'total' || metric === 'cumulative'
       ? Math.round(v).toLocaleString('nb-NO')
       : metric === 'cohort' || metric === 'docShare'
       ? `${v.toFixed(0)} %`
+      : metric === 'perMillion'
+      ? formatRate(v, axisDigits, false)
       : v.toFixed(v >= 10 ? 1 : 2);
   // Room for the longest y label at the phone font size (about 0.6 em per character).
   const narrowPadLeft = Math.min(
@@ -936,6 +957,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   // A time axis: x follows the year, so years without books (early print) are not squeezed out.
   const getX = (idx: number) => xOfYear(years[idx]);
 
+  // The unit sits under the number column, on the line of the year labels, centred on the numbers
+  // (about 6.3 px per character at the axis font size).
+  // It moves left as far as needed to clear the first year, which is centred on padLeft (about 14 px each side).
+  const unitX = Math.min(
+    padLeft - 8 - (Math.max(...yTicks.map((v) => yTickLabel(v).length)) * 6.3) / 2,
+    padLeft - 18 - (rateUnit.length * 6.3) / 2,
+  );
+
   const getY = (val: number) => {
     return padTop + plotH - (val / maxVal) * plotH;
   };
@@ -945,6 +974,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     if (metric === 'docShare' || metric === 'cohort') return `${v.toFixed(1)} %`;
     if (metric === 'concentration') return `${v.toFixed(2)} ${t.hitsPerBook}`;
     if (metric === 'clumping') return `${v.toFixed(2)}×`;
+    if (metric === 'perMillion') return formatRate(v, ppmAsPercent ? undefined : 2);
     return v.toLocaleString('nb-NO', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -1666,6 +1696,16 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   </g>
                 );
               })}
+              {!isGrid && metric === 'perMillion' && (
+                <text
+                  x={unitX}
+                  y={height - 12}
+                  textAnchor="middle"
+                  className="chart-axis-text chart-axis-unit"
+                >
+                  {rateUnit}
+                </text>
+              )}
 
               {years.map((y, idx) => {
                 const step = Math.max(1, Math.floor(years.length / xTickCount));
