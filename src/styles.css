@@ -4523,3 +4523,9 @@ html {
   flex: none;
   font-size: 0.85rem;
 }
+
+/* Placeholders are a hint, not a value: lighter than any filled-in text, so an empty field never looks filled. */
+.nb-page ::placeholder {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
