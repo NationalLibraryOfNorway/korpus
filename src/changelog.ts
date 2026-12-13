@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.10';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.11';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.11',
+    date: '2026-12-13',
+    title: { no: 'Last ned token for korpuset du bruker', nn: 'Last ned token for korpuset du brukar', en: 'Download the token of the corpus in use' },
+    items: {
+      no: ['Korpuspanelet har «⬇ Last ned token» ved korpuset du bruker, også for ferdige korpus og korpus fra «Sist brukt».'],
+      nn: ['Korpuspanelet har «⬇ Last ned token» ved korpuset du brukar, òg for ferdige korpus og korpus frå «Sist brukt».'],
+      en: ['The corpus panel has «⬇ Download token» for the corpus in use, also for ready-made corpora and corpora from «Recently used».'],
+    },
+  },
   {
     version: '2026-12-13.10',
     date: '2026-12-13',

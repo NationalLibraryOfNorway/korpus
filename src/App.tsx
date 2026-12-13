@@ -1563,6 +1563,20 @@ export const App: React.FC = () => {
                   </span>
                 )}
                 <span className="muted">{corpus.sourceDescription}</span>
+                {/* The corpus in use, whichever list it came from, can be saved as a token file. */}
+                {corpus.corpusToken && (
+                  <button
+                    type="button"
+                    className="btn-tiny corpus-token-download"
+                    title={t.downloadTokenBtn}
+                    aria-label={`${t.downloadTokenBtn}: ${corpus.label}`}
+                    onClick={() =>
+                      downloadCorpusToken({ label: corpus.label, size: corpus.size, corpusToken: corpus.corpusToken! })
+                    }
+                  >
+                    ⬇ {t.downloadTokenBtn}
+                  </button>
+                )}
                 {corpus.doctype && !corpus.doctype.every((d) => doctype.includes(d)) && (
                   <span className="corpus-doctype-warning" role="status">
                     {t.corpusDoctypeMismatch(

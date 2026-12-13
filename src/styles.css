@@ -4538,3 +4538,9 @@ html {
 .help-guide-link a {
   color: var(--accent);
 }
+
+/* Download of the corpus in use, in the corpus panel's summary line. */
+.corpus-token-download {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
