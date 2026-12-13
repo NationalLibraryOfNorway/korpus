@@ -324,6 +324,13 @@ export interface UiStrings {
   pasteIdsLabel: string;
   copyTokenBtn: string;
   downloadTokenBtn: string;
+  shareCorpusTitle: string;
+  shareCorpusText: (label: string, size: string, url: string) => string;
+  shareCorpusCopied: string;
+  shareFigureTitle: string;
+  shareFigureText: (url: string) => string;
+  shareFigureCopied: string;
+  shareFailed: string;
   toggleSeriesHint: string;
   trendStatsToggle: string;
   cachedMs: string;
@@ -830,6 +837,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pasteIdsLabel: 'Eller lim inn dhlabid / URN eller en Roaring-token direkte (valgfritt)',
     copyTokenBtn: 'Kopier Roaring-token',
     downloadTokenBtn: 'Last ned token',
+    shareCorpusTitle: 'Del korpuset',
+    shareCorpusText: (label, size, url) =>
+      `Korpuset «${label}» (${size}) fra DHLAB Korpusmotor. Åpne ${url} og last opp fila med + i søkefeltet, eller lim inn denne meldingen der.`,
+    shareCorpusCopied: 'Korpuset er kopiert. Lim det inn i en e-post eller melding; mottakeren limer det inn i søkefeltet i appen.',
+    shareFigureTitle: 'Del figuren',
+    shareFigureText: (url) => `Fra DHLAB Korpusmotor: ${url}`,
+    shareFigureCopied: 'Figuren er kopiert som bilde.',
+    shareFailed: 'Delingen virket ikke i denne nettleseren. Bruk nedlasting i stedet.',
     toggleSeriesHint: 'Klikk for å skjule eller vise kurven',
     trendStatsToggle: 'Vis tall for hvert uttrykk (treff, dokumenter, tid)',
     cachedMs: 'cache',
@@ -1380,6 +1395,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     pasteIdsLabel: 'Or paste dhlabid / URN or a Roaring token directly (optional)',
     copyTokenBtn: 'Copy Roaring token',
     downloadTokenBtn: 'Download token',
+    shareCorpusTitle: 'Share the corpus',
+    shareCorpusText: (label, size, url) =>
+      `The corpus «${label}» (${size}) from the DHLAB Corpus Engine. Open ${url} and upload the file with + in the search field, or paste this message there.`,
+    shareCorpusCopied: 'The corpus is copied. Paste it into a mail or message; the recipient pastes it into the search field of the app.',
+    shareFigureTitle: 'Share the figure',
+    shareFigureText: (url) => `From the DHLAB Corpus Engine: ${url}`,
+    shareFigureCopied: 'The figure is copied as a picture.',
+    shareFailed: 'Sharing did not work in this browser. Use download instead.',
     toggleSeriesHint: 'Click to hide or show the line',
     trendStatsToggle: 'Show numbers for each expression (hits, documents, time)',
     cachedMs: 'cached',

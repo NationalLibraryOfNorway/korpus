@@ -10,8 +10,10 @@ export const DialogPanel: React.FC<{
   closeLabel: string;
   onClose: () => void;
   className?: string;
+  /** Small buttons for the box's own subject, placed in the top right beside ×. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ title, closeLabel, onClose, className, children }) => {
+}> = ({ title, closeLabel, onClose, className, actions, children }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = rootRef.current;
@@ -37,6 +39,7 @@ export const DialogPanel: React.FC<{
     >
       <div className="dialog-panel-head">
         <span className="dialog-panel-title">{title}</span>
+        {actions && <div className="dialog-panel-actions">{actions}</div>}
         <button type="button" className="dialog-panel-close" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
           <span aria-hidden="true">×</span>
         </button>

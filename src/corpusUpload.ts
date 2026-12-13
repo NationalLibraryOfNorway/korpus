@@ -52,3 +52,36 @@ export async function corpusFromFile(
 function unknownNote(data: CorpusResponse, t: UiStrings): string {
   return data.unknownUrns > 0 ? ` · ${data.unknownUrns.toLocaleString('nb-NO')} ${t.unknownUrnsNote}` : '';
 }
+
+/**
+ * A corpus token pasted as text, as «Del» copies it: a message followed by the token file's JSON. Only the
+ * JSON form counts, so ordinary words pasted into the search field are never taken for a token.
+ */
+export function corpusFromPastedText(text: string): { label: string; corpusToken: string } | null {
+  const m = text.match(/\{[^{}]*"corpusToken"\s*:\s*"[A-Za-z0-9+/_=-]{16,}"[^{}]*\}/);
+  if (!m) return null;
+  try {
+    const parsed = JSON.parse(m[0]) as { label?: unknown; corpusToken?: unknown };
+    if (typeof parsed.corpusToken !== 'string') return null;
+    return { label: typeof parsed.label === 'string' ? parsed.label : '', corpusToken: parsed.corpusToken };
+  } catch {
+    return null;
+  }
+}
+
+/** Imports a pasted token as the active corpus, checked against the server. */
+export async function importPastedCorpus(
+  baseUrl: string,
+  pasted: { label: string; corpusToken: string },
+  fallbackLabel: string
+): Promise<ActiveCorpus> {
+  const { data, clientMs } = await importCorpusToken(baseUrl, pasted.corpusToken);
+  return {
+    enabled: true,
+    label: pasted.label || fallbackLabel,
+    corpusToken: data.corpusToken,
+    filterIds: [],
+    size: data.size,
+    sourceDescription: `Roaring-token (${clientMs} ms)`,
+  };
+}

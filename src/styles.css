@@ -4539,8 +4539,48 @@ html {
   color: var(--accent);
 }
 
-/* Download of the corpus in use, in the corpus panel's summary line. */
-.corpus-token-download {
+/* Download and share of the corpus in use: icon buttons in the corpus panel's head, beside ×. */
+.dialog-panel-actions {
+  display: flex;
+  gap: 0.25rem;
   margin-inline-start: auto;
-  white-space: nowrap;
+}
+.dialog-panel-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.dialog-panel-action:hover,
+.dialog-panel-action:focus-visible {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+.corpus-share-note {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* The note after a figure was copied by «Del». */
+.key-share-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* The share mark sits on the text line like the ⬇ glyph beside it. */
+.share-icon {
+  display: inline-block;
+  vertical-align: -0.125em;
+}
+
+/* The trend key row: the data (series, ⓘ) on the left, operations on the figure (share, download) on the right. */
+.chart-compact-key .key-share-btn {
+  margin-inline-start: auto;
 }

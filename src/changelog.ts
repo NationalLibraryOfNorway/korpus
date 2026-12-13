@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.11';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.12';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.12',
+    date: '2026-12-13',
+    title: { no: 'Del korpus og figurer', nn: 'Del korpus og figurar', en: 'Share corpora and figures' },
+    items: {
+      no: [
+        'Del et korpus med en kort melding: fra hjørnet øverst til høyre i korpuspanelet eller fra «Mine korpus». Der nettleseren ikke har en delingsmeny, kopieres meldingen med korpuset, og mottakeren limer den inn i søkefeltet.',
+        'Trendfiguren kan deles som bilde. Deling og nedlasting står nå til høyre i linja over figuren.',
+      ],
+      nn: [
+        'Del eit korpus med ei kort melding: frå hjørnet øvst til høgre i korpuspanelet eller frå «Mine korpus». Der nettlesaren ikkje har ein delingsmeny, blir meldinga kopiert med korpuset, og mottakaren limer ho inn i søkjefeltet.',
+        'Trendfiguren kan delast som bilete. Deling og nedlasting står no til høgre i linja over figuren.',
+      ],
+      en: [
+        'Share a corpus with a short message: from the top right corner of the corpus panel or from «My corpora». Where the browser has no share sheet, the message is copied with the corpus, and the recipient pastes it into the search field.',
+        'The trend figure can be shared as a picture. Share and download now sit on the right of the line above the figure.',
+      ],
+    },
+  },
   {
     version: '2026-12-13.11',
     date: '2026-12-13',

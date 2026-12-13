@@ -2,7 +2,9 @@ import { trackResultsArea } from './holdHeight';
 import { ViewSwitcher } from './components/ViewSwitcher';
 import { DialogPanel } from './components/DialogPanel';
 import { ServerStatus } from './components/ServerStatus';
-import { CORPUS_FILE_ACCEPT, corpusFromFile } from './corpusUpload';
+import { CORPUS_FILE_ACCEPT, corpusFromFile, corpusFromPastedText, importPastedCorpus } from './corpusUpload';
+import { appAddress, corpusTokenFile, shareCorpus } from './share';
+import { ShareIcon } from './components/ShareIcon';
 import { CorpusGroup, CorpusTable, readCorpusTable } from './excelCorpusParser';
 import { GroupUploadDialog, groupValueLabel } from './components/GroupUploadDialog';
 import { QuickCorpusPicker } from './components/QuickCorpusPicker';
@@ -292,6 +294,18 @@ export const App: React.FC = () => {
   const corpusFileRef = useRef<HTMLInputElement>(null);
   const [corpusUploading, setCorpusUploading] = useState(false);
   const [corpusUploadError, setCorpusUploadError] = useState<string | null>(null);
+  /** What happened to the last «Del» of a corpus, shown under the corpus line for a while. */
+  const [corpusShareNote, setCorpusShareNote] = useState<string | null>(null);
+  /** Shares a corpus token with a short message (share sheet), or copies both to paste into a mail. */
+  const shareCorpusNow = async (c: { label: string; size: number; corpusToken: string; doctype?: string[] }) => {
+    const unit = t.doctypeName(corpusDoctypeOf(c)[0]).toLowerCase();
+    const file = corpusTokenFile(c);
+    const text = t.shareCorpusText(c.label, `${c.size.toLocaleString('nb-NO')} ${unit}`, appAddress());
+    const outcome = await shareCorpus(file, c.label, text);
+    const note = outcome === 'copied' ? t.shareCorpusCopied : outcome === 'failed' ? t.shareFailed : null;
+    setCorpusShareNote(note);
+    if (note) window.setTimeout(() => setCorpusShareNote(null), 8000);
+  };
   // An uploaded table with more columns: offered to split into a corpus per value of one column.
   const [groupUpload, setGroupUpload] = useState<{ fileName: string; table: CorpusTable } | null>(null);
   const [groupUploadBusy, setGroupUploadBusy] = useState(false);
@@ -1563,19 +1577,10 @@ export const App: React.FC = () => {
                   </span>
                 )}
                 <span className="muted">{corpus.sourceDescription}</span>
-                {/* The corpus in use, whichever list it came from, can be saved as a token file. */}
-                {corpus.corpusToken && (
-                  <button
-                    type="button"
-                    className="btn-tiny corpus-token-download"
-                    title={t.downloadTokenBtn}
-                    aria-label={`${t.downloadTokenBtn}: ${corpus.label}`}
-                    onClick={() =>
-                      downloadCorpusToken({ label: corpus.label, size: corpus.size, corpusToken: corpus.corpusToken! })
-                    }
-                  >
-                    ⬇ {t.downloadTokenBtn}
-                  </button>
+                {corpusShareNote && (
+                  <span className="corpus-share-note" role="status">
+                    {corpusShareNote}
+                  </span>
                 )}
                 {corpus.doctype && !corpus.doctype.every((d) => doctype.includes(d)) && (
                   <span className="corpus-doctype-warning" role="status">
@@ -1590,6 +1595,11 @@ export const App: React.FC = () => {
               <div className="corpus-active-summary">
                 <strong>{t.wholeCollection}</strong>
                 <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit} · {t.billionWords})</span>
+                {corpusShareNote && (
+                  <span className="corpus-share-note" role="status">
+                    {corpusShareNote}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -1926,6 +1936,15 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       className="btn-tiny"
+                      title={t.shareCorpusTitle}
+                      aria-label={`${t.shareCorpusTitle}: ${sc.label}`}
+                      onClick={() => void shareCorpusNow(sc)}
+                    >
+                      <ShareIcon size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-tiny"
                       title={t.deleteCorpusBtn}
                       aria-label={`${t.deleteCorpusBtn}: ${sc.label}`}
                       onClick={(e) => handleDeleteSavedCorpus(sc.id, e)}
@@ -2245,6 +2264,40 @@ export const App: React.FC = () => {
                   closeLabel={t.closeBtn}
                   onClose={closeComposerSheet}
                   className="composer-sheet"
+                  actions={
+                    composerSheet === 'corpus' && corpus.enabled && corpus.corpusToken ? (
+                      <>
+                        {/* The corpus in use, whichever list it came from, can be saved or shared as a token file. */}
+                        <button
+                          type="button"
+                          className="dialog-panel-action"
+                          title={t.downloadTokenBtn}
+                          aria-label={`${t.downloadTokenBtn}: ${corpus.label}`}
+                          onClick={() =>
+                            downloadCorpusToken({ label: corpus.label, size: corpus.size, corpusToken: corpus.corpusToken! })
+                          }
+                        >
+                          <span aria-hidden="true">⬇</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dialog-panel-action"
+                          title={t.shareCorpusTitle}
+                          aria-label={`${t.shareCorpusTitle}: ${corpus.label}`}
+                          onClick={() =>
+                            void shareCorpusNow({
+                              label: corpus.label,
+                              size: corpus.size,
+                              corpusToken: corpus.corpusToken!,
+                              doctype: corpus.doctype,
+                            })
+                          }
+                        >
+                          <ShareIcon size={14} />
+                        </button>
+                      </>
+                    ) : undefined
+                  }
                 >
                   {composerSheet === 'corpus' ? corpusCard : searchOptions}
                 </DialogPanel>
@@ -2268,6 +2321,18 @@ export const App: React.FC = () => {
                     spellCheck={false}
                     enterKeyHint="search"
                     onChange={(e) => setQueryText(e.target.value)}
+                    onPaste={(e) => {
+                      // A corpus shared as text («Del» without a share sheet) becomes the corpus, not the query.
+                      const pasted = corpusFromPastedText(e.clipboardData.getData('text'));
+                      if (!pasted) return;
+                      e.preventDefault();
+                      setCorpusUploading(true);
+                      setCorpusUploadError(null);
+                      importPastedCorpus(baseUrl, pasted, t.corpusBadge)
+                        .then((c) => handleCorpusUpdate(c))
+                        .catch((err) => setCorpusUploadError(err instanceof Error ? err.message : String(err)))
+                        .finally(() => setCorpusUploading(false));
+                    }}
                   />
 
                     <div className="composer-tools">

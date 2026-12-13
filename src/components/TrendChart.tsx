@@ -7,6 +7,8 @@ import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
 import { BreadthDepthChart, breadthBinSize, BREADTH_BIN_CHOICES, MIN_DOCS, pickBinSize } from './BreadthDepthChart';
 import { ViewTileSlot } from '../ViewTileSlot';
+import { appAddress, shareImage } from '../share';
+import { ShareIcon } from './ShareIcon';
 
 const TREND_STATS_KEY = 'neo-dhlab-trend-stats';
 /** The narrowest period a zoom shows, in years. */
@@ -175,6 +177,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const [dragStartIdxRaw, setDragStartIdx] = useState<number | null>(null);
   const [showNumbers, setShowNumbers] = useState<boolean>(false);
   const [showDownloadMenu, setShowDownloadMenu] = useState<boolean>(false);
+  /** A short note after «Del» copied the figure (no share sheet) or failed. */
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   // The chart's width on screen, so phones can draw it at real size (see NARROW_CHART).
@@ -532,7 +536,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     downloadExcelFile(`trender_${safeName}.xlsx`, matrix);
   };
 
-  const exportPng = () => {
+  /** Where a finished PNG goes: saved by default, or handed to «Del». */
+  type PngSink = (blob: Blob, name: string) => void;
+  const exportPng = (sink?: PngSink) => {
     if (computedSeries.length === 0 || years.length === 0) return;
 
     const scale = 2; // 2x Retina-oppløsning (1840px bred)
@@ -668,16 +674,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
     canvas.toBlob((blob) => {
       if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
       const safeName = computedSeries
         .map((s) => s.query.replace(/[^\wæøåÆØÅ-]+/g, '_'))
         .join('_')
         .slice(0, 60);
-      a.href = url;
-      a.download = `trend_${safeName || 'dhlab'}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
+      (sink ?? downloadBlob)(blob, `trend_${safeName || 'dhlab'}.png`);
     }, 'image/png');
   };
 
@@ -784,7 +785,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   };
 
   /** Heatmap and circles: rasterise the standalone SVG at 2x. */
-  const exportGridPng = () => {
+  const exportGridPng = (sink?: PngSink) => {
     const built = buildStandaloneSvg();
     if (!built) return;
     const scale = 2;
@@ -803,7 +804,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(svgUrl);
       canvas.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `${exportStem()}.png`);
+        if (blob) (sink ?? downloadBlob)(blob, `${exportStem()}.png`);
       }, 'image/png');
     };
     img.src = svgUrl;
@@ -1440,6 +1441,32 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               >
                 <span aria-hidden="true">ⓘ</span>
               </button>
+              <button
+                type="button"
+                className="key-download-btn key-share-btn"
+                aria-label={t.shareFigureTitle}
+                title={t.shareFigureTitle}
+                disabled={computedSeries.length === 0 || years.length === 0}
+                onClick={() => {
+                  const sink: PngSink = (blob, name) => {
+                    const file = new File([blob], name, { type: 'image/png' });
+                    void shareImage(file, name, t.shareFigureText(appAddress())).then((outcome) => {
+                      const note = outcome === 'copied' ? t.shareFigureCopied : outcome === 'failed' ? t.shareFailed : null;
+                      setShareNote(note);
+                      if (note) window.setTimeout(() => setShareNote(null), 5000);
+                    });
+                  };
+                  if (view !== 'lines') exportGridPng(sink);
+                  else exportPng(sink);
+                }}
+              >
+                <ShareIcon size={14} />
+              </button>
+              {shareNote && (
+                <span className="key-share-note" role="status">
+                  {shareNote}
+                </span>
+              )}
               <div className="trend-menu-wrap" ref={downloadMenuRef}>
                 <button
                   type="button"
