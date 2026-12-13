@@ -2179,6 +2179,8 @@ export const App: React.FC = () => {
                     className="omnibox-input"
                     value={queryText}
                     placeholder={t.searchPlaceholder}
+                    // The app keeps its own history (▽); the browser's autofill tinted the field blue.
+                    autoComplete="off"
                     autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
