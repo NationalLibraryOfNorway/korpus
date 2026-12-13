@@ -74,6 +74,7 @@ import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendCh
 import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
 import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus, starterPresets } from './presetCorpora';
 import { PanelOptionsContext, ToolPill } from './PillMode';
+import { QUERY_CONCURRENCY, runPooled } from './pool';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
@@ -775,7 +776,7 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // 1. Sequential counting queue
+  // 1. Counting queue: a few expressions at a time, results shown in input order as they come
   const executeCountQueue = useCallback(
     async (list = parsedList, customCorpus = corpus) => {
       if (list.length === 0) return;
@@ -786,9 +787,9 @@ export const App: React.FC = () => {
       setPendingCountQueries(list.map((p) => p.raw));
 
       try {
-        for (let i = 0; i < list.length; i++) {
+        const done: (CountSeriesItem | undefined)[] = new Array(list.length);
+        await runPooled(list, QUERY_CONCURRENCY, async (itemParsed, i) => {
           if (signal.aborted) return;
-          const itemParsed = list[i];
           const { corpus: effCorpus, extraMs } = await resolveEffectiveCorpus(
             baseUrl,
             itemParsed,
@@ -799,18 +800,11 @@ export const App: React.FC = () => {
           const payload = buildNearQueryPayload(itemParsed, effCorpus);
           const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
           if (signal.aborted) return;
-
-          setCountItems((prev) => [
-            ...prev,
-            {
-              parsed: itemParsed,
-              result: data,
-              clientMs: clientMs + extraMs,
-              payload,
-            },
-          ]);
-          setPendingCountQueries(list.slice(i + 1).map((p) => p.raw));
-        }
+          done[i] = { parsed: itemParsed, result: data, clientMs: clientMs + extraMs, payload };
+          setCountItems(done.filter((x): x is CountSeriesItem => x !== undefined));
+          setPendingCountQueries(list.filter((_, j) => done[j] === undefined).map((p) => p.raw));
+        });
+        if (signal.aborted) return;
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         setCountError(err instanceof Error ? err.message : String(err));
@@ -824,7 +818,7 @@ export const App: React.FC = () => {
     [baseUrl, corpus, parsedList]
   );
 
-  // 2. Sequential trend queue
+  // 2. Trend queue: a few expressions at a time, series kept in input order (colour follows the expression)
   const executeTrendQueue = useCallback(
     async (
       list = parsedList,
@@ -840,9 +834,9 @@ export const App: React.FC = () => {
       setPendingTrendQueries(list.map((p) => p.raw));
 
       try {
-        for (let i = 0; i < list.length; i++) {
+        const done: (TrendSeriesItem | undefined)[] = new Array(list.length);
+        await runPooled(list, QUERY_CONCURRENCY, async (itemParsed, i) => {
           if (signal.aborted) return;
-          const itemParsed = list[i];
           const { corpus: effCorpus, extraMs } = await resolveEffectiveCorpus(
             baseUrl,
             itemParsed,
@@ -858,19 +852,18 @@ export const App: React.FC = () => {
           if (signal.aborted) return;
 
           const color = SERIES_COLORS[i % SERIES_COLORS.length];
-          setTrendSeries((prev) => [
-            ...prev,
-            {
-              query: itemParsed.raw,
-              color,
-              rows: data.rows,
-              countMode: data.countMode,
-              clientMs: clientMs + extraMs,
-              serverMs: data.responseMs,
-            },
-          ]);
-          setPendingTrendQueries(list.slice(i + 1).map((p) => p.raw));
-        }
+          done[i] = {
+            query: itemParsed.raw,
+            color,
+            rows: data.rows,
+            countMode: data.countMode,
+            clientMs: clientMs + extraMs,
+            serverMs: data.responseMs,
+          };
+          setTrendSeries(done.filter((x): x is TrendSeriesItem => x !== undefined));
+          setPendingTrendQueries(list.filter((_, j) => done[j] === undefined).map((p) => p.raw));
+        });
+        if (signal.aborted) return;
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         setTrendError(err instanceof Error ? err.message : String(err));

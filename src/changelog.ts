@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.12';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.13';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.13',
+    date: '2026-12-13',
+    title: { no: 'Flere ord går fortere', nn: 'Fleire ord går fortare', en: 'Several words run faster' },
+    items: {
+      no: ['Telling og trender sender fire uttrykk om gangen i stedet for ett og ett. Seks ord tar omtrent like lang tid som to, og kurvene kommer i den rekkefølgen du skrev dem.'],
+      nn: ['Teljing og trendar sender fire uttrykk om gongen i staden for eitt og eitt. Seks ord tek omtrent like lang tid som to, og kurvene kjem i den rekkjefølgja du skreiv dei.'],
+      en: ['Counts and trends send four expressions at a time instead of one by one. Six words take about as long as two, and the curves come in the order you wrote them.'],
+    },
+  },
   {
     version: '2026-12-13.12',
     date: '2026-12-13',

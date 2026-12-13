@@ -164,7 +164,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
                       <code>demokrati, diktatur</code>
                     </button>
                   </td>
-                  <td>Sequential multi-query</td>
+                  <td>Multi-query, 4 at a time</td>
                 </tr>
                 <tr>
                   <th scope="row">OR / Wildcard</th>
