@@ -91,6 +91,8 @@ export const NN_STRINGS: UiStrings = {
   docsLayoutClusters: 'Klynger',
   presetCorporaHeader: 'Ferdige korpus',
   recentCorporaHeader: 'Sist brukt',
+  quickCorpusLabel: 'Byt korpus raskt',
+  quickCorpusEmpty: 'Korpusa du søkjer i, kjem her.',
   presetBuilding: 'Byggjer …',
   presetCorpusLabel: (id) => `${({ fiction: 'Skjønnlitteratur', nonfiction: 'Faglitteratur', history: 'Historie', social: 'Samfunnsfag', religion: 'Religion', biology: 'Biologi', medicine: 'Medisin', chemistry: 'Kjemi', food: 'Mat og drikke', easter: 'Aviser i påska', summer: 'Aviser i fellesferien', advent: 'Aviser i advent', christmas: 'Aviser i jula', newyear: 'Aviser ved nyttår' } as Record<string, string>)[id] ?? id} 1950–2025`,
   presetCorpusNote: (id) => ({ fiction: 'Bøker med litterær form skjønnlitteratur', nonfiction: 'Bøker med litterær form faglitteratur', history: 'Dewey 930–990, utan geografi og biografi', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, med botanikk og zoologi', medicine: 'Dewey 610–619, medisin og helse', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palmesundag til 2. påskedag kvart år', summer: 'Veke 28–30 kvart år', advent: 'Første sundag i advent til 23. desember kvart år', christmas: '21.–27. desember kvart år', newyear: '30. desember til 1. januar kvart år' } as Record<string, string>)[id] ?? '',

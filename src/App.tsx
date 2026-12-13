@@ -5,6 +5,7 @@ import { ServerStatus } from './components/ServerStatus';
 import { CORPUS_FILE_ACCEPT, corpusFromFile } from './corpusUpload';
 import { CorpusGroup, CorpusTable, readCorpusTable } from './excelCorpusParser';
 import { GroupUploadDialog, groupValueLabel } from './components/GroupUploadDialog';
+import { QuickCorpusPicker } from './components/QuickCorpusPicker';
 import { ViewTileContext } from './ViewTileSlot';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -2309,6 +2310,30 @@ export const App: React.FC = () => {
                           </>
                         )}
                       </button>
+                      {/* ▾ beside the chip: flip between the last corpora without opening the corpus sheet. */}
+                      {!(compareActive && (activeTab === 'overview' || activeTab === 'trends')) && (
+                        <QuickCorpusPicker
+                          t={t}
+                          recent={recentCorpora}
+                          activeToken={corpus.enabled ? corpus.corpusToken : null}
+                          wholeLabel={t.wholeCollection}
+                          unitOf={(c) => t.doctypeName(corpusDoctypeOf(c)[0]).toLowerCase()}
+                          onPick={(c) =>
+                            handleCorpusUpdate(
+                              c
+                                ? { ...c, filterIds: [], doctype: corpusDoctypeOf(c) }
+                                : {
+                                    enabled: false,
+                                    label: t.resetCorpus,
+                                    corpusToken: null,
+                                    filterIds: [],
+                                    size: 0,
+                                    sourceDescription: '',
+                                  },
+                            )
+                          }
+                        />
+                      )}
                       <button
                         type="button"
                         className="composer-chip"

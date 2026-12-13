@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-13.6';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-13.6',
+    date: '2026-12-13',
+    title: { no: 'Bytt korpus raskt', nn: 'Byt korpus raskt', en: 'Switch corpus quickly' },
+    items: {
+      no: ['▾ ved siden av korpusbrikken i søkefeltet åpner de fem siste korpusene du har søkt i, og hele samlingen. Ett klikk bytter korpus og søker på nytt i samme visning, så du kan flippe mellom to eller tre korpus. Piltastene og Enter virker også.'],
+      nn: ['▾ ved sida av korpusbrikka i søkjefeltet opnar dei fem siste korpusa du har søkt i, og heile samlinga. Eitt klikk byter korpus og søkjer på nytt i same vising, så du kan flippe mellom to eller tre korpus. Piltastane og Enter verkar òg.'],
+      en: ['▾ beside the corpus chip in the search field opens the last five corpora you searched, and the whole collection. One click switches corpus and searches again in the same view, so you can flip between two or three corpora. Arrow keys and Enter work too.'],
+    },
+  },
   {
     version: '2026-12-13.5',
     date: '2026-12-13',

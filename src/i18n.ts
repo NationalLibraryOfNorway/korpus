@@ -94,6 +94,8 @@ export interface UiStrings {
   docsLayoutClusters: string;
   presetCorporaHeader: string;
   recentCorporaHeader: string;
+  quickCorpusLabel: string;
+  quickCorpusEmpty: string;
   presetBuilding: string;
   presetCorpusLabel: (id: string) => string;
   presetCorpusNote: (id: string) => string;
@@ -527,6 +529,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutClusters: 'Klynger',
     presetCorporaHeader: 'Ferdige korpus',
     recentCorporaHeader: 'Sist brukt',
+    quickCorpusLabel: 'Bytt korpus raskt',
+    quickCorpusEmpty: 'Korpusene du søker i, kommer her.',
     presetBuilding: 'Bygger …',
     presetCorpusLabel: (id) => `${({ fiction: 'Skjønnlitteratur', nonfiction: 'Faglitteratur', history: 'Historie', social: 'Samfunnsfag', religion: 'Religion', biology: 'Biologi', medicine: 'Medisin', chemistry: 'Kjemi', food: 'Mat og drikke', easter: 'Aviser i påsken', summer: 'Aviser i fellesferien', advent: 'Aviser i advent', christmas: 'Aviser i julen', newyear: 'Aviser ved nyttår' } as Record<string, string>)[id] ?? id} 1950–2025`,
     presetCorpusNote: (id) => ({ fiction: 'Bøker med litterær form skjønnlitteratur', nonfiction: 'Bøker med litterær form faglitteratur', history: 'Dewey 930–990, uten geografi og biografi', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, med botanikk og zoologi', medicine: 'Dewey 610–619, medisin og helse', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palmesøndag til 2. påskedag hvert år', summer: 'Uke 28–30 hvert år', advent: 'Første søndag i advent til 23. desember hvert år', christmas: '21.–27. desember hvert år', newyear: '30. desember til 1. januar hvert år' } as Record<string, string>)[id] ?? '',
@@ -1073,6 +1077,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     docsLayoutClusters: 'Clusters',
     presetCorporaHeader: 'Ready-made corpora',
     recentCorporaHeader: 'Recently used',
+    quickCorpusLabel: 'Switch corpus quickly',
+    quickCorpusEmpty: 'Corpora you search in will show here.',
     presetBuilding: 'Building …',
     presetCorpusLabel: (id) => `${({ fiction: 'Fiction', nonfiction: 'Non-fiction', history: 'History', social: 'Social sciences', religion: 'Religion', biology: 'Biology', medicine: 'Medicine', chemistry: 'Chemistry', food: 'Food and drink', easter: 'Newspapers at Easter', summer: 'Newspapers in the summer holiday', advent: 'Newspapers in Advent', christmas: 'Newspapers at Christmas', newyear: 'Newspapers at New Year' } as Record<string, string>)[id] ?? id} 1950–2025`,
     presetCorpusNote: (id) => ({ fiction: 'Books with the literary form fiction', nonfiction: 'Books with the literary form non-fiction', history: 'Dewey 930–990, without geography and biography', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, with botany and zoology', medicine: 'Dewey 610–619, medicine and health', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palm Sunday to Easter Monday each year', summer: 'Weeks 28–30 each year (the common holiday)', advent: 'First Sunday of Advent to 23 December each year', christmas: '21–27 December each year', newyear: '30 December to 1 January each year' } as Record<string, string>)[id] ?? '',

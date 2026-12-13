@@ -4438,3 +4438,88 @@ html {
   background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
 }
+
+/* ▾ right after the corpus chip: a quick menu of the last corpora, opening upward over the search field. */
+.quick-corpus {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  margin-inline-start: -0.2rem;
+}
+.composer-chip.quick-corpus-btn {
+  justify-content: center;
+  min-inline-size: 28px;
+  padding-inline: 0.3rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+.composer-chip.quick-corpus-btn:hover,
+.composer-chip.quick-corpus-btn[aria-expanded='true'] {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+.quick-corpus-menu {
+  position: absolute;
+  inset-block-end: calc(100% + 0.4rem);
+  inset-inline-start: -8rem;
+  z-index: 40;
+  min-inline-size: 19rem;
+  max-inline-size: min(26rem, 90vw);
+  padding: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.quick-corpus-head {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.55rem 0.15rem;
+}
+.quick-corpus-empty {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.55rem 0.35rem;
+}
+.quick-corpus-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.55rem;
+  cursor: pointer;
+}
+.quick-corpus-item:hover,
+.quick-corpus-item:focus-visible {
+  background: var(--surface-subtle);
+  outline: none;
+}
+.quick-corpus-item.is-active {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.quick-corpus-item.is-whole {
+  border-block-start: 1px solid var(--border-subtle);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  margin-block-start: 0.2rem;
+}
+.quick-corpus-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-corpus-size {
+  flex: none;
+  font-size: 0.85rem;
+}
