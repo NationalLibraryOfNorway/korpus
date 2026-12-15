@@ -550,6 +550,4 @@ export const NN_STRINGS: UiStrings = {
   helpSec3Desc:
     'Søkjemotoren forstår også FTS5-uttrykk (frå notebooks) og Elastic-nærleik (frå Nettbiblioteket). Dialektar kan ikkje blandast i same søk:',
   helpSec4Title: '4. Måltal i Trendar og Teljing',
-  helpCopyright:
-    'Konkordansvisinga følgjer ramene til Nasjonalbiblioteket for opphavsrett: maks 25 ord per utdrag (klipt ved avsnitt), maks 2 000 linjer og maks 10 % av kvar bok.',
 };

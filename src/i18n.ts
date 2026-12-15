@@ -444,7 +444,6 @@ export interface UiStrings {
   helpSec3Title: string;
   helpSec3Desc: string;
   helpSec4Title: string;
-  helpCopyright: string;
 }
 
 export const TRANSLATIONS: Record<UiLang, UiStrings> = {
@@ -1001,8 +1000,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     helpSec3Desc:
       'Søkemotoren forstår også FTS5-uttrykk (fra notebooks) og Elastic-nærhet (fra Nettbiblioteket). Dialekter kan ikke blandes i samme søk:',
     helpSec4Title: '4. Måltall i Trender og Telling',
-    helpCopyright:
-      'Konkordansvisningen følger Nasjonalbibliotekets rammer for opphavsrett: maks 25 ord per utdrag (klippet ved avsnitt), maks 2 000 linjer og maks 10 % av hver bok.',
   },
   nn: NN_STRINGS,
   en: {
@@ -1559,8 +1556,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     helpSec3Desc:
       'Also supports FTS5 expressions (from notebooks) and Elastic proximity. Dialects cannot be mixed within the same query:',
     helpSec4Title: '4. Metrics in Trends and Counts',
-    helpCopyright:
-      'Concordances respect copyright limits: max 25 words per snippet (clipped at paragraph), max 2,000 lines, and max 10% of any book.',
   },
 };
 

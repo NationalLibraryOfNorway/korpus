@@ -370,9 +370,6 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
               <strong>PNG</strong> eller <strong>Excel (.xlsx)</strong>.
             </li>
           </ul>
-          <p className="muted" style={{ fontSize: '0.82rem', marginBlockEnd: 0 }}>
-            {t.helpCopyright}
-          </p>
         </section>
       </div>
 
