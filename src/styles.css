@@ -4599,7 +4599,8 @@ html {
   position: relative;
   overflow: hidden;
   padding: 0;
-  touch-action: none;
+  /* The empty map scrolls the page on a phone; only the cards take the finger for dragging. */
+  touch-action: pan-x pan-y;
   user-select: none;
 }
 .corpus-map-svg {
