@@ -5036,3 +5036,11 @@ html {
     border-radius: 0;
   }
 }
+
+.case-sensitive-option {
+  flex-wrap: wrap;
+}
+.case-sensitive-note {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+}

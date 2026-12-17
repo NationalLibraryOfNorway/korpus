@@ -185,3 +185,8 @@ export function tilereflowUrl(urn: string, page: number | null, q?: string): str
   if (q) params.set('q', q);
   return `${base}#${params.toString()}`;
 }
+
+/** Tilereflow's command to put the book on its reading list (opened in its own tab, where its list lives). */
+export function tilereflowAddUrl(urn: string): string {
+  return `https://yoonsen.github.io/Tilereflow/#${new URLSearchParams({ add: `nb:${fullUrn(urn)}` }).toString()}`;
+}

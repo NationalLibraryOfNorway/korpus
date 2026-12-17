@@ -10,9 +10,11 @@ import { UiStrings } from '../i18n';
 export const BookReader: React.FC<{
   t: UiStrings;
   url: string;
+  /** Tilereflow's link that puts the book on its reading list; opened in a new tab, since a framed page keeps its own storage. */
+  addUrl?: string;
   title: string;
   onClose: () => void;
-}> = ({ t, url, title, onClose }) => {
+}> = ({ t, url, addUrl, title, onClose }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -41,6 +43,11 @@ export const BookReader: React.FC<{
       >
         <div className="book-reader-head">
           <strong className="book-reader-title">{title}</strong>
+          {addUrl && (
+            <a className="book-reader-own" href={addUrl} target="_blank" rel="noopener noreferrer" title={t.bookReaderAddTitle}>
+              {t.bookReaderAdd}
+            </a>
+          )}
           <a className="book-reader-own" href={url} target="_blank" rel="noopener noreferrer">
             {t.bookReaderNewTab}
           </a>

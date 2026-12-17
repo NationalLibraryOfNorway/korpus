@@ -15,6 +15,7 @@ import {
   BookMetadataRow,
   buildCorpusRequest,
   buildNearQueryPayload,
+  withCaseSensitive,
   downloadCorpusToken,
   checkHealth,
   ensureDoctypes,
@@ -252,10 +253,12 @@ export const App: React.FC = () => {
   const searchInputId = useId();
   const windowSliderId = useId();
   const symmetricCheckId = useId();
+  const caseCheckId = useId();
 
   const [baseUrl] = useState<string>(DEFAULT_BASE_URL);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthMs, setHealthMs] = useState<number | null>(null);
+  const caseSensitiveAvailable = health?.caseSensitive === true;
   /** Others on the server right now (from /stats, counts only), so slow answers have an explanation. */
   const [serverLoad, setServerLoad] = useState<ServerLoad | null>(null);
   const [themeVolume, setThemeVolume] = useState<ThemeVolume>(loadThemeVolume);
@@ -459,6 +462,11 @@ export const App: React.FC = () => {
   const [queryText, setQueryText] = useState<string>('');
   const [windowSize, setWindowSize] = useState<number>(5);
   const [symmetric, setSymmetric] = useState<boolean>(true);
+  /** Count exact forms; only offered when /health says the instance can (`caseSensitive`). */
+  const [caseSensitiveWanted, setCaseSensitiveWanted] = useState<boolean>(
+    () => localStorage.getItem('neo-dhlab-case-sensitive') === 'on'
+  );
+  const caseSensitive = caseSensitiveAvailable && caseSensitiveWanted;
   const [recentQueries, setRecentQueries] = useState<string[]>(loadRecentQueries);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
 
@@ -690,8 +698,8 @@ export const App: React.FC = () => {
   }, []);
 
   const allParsedList = useMemo(
-    () => parseMultiSearchQuery(queryText, windowSize, symmetric),
-    [queryText, windowSize, symmetric]
+    () => withCaseSensitive(parseMultiSearchQuery(queryText, windowSize, symmetric), caseSensitive),
+    [queryText, windowSize, symmetric, caseSensitive]
   );
 
   const anyParseError = useMemo(
@@ -945,7 +953,7 @@ export const App: React.FC = () => {
 
   // 2b. The same search in several corpora, a few requests at a time
   const compareSignature = (list: ParsedQuery[], corpora: CompareCorpus[]) =>
-    `${list.map((p) => `${p.raw}/${p.window}/${p.symmetric}`).join('¦')}#${corpora.map((c) => c.id).join(',')}`;
+    `${list.map((p) => `${p.raw}/${p.window}/${p.symmetric}/${p.caseSensitive ? 'Aa' : ''}`).join('¦')}#${corpora.map((c) => c.id).join(',')}`;
 
   const executeCompare = useCallback(
     async (kind: 'count' | 'trend', list: ParsedQuery[], corpora: CompareCorpus[]) => {
@@ -1211,7 +1219,7 @@ export const App: React.FC = () => {
     rememberQuery(q);
     setSelectedConcQuery(null);
     setSelectedCollQuery(null);
-    const nextList = parseMultiSearchQuery(q, windowSize, symmetric).filter(
+    const nextList = withCaseSensitive(parseMultiSearchQuery(q, windowSize, symmetric), caseSensitive).filter(
       (p) => p.terms.length > 0
     );
     const tab = activeTab === 'corpusmap' ? (mapReturn?.tab ?? 'trends') : activeTab;
@@ -2105,6 +2113,21 @@ export const App: React.FC = () => {
                     <label htmlFor={symmetricCheckId}>{t.symmetricLabel}</label>
                   </div>
                 </fieldset>
+                {caseSensitiveAvailable && (
+                  <div className="checkbox-inline case-sensitive-option">
+                    <input
+                      type="checkbox"
+                      id={caseCheckId}
+                      checked={caseSensitive}
+                      onChange={(e) => {
+                        setCaseSensitiveWanted(e.target.checked);
+                        localStorage.setItem('neo-dhlab-case-sensitive', e.target.checked ? 'on' : 'off');
+                      }}
+                    />
+                    <label htmlFor={caseCheckId}>{t.caseSensitiveLabel}</label>
+                    <span className="muted case-sensitive-note">{t.caseSensitiveNote}</span>
+                  </div>
+                )}
               </div>
   );
 
@@ -2548,6 +2571,11 @@ export const App: React.FC = () => {
                         <span className="pill-value" title={symmetric ? t.symmetricLabel : undefined}>
                           {symmetric ? `±${windowSize}` : windowSize}
                         </span>
+                        {caseSensitive && (
+                          <span className="pill-value" title={t.caseSensitiveLabel}>
+                            Aa
+                          </span>
+                        )}
                       </button>
                       <span className="composer-spacer" />
                       <button

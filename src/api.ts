@@ -20,6 +20,8 @@ export interface ParsedQuery {
   corpusFilterClauses?: ParsedQuery[];
   syntaxDialect: SyntaxDialect;
   parseError: string | null;
+  /** Count exact forms («Søren» is not «søren»); set by the app's switch, not by the parser. */
+  caseSensitive?: boolean;
 }
 
 export interface NearQueryResponse {
@@ -189,6 +191,8 @@ export interface HealthResponse {
   doctypes?: (string | { doctype: string; docs?: number })[];
   /** False while the instance is still loading shards after a start; counts can then come back empty. */
   warm?: boolean;
+  /** True when every shard holds word positions with case, so /near_query takes `caseSensitive`. */
+  caseSensitive?: boolean;
 }
 
 export interface ActiveCorpus {
@@ -309,6 +313,17 @@ export function splitSearchExpressions(rawInput: string): string[] {
   const last = current.trim();
   if (last) parts.push(last);
   return parts;
+}
+
+/** True when any term of the query is a wildcard (`ord*`). */
+export function hasWildcard(parsed: ParsedQuery): boolean {
+  const all = parsed.termGroups ? parsed.termGroups.flat() : parsed.terms;
+  return all.some((w) => w.includes('*'));
+}
+
+/** Marks every expression as case sensitive or not (the app's switch). */
+export function withCaseSensitive(list: ParsedQuery[], on: boolean): ParsedQuery[] {
+  return on ? list.map((p) => ({ ...p, caseSensitive: true })) : list;
 }
 
 export function parseMultiSearchQuery(
@@ -1389,6 +1404,11 @@ export function buildNearQueryPayload(
     if (!parsed.symmetric) {
       payload.symmetric = false;
     }
+  }
+
+  // Wildcards cannot be case sensitive (the server answers 400), so those count all forms.
+  if (parsed.caseSensitive && !hasWildcard(parsed)) {
+    payload.caseSensitive = true;
   }
 
   applyCorpusToPayload(payload, corpus);

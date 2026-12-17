@@ -101,6 +101,8 @@ export interface UiStrings {
   concPageTilereflow: string;
   bookReaderTitle: (title: string) => string;
   bookReaderNewTab: string;
+  bookReaderAdd: string;
+  bookReaderAddTitle: string;
   corpusMapOpen: string;
   corpusMapPanel: string;
   corpusMapBack: string;
@@ -186,6 +188,8 @@ export interface UiStrings {
   trendLoadingStatus: string;
   windowLabel: string;
   symmetricLabel: string;
+  caseSensitiveLabel: string;
+  caseSensitiveNote: string;
   expressionsCount: string;
   fixSyntaxHint: string;
   hitsLabel: string;
@@ -582,6 +586,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     concPageTilereflow: 'Les i boka',
     bookReaderTitle: (title) => `Les «${title}» i Tilereflow`,
     bookReaderNewTab: 'Åpne i egen fane',
+    bookReaderAdd: 'Legg i leselista',
+    bookReaderAddTitle: 'Legger boka i leselista i Tilereflow (åpnes i egen fane)',
     corpusMapOpen: 'Se korpusene som kart',
     corpusMapPanel: 'Bygg, last opp og sammenlign …',
     corpusMapBack: 'Tilbake uten å bytte',
@@ -680,6 +686,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     trendLoadingStatus: 'Henter tidsserien …',
     windowLabel: 'Vindu',
     symmetricLabel: 'Symmetrisk',
+    caseSensitiveLabel: 'Skill mellom store og små bokstaver',
+    caseSensitiveNote: 'Gjelder telling og trender. Første ord i en setning har alltid stor bokstav.',
     expressionsCount: 'uttrykk (komma-separert)',
     fixSyntaxHint: 'Rett syntaksfeilen over for å kjøre søket',
     hitsLabel: 'Antall treff',
@@ -1174,6 +1182,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     concPageTilereflow: 'Read in the book',
     bookReaderTitle: (title) => `Read «${title}» in Tilereflow`,
     bookReaderNewTab: 'Open in a new tab',
+    bookReaderAdd: 'Add to reading list',
+    bookReaderAddTitle: 'Adds the book to the reading list in Tilereflow (opens in a new tab)',
     corpusMapOpen: 'See the corpora as a map',
     corpusMapPanel: 'Build, upload and compare …',
     corpusMapBack: 'Back without changing',
@@ -1272,6 +1282,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     trendLoadingStatus: 'Fetching the time series …',
     windowLabel: 'Window',
     symmetricLabel: 'Symmetric',
+    caseSensitiveLabel: 'Match case',
+    caseSensitiveNote: 'Applies to counts and trends. The first word of a sentence always has a capital letter.',
     expressionsCount: 'expressions (comma-separated)',
     fixSyntaxHint: 'Fix the syntax error above to run the search',
     hitsLabel: 'Total matches',

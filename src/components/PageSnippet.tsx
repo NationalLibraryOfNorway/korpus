@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UiStrings } from '../i18n';
 import { BookReader } from './BookReader';
-import { LocatedHits, PageHit, loadHit, locateHit, pageNumber, regionAround, tilereflowUrl } from '../nbPage';
+import { LocatedHits, PageHit, loadHit, locateHit, pageNumber, regionAround, tilereflowAddUrl, tilereflowUrl } from '../nbPage';
 
 /**
  * A cut from the original page around a concordance hit, with the hit marked in yellow.
@@ -133,7 +133,7 @@ export const PageSnippet: React.FC<{
         </div>
       )}
       {reading && (
-        <BookReader t={t} url={tilereflowUrl(urn, pageNo, hit)} title={title} onClose={() => setReading(false)} />
+        <BookReader t={t} url={tilereflowUrl(urn, pageNo, hit)} addUrl={tilereflowAddUrl(urn)} title={title} onClose={() => setReading(false)} />
       )}
     </div>
   );
