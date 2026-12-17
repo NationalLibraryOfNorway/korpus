@@ -11,6 +11,7 @@ import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { PendingStatus } from './PendingStatus';
+import { PageSnippet } from './PageSnippet';
 import { ViewTileSlot } from '../ViewTileSlot';
 
 interface ConcordanceViewProps {
@@ -56,6 +57,15 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
   type ConcSortCol = 'book' | 'left' | 'hit' | 'right';
   const [sortCol, setSortCol] = React.useState<ConcSortCol | null>(null);
   const [sortDir, setSortDir] = React.useState<'asc' | 'desc'>('asc');
+  /** Rows showing a cut from the original page (key: dhlabid and hit position). */
+  const [pageOpen, setPageOpen] = React.useState<Set<string>>(new Set());
+  const togglePage = (key: string) =>
+    setPageOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const toggleSort = (col: ConcSortCol) => {
     if (sortCol === col) {
@@ -252,8 +262,11 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
         .filter(Boolean)
         .join(' · ');
 
+      const pageKey = `${row.dhlabid}|${row.left}|${row.hit}`;
+      const showPage = pageOpen.has(pageKey);
       return (
-        <tr key={`${row.dhlabid}-${i}`}>
+        <React.Fragment key={`${row.dhlabid}-${i}`}>
+        <tr>
           <th scope="row" className="col-book-meta" title={fullTooltip}>
             {nbUrl ? (
               <a
@@ -283,23 +296,58 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
             )}
           </th>
           <td className="col-left">{leftNode}</td>
-          <td className="col-hit">{hitNode}</td>
+          <td className="col-hit">
+            {meta?.urn ? (
+              <button
+                type="button"
+                className="conc-hit-btn"
+                aria-expanded={showPage}
+                title={t.concPageBtnTitle}
+                onClick={() => togglePage(pageKey)}
+              >
+                {hitNode}
+              </button>
+            ) : (
+              hitNode
+            )}
+          </td>
           <td className="col-right">{rightNode}</td>
           <td className="col-arc">
-            <button
-              type="button"
-              className="btn-tiny arc-trigger-btn"
-              title={t.arcBtnTitle(title)}
-              onClick={() => onOpenDispersionForBook(row.dhlabid)}
-            >
-              {t.arcBtnLabel}
-            </button>
+            <div className="conc-row-actions">
+              {meta?.urn && (
+                <button
+                  type="button"
+                  className="btn-tiny page-trigger-btn"
+                  aria-expanded={showPage}
+                  title={t.concPageBtnTitle}
+                  onClick={() => togglePage(pageKey)}
+                >
+                  {t.concPageBtn}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-tiny arc-trigger-btn"
+                title={t.arcBtnTitle(title)}
+                onClick={() => onOpenDispersionForBook(row.dhlabid)}
+              >
+                {t.arcBtnLabel}
+              </button>
+            </div>
           </td>
         </tr>
+        {showPage && meta?.urn && (
+          <tr className="conc-page-row">
+            <td colSpan={5}>
+              <PageSnippet t={t} urn={meta.urn} left={row.left} hit={row.hit} right={row.right} nbUrl={nbUrl} />
+            </td>
+          </tr>
+        )}
+        </React.Fragment>
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metadataById, parsed, sortedRows, t]);
+  }, [metadataById, parsed, sortedRows, t, pageOpen]);
 
   return (
     <div className="panel-inner">

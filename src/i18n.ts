@@ -87,6 +87,18 @@ export interface UiStrings {
   tabDispersion: string;
   tabDocuments: string;
   tabCorpusMap: string;
+  concPageBtn: string;
+  concPageBtnTitle: string;
+  concPageFinding: string;
+  concPageNotFound: string;
+  concPageClosed: string;
+  concPageAlt: (hit: string) => string;
+  concPageOpenNb: string;
+  concPageSteps: string;
+  concPagePrev: string;
+  concPageNext: string;
+  concPageOf: (n: number, total: number, phrase: string) => string;
+  concPageTilereflow: string;
   corpusMapOpen: string;
   corpusMapPanel: string;
   corpusMapBack: string;
@@ -554,6 +566,18 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabDispersion: 'Narrative buer',
     tabDocuments: 'Dokumenter',
     tabCorpusMap: 'Korpuskart',
+    concPageBtn: 'Side',
+    concPageBtnTitle: 'Vis treffet på originalsiden',
+    concPageFinding: 'Leter etter treffet på siden …',
+    concPageNotFound: 'Fant ikke treffet på siden (teksten på siden kan være lest annerledes).',
+    concPageClosed: 'Siden kan ikke leses herfra.',
+    concPageAlt: (hit) => `Utsnitt av originalsiden med «${hit}» merket`,
+    concPageOpenNb: 'Åpne i Nettbiblioteket',
+    concPageSteps: 'Gå mellom treffene i boka',
+    concPagePrev: 'Forrige treff',
+    concPageNext: 'Neste treff',
+    concPageOf: (n, total, phrase) => `«${phrase}»: ${n} av ${total} i boka`,
+    concPageTilereflow: 'Les siden i Tilereflow',
     corpusMapOpen: 'Se korpusene som kart',
     corpusMapPanel: 'Bygg, last opp og sammenlign …',
     corpusMapBack: 'Tilbake uten å bytte',
@@ -1132,6 +1156,18 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabDispersion: 'Narrative arcs',
     tabDocuments: 'Documents',
     tabCorpusMap: 'Corpus map',
+    concPageBtn: 'Page',
+    concPageBtnTitle: 'Show the hit on the original page',
+    concPageFinding: 'Looking for the hit on the page …',
+    concPageNotFound: 'Could not find the hit on the page (the page text may read differently).',
+    concPageClosed: 'The page cannot be read from here.',
+    concPageAlt: (hit) => `Cut from the original page with «${hit}» marked`,
+    concPageOpenNb: 'Open in the National Library',
+    concPageSteps: 'Step between the hits in the book',
+    concPagePrev: 'Previous hit',
+    concPageNext: 'Next hit',
+    concPageOf: (n, total, phrase) => `«${phrase}»: ${n} of ${total} in the book`,
+    concPageTilereflow: 'Read the page in Tilereflow',
     corpusMapOpen: 'See the corpora as a map',
     corpusMapPanel: 'Build, upload and compare …',
     corpusMapBack: 'Back without changing',
