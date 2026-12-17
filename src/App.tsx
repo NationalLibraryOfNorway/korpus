@@ -109,7 +109,8 @@ function loadLastTab(): TabId {
   try {
     const v = localStorage.getItem(LAST_TAB_KEY) as TabId | null;
     // Trends answer fast and show the most at a glance, so a first visit starts there.
-    return v && TAB_IDS.includes(v) ? v : 'trends';
+    // The corpus map is a place to pick a corpus, not to land in with a search.
+    return v && TAB_IDS.includes(v) && v !== 'corpusmap' ? v : 'trends';
   } catch {
     return 'trends';
   }
@@ -329,6 +330,8 @@ export const App: React.FC = () => {
   };
   /** Tile mode: until the first search the field sits in the middle with a question, like a start page. */
   const [hasSearched, setHasSearched] = useState<boolean>(false);
+  /** Where the corpus map was opened from: a pick or a search there goes back to that view. */
+  const [mapReturn, setMapReturn] = useState<{ tab: TabId; searched: boolean } | null>(null);
   const hideChromeAfterSearch = () => {
     setHasSearched(true);
     setComposerSheet(null);
@@ -541,6 +544,41 @@ export const App: React.FC = () => {
     }));
     return [...whole, ...presets, ...saved];
   }, [knownDoctypes, savedCorpora, uiLang, presetTick]);
+
+  // Saved corpora without a known document type get it from the server (two cheap /corpus counts),
+  // so they are searched in the right collection and placed under the right one on the corpus map.
+  useEffect(() => {
+    const unknown = savedCorpora.filter((sc) => !sc.doctype || sc.doctype.length === 0);
+    if (unknown.length === 0 || knownDoctypes.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const found = new Map<string, string[]>();
+      for (const sc of unknown) {
+        const sizes = await Promise.all(
+          knownDoctypes.map((d) =>
+            buildCorpusRequest(baseUrl, { query: { and: [{ token: sc.corpusToken }, { k: 'doctype', v: d }] } })
+              .then(({ data }) => data.size)
+              .catch(() => 0)
+          )
+        );
+        const types = knownDoctypes.filter((_, i) => sizes[i] > 0);
+        if (types.length) found.set(sc.id, types);
+      }
+      if (cancelled || found.size === 0) return;
+      setSavedCorpora((prev) => {
+        const next = prev.map((x) => (found.has(x.id) ? { ...x, doctype: found.get(x.id) } : x));
+        try {
+          localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [savedCorpora, knownDoctypes, baseUrl]);
 
   // The corpus map shows every corpus one can pick, with the lines of those made on the map.
   const mapNodes = useMemo<MapNode[]>(() => {
@@ -1154,10 +1192,16 @@ export const App: React.FC = () => {
     rememberQuery(queryText);
     setSelectedConcQuery(null);
     setSelectedCollQuery(null);
-    if (activeTab !== 'trends') setTrendSeries([]);
-    if (activeTab !== 'concordance') setConcData(null);
-    if (activeTab !== 'overview') setCountItems([]);
-    runForActiveTab(parsedList, activeTab, corpus);
+    // A search from the corpus map runs in the view the map was opened from.
+    const tab = activeTab === 'corpusmap' ? (mapReturn?.tab ?? 'trends') : activeTab;
+    if (tab !== activeTab) {
+      setActiveTab(tab);
+      setMapReturn(null);
+    }
+    if (tab !== 'trends') setTrendSeries([]);
+    if (tab !== 'concordance') setConcData(null);
+    if (tab !== 'overview') setCountItems([]);
+    runForActiveTab(parsedList, tab, corpus);
     hideChromeAfterSearch();
   };
 
@@ -1170,10 +1214,15 @@ export const App: React.FC = () => {
     const nextList = parseMultiSearchQuery(q, windowSize, symmetric).filter(
       (p) => p.terms.length > 0
     );
-    if (activeTab !== 'trends') setTrendSeries([]);
-    if (activeTab !== 'concordance') setConcData(null);
-    if (activeTab !== 'overview') setCountItems([]);
-    runForActiveTab(nextList, activeTab, corpus);
+    const tab = activeTab === 'corpusmap' ? (mapReturn?.tab ?? 'trends') : activeTab;
+    if (tab !== activeTab) {
+      setActiveTab(tab);
+      setMapReturn(null);
+    }
+    if (tab !== 'trends') setTrendSeries([]);
+    if (tab !== 'concordance') setConcData(null);
+    if (tab !== 'overview') setCountItems([]);
+    runForActiveTab(nextList, tab, corpus);
     hideChromeAfterSearch();
   };
 
@@ -1239,7 +1288,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleCorpusUpdate = (nextCorpus: ActiveCorpus) => {
+  /** `tab` switches view as the corpus is taken into use (from the corpus map back to the view one came from). */
+  const handleCorpusUpdate = (nextCorpus: ActiveCorpus, tab?: TabId) => {
     // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen.
     if (
       nextCorpus.enabled &&
@@ -1265,7 +1315,27 @@ export const App: React.FC = () => {
     setTrendSeries([]);
     setConcData(null);
     setCountItems([]);
-    runForActiveTab(parsedList, activeTab, nextCorpus);
+    if (tab) setActiveTab(tab);
+    runForActiveTab(parsedList, tab ?? activeTab, nextCorpus);
+  };
+
+  // The corpus chip opens the corpus map; picking a corpus there goes back to the view one came from.
+  const openCorpusMap = () => {
+    if (activeTab !== 'corpusmap') setMapReturn({ tab: activeTab, searched: hasSearched });
+    setComposerSheet(null);
+    setHasSearched(true);
+    setActiveTab('corpusmap');
+  };
+  const leaveCorpusMap = (nextCorpus?: ActiveCorpus) => {
+    const back = mapReturn;
+    setMapReturn(null);
+    if (!back) {
+      if (nextCorpus) handleCorpusUpdate(nextCorpus);
+      return;
+    }
+    setHasSearched(back.searched || parsedList.length > 0);
+    if (nextCorpus) handleCorpusUpdate(nextCorpus, back.tab);
+    else handleTabSelect(back.tab);
   };
 
   const handleCorpusFile = async (file: File) => {
@@ -1634,10 +1704,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               className="btn-tiny corpus-map-open"
-              onClick={() => {
-                hideChromeAfterSearch();
-                handleTabSelect('corpusmap');
-              }}
+              onClick={openCorpusMap}
             >
               <span aria-hidden="true">◈</span> {t.corpusMapOpen}
             </button>
@@ -2416,7 +2483,12 @@ export const App: React.FC = () => {
                         type="button"
                         className="composer-chip composer-chip-corpus"
                         aria-expanded={composerSheet === 'corpus'}
-                        onClick={() => toggleComposerSheet('corpus')}
+                        onClick={() =>
+                          // On the map, or while comparing, the chip opens the corpus panel; otherwise the map.
+                          activeTab === 'corpusmap' || (compareActive && (activeTab === 'overview' || activeTab === 'trends'))
+                            ? toggleComposerSheet('corpus')
+                            : openCorpusMap()
+                        }
                       >
                         {/* A comparison only applies to counts and trends; the other views use the single corpus. */}
                         {compareActive && (activeTab === 'overview' || activeTab === 'trends') ? (
@@ -2764,11 +2836,15 @@ export const App: React.FC = () => {
                     onActivate={(n) => {
                       if (n.id.startsWith(WHOLE_COLLECTION_PREFIX)) {
                         chooseDoctype(n.choice.doctype);
-                        handleCorpusUpdate(WHOLE_COLLECTION);
+                        leaveCorpusMap(WHOLE_COLLECTION);
                       } else {
-                        handleCorpusUpdate(n.choice.corpus);
+                        // Keep the saved type as it is: an unknown type must not be stored as «books».
+                        const sc = savedCorpora.find((x) => x.id === n.id);
+                        leaveCorpusMap(sc ? { ...n.choice.corpus, doctype: sc.doctype } : n.choice.corpus);
                       }
                     }}
+                    onOpenPanel={() => setComposerSheet('corpus')}
+                    onBack={mapReturn ? () => leaveCorpusMap() : undefined}
                     onCreate={(c) =>
                       saveCorpusEntry({
                         label: c.label,

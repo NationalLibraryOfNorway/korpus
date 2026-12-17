@@ -55,6 +55,10 @@ export const CorpusMap: React.FC<{
   nodes: MapNode[];
   activeId: string | null;
   onActivate: (node: MapNode) => void;
+  /** Opens the corpus panel (builder, upload, saved corpora, comparison). */
+  onOpenPanel: () => void;
+  /** Back to the view the map was opened from, without picking a corpus. */
+  onBack?: () => void;
   /** Saves a corpus made on the map; it shows up as a new node. */
   onCreate: (c: {
     label: string;
@@ -64,7 +68,7 @@ export const CorpusMap: React.FC<{
     parents: string[];
     op: MapOp;
   }) => void;
-}> = ({ t, baseUrl, nodes, activeId, onActivate, onCreate }) => {
+}> = ({ t, baseUrl, nodes, activeId, onActivate, onOpenPanel, onBack, onCreate }) => {
   const palette = useSeriesPalette();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
@@ -317,6 +321,16 @@ export const CorpusMap: React.FC<{
       <div className="panel-head corpus-map-head">
         <ViewTileSlot />
         <p className="muted corpus-map-intro">{t.corpusMapIntro}</p>
+        <div className="corpus-map-actions">
+          <button type="button" className="btn-tiny" onClick={onOpenPanel}>
+            {t.corpusMapPanel}
+          </button>
+          {onBack && (
+            <button type="button" className="btn-tiny" onClick={onBack}>
+              {t.corpusMapBack}
+            </button>
+          )}
+        </div>
       </div>
       <div
         className={flowerId ? 'corpus-map card-box has-flower' : 'corpus-map card-box'}

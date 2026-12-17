@@ -88,6 +88,8 @@ export const NN_STRINGS: UiStrings = {
   tabDocuments: 'Dokument',
   tabCorpusMap: 'Korpuskart',
   corpusMapOpen: 'Sjå korpusa som kart',
+  corpusMapPanel: 'Bygg, last opp og samanlikn …',
+  corpusMapBack: 'Tilbake utan å byte',
   corpusMapUse: 'Bruk i søket',
   corpusMapField: { authors: 'Forfattar', year: 'År', subjects: 'Emne', literaryform: 'Form', lang_doc: 'Språk', publisher: 'Forlag', ddc: 'Dewey', title: 'Avistittel', city: 'By', weekday: 'Vekedag' },
   corpusMapCountingShort: 'Tel …',

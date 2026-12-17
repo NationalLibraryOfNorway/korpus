@@ -4902,3 +4902,8 @@ html {
   z-index: 7;
   border-color: var(--accent);
 }
+.corpus-map-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}

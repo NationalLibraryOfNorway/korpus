@@ -88,6 +88,8 @@ export interface UiStrings {
   tabDocuments: string;
   tabCorpusMap: string;
   corpusMapOpen: string;
+  corpusMapPanel: string;
+  corpusMapBack: string;
   corpusMapUse: string;
   corpusMapField: Record<'authors' | 'year' | 'subjects' | 'literaryform' | 'lang_doc' | 'publisher' | 'ddc' | 'title' | 'city' | 'weekday', string>;
   corpusMapCountingShort: string;
@@ -553,6 +555,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabDocuments: 'Dokumenter',
     tabCorpusMap: 'Korpuskart',
     corpusMapOpen: 'Se korpusene som kart',
+    corpusMapPanel: 'Bygg, last opp og sammenlign …',
+    corpusMapBack: 'Tilbake uten å bytte',
     corpusMapUse: 'Bruk i søket',
     corpusMapField: { authors: 'Forfatter', year: 'År', subjects: 'Emne', literaryform: 'Form', lang_doc: 'Språk', publisher: 'Forlag', ddc: 'Dewey', title: 'Avistittel', city: 'By', weekday: 'Ukedag' },
     corpusMapCountingShort: 'Teller …',
@@ -1129,6 +1133,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabDocuments: 'Documents',
     tabCorpusMap: 'Corpus map',
     corpusMapOpen: 'See the corpora as a map',
+    corpusMapPanel: 'Build, upload and compare …',
+    corpusMapBack: 'Back without changing',
     corpusMapUse: 'Use in search',
     corpusMapField: { authors: 'Author', year: 'Year', subjects: 'Subject', literaryform: 'Form', lang_doc: 'Language', publisher: 'Publisher', ddc: 'Dewey', title: 'Newspaper', city: 'Town', weekday: 'Weekday' },
     corpusMapCountingShort: 'Counting …',
