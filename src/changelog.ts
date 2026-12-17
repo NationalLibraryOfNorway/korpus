@@ -27,9 +27,9 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: '2026-12-17',
     title: { no: 'Store og små bokstaver', nn: 'Store og små bokstavar', en: 'Match case' },
     items: {
-      no: ['Under «Vindu» kan du nå skille mellom store og små bokstaver i telling og trender: «Søren» er da ikke «søren». Første ord i en setning har alltid stor bokstav. Søk med * teller alle former som før.'],
-      nn: ['Under «Vindauge» kan du no skilje mellom store og små bokstavar i teljing og trendar: «Søren» er då ikkje «søren». Første ord i ei setning har alltid stor bokstav. Søk med * tel alle former som før.'],
-      en: ['Under «Window» you can now match case in counts and trends: «Søren» is then not «søren». The first word of a sentence always has a capital letter. Searches with * count all forms as before.'],
+      no: ['Under «Vindu» kan du nå skille mellom store og små bokstaver i telling, trender og konkordans: «Søren» er da ikke «søren». Første ord i en setning har alltid stor bokstav. Søk med * teller alle former som før.'],
+      nn: ['Under «Vindauge» kan du no skilje mellom store og små bokstavar i teljing, trendar og konkordans: «Søren» er då ikkje «søren». Første ord i ei setning har alltid stor bokstav. Søk med * tel alle former som før.'],
+      en: ['Under «Window» you can now match case in counts, trends and the concordance: «Søren» is then not «søren». The first word of a sentence always has a capital letter. Searches with * count all forms as before.'],
     },
   },
   {

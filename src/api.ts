@@ -1944,6 +1944,10 @@ export async function fetchConcordancePublic(
     }
   }
 
+  if (parsed.caseSensitive && !hasWildcard(parsed)) {
+    payload.caseSensitive = true;
+  }
+
   applyCorpusToPayload(payload, corpus);
 
   const { data, clientMs } = await timedPost<ConcordanceResponse>(

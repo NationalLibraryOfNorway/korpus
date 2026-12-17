@@ -203,7 +203,7 @@ export const NN_STRINGS: UiStrings = {
   windowLabel: 'Vindauge',
   symmetricLabel: 'Symmetrisk',
   caseSensitiveLabel: 'Skil mellom store og små bokstavar',
-  caseSensitiveNote: 'Gjeld teljing og trendar. Første ord i ei setning har alltid stor bokstav.',
+  caseSensitiveNote: 'Gjeld teljing, trendar og konkordans. Første ord i ei setning har alltid stor bokstav.',
   expressionsCount: 'uttrykk (kommaseparert)',
   fixSyntaxHint: 'Rett syntaksfeilen over for å køyre søket',
   hitsLabel: 'Tal på treff',

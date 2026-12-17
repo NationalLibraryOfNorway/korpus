@@ -2783,10 +2783,9 @@ export const App: React.FC = () => {
                       const pairQuery = baseTerm
                         ? `^${baseTerm} ${collocateWord}`
                         : collocateWord;
-                      const nextParsed = parseMultiSearchQuery(
-                        pairQuery,
-                        windowSize,
-                        symmetric
+                      const nextParsed = withCaseSensitive(
+                        parseMultiSearchQuery(pairQuery, windowSize, symmetric),
+                        caseSensitive
                       )[0];
                       if (nextParsed) {
                         setSelectedConcQuery(nextParsed);
