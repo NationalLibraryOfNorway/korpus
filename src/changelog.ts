@@ -27,9 +27,9 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: '2026-12-17',
     title: { no: 'Se treffet på originalsiden', nn: 'Sjå treffet på originalsida', en: 'See the hit on the original page' },
     items: {
-      no: ['«Side» på en konkordanslinje viser et utsnitt av den skannede siden med treffet merket i gult, hentet fra Nettbiblioteket. Sider som ikke er åpne der du er, gir en kort melding i stedet. Klikk på treffordet for å åpne det; står frasen flere steder i boka, kan du bla mellom dem, og «Les siden i Tilereflow» åpner siden der.'],
-      nn: ['«Side» på ei konkordanslinje viser eit utsnitt av den skanna sida med treffet merkt i gult, henta frå Nettbiblioteket. Sider som ikkje er opne der du er, gir ei kort melding i staden. Klikk på treffordet for å opne det; står frasen fleire stader i boka, kan du bla mellom dei, og «Les sida i Tilereflow» opnar sida der.'],
-      en: ['«Page» on a concordance line shows a cut from the scanned page with the hit marked in yellow, fetched from the National Library. Pages that are not open where you are give a short note instead. Click the hit word to open it; when the phrase stands in several places in the book you can step between them, and «Read the page in Tilereflow» opens the page there.'],
+      no: ['«Side» på en konkordanslinje viser et utsnitt av den skannede siden med treffet merket i gult, hentet fra Nettbiblioteket. Sider som ikke er åpne der du er, gir en kort melding i stedet. Klikk på treffordet for å åpne det; står frasen flere steder i boka, kan du bla mellom dem, og «Les i boka» åpner boka i Tilereflow i et panel, på treffsiden med treffene merket.'],
+      nn: ['«Side» på ei konkordanslinje viser eit utsnitt av den skanna sida med treffet merkt i gult, henta frå Nettbiblioteket. Sider som ikkje er opne der du er, gir ei kort melding i staden. Klikk på treffordet for å opne det; står frasen fleire stader i boka, kan du bla mellom dei, og «Les i boka» opnar boka i Tilereflow i eit panel, på treffsida med treffa merkte.'],
+      en: ['«Page» on a concordance line shows a cut from the scanned page with the hit marked in yellow, fetched from the National Library. Pages that are not open where you are give a short note instead. Click the hit word to open it; when the phrase stands in several places in the book you can step between them, and «Read in the book» opens the book in Tilereflow in a panel, on the hit page with the hits marked.'],
     },
   },
   {

@@ -1,14 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UiStrings } from '../i18n';
+import { BookReader } from './BookReader';
 import { LocatedHits, PageHit, loadHit, locateHit, pageNumber, regionAround, tilereflowUrl } from '../nbPage';
-
-/** Nettbiblioteket's viewer opens on a page with `page=` counted from 0 (our page numbers count from 1). */
-function nbPageUrl(url: string, pageNo: number | null): string {
-  if (!pageNo) return url;
-  const u = new URL(url);
-  u.searchParams.set('page', String(pageNo - 1));
-  return u.toString();
-}
 
 /**
  * A cut from the original page around a concordance hit, with the hit marked in yellow.
@@ -22,8 +15,10 @@ export const PageSnippet: React.FC<{
   left: string;
   hit: string;
   right: string;
-  nbUrl: string | null;
-}> = ({ t, urn, left, hit, right, nbUrl }) => {
+  /** Book title, for the reading panel's heading. */
+  title: string;
+}> = ({ t, urn, left, hit, right, title }) => {
+  const [reading, setReading] = useState(false);
   const [located, setLocated] = useState<LocatedHits | null>(null);
   const [state, setState] = useState<'finding' | 'notfound' | 'closed' | 'ready'>('finding');
   const [index, setIndex] = useState(0);
@@ -130,24 +125,15 @@ export const PageSnippet: React.FC<{
             ))}
         </figure>
       )}
-      {state !== 'finding' && (
+      {state === 'ready' && (
         <div className="page-snippet-links">
-          {state === 'ready' && (
-            <a
-              className="page-snippet-link"
-              href={tilereflowUrl(urn, pageNo, hit)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.concPageTilereflow}
-            </a>
-          )}
-          {nbUrl && (
-            <a className="page-snippet-link" href={nbPageUrl(nbUrl, pageNo)} target="_blank" rel="noopener noreferrer">
-              {t.concPageOpenNb}
-            </a>
-          )}
+          <button type="button" className="btn-tiny page-snippet-read" onClick={() => setReading(true)}>
+            {t.concPageTilereflow}
+          </button>
         </div>
+      )}
+      {reading && (
+        <BookReader t={t} url={tilereflowUrl(urn, pageNo, hit)} title={title} onClose={() => setReading(false)} />
       )}
     </div>
   );

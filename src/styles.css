@@ -4982,3 +4982,57 @@ html {
   min-width: 2rem;
   min-height: 2rem;
 }
+
+/* Reading panel with Tilereflow (BookReader.tsx) */
+.book-reader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.45);
+}
+.book-reader {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  height: min(92vh, 100%);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
+  overflow: hidden;
+}
+.book-reader-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.book-reader-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book-reader-own {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.book-reader-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
+@media (max-width: 640px) {
+  .book-reader-backdrop {
+    padding: 0;
+  }
+  .book-reader {
+    height: 100%;
+    border-radius: 0;
+  }
+}

@@ -339,7 +339,7 @@ export const ConcordanceView: React.FC<ConcordanceViewProps> = ({
         {showPage && meta?.urn && (
           <tr className="conc-page-row">
             <td colSpan={5}>
-              <PageSnippet t={t} urn={meta.urn} left={row.left} hit={row.hit} right={row.right} nbUrl={nbUrl} />
+              <PageSnippet t={t} urn={meta.urn} left={row.left} hit={row.hit} right={row.right} title={title} />
             </td>
           </tr>
         )}

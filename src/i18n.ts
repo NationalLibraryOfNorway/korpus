@@ -99,6 +99,8 @@ export interface UiStrings {
   concPageNext: string;
   concPageOf: (n: number, total: number, phrase: string) => string;
   concPageTilereflow: string;
+  bookReaderTitle: (title: string) => string;
+  bookReaderNewTab: string;
   corpusMapOpen: string;
   corpusMapPanel: string;
   corpusMapBack: string;
@@ -577,7 +579,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     concPagePrev: 'Forrige treff',
     concPageNext: 'Neste treff',
     concPageOf: (n, total, phrase) => `«${phrase}»: ${n} av ${total} i boka`,
-    concPageTilereflow: 'Les siden i Tilereflow',
+    concPageTilereflow: 'Les i boka',
+    bookReaderTitle: (title) => `Les «${title}» i Tilereflow`,
+    bookReaderNewTab: 'Åpne i egen fane',
     corpusMapOpen: 'Se korpusene som kart',
     corpusMapPanel: 'Bygg, last opp og sammenlign …',
     corpusMapBack: 'Tilbake uten å bytte',
@@ -1167,7 +1171,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     concPagePrev: 'Previous hit',
     concPageNext: 'Next hit',
     concPageOf: (n, total, phrase) => `«${phrase}»: ${n} of ${total} in the book`,
-    concPageTilereflow: 'Read the page in Tilereflow',
+    concPageTilereflow: 'Read in the book',
+    bookReaderTitle: (title) => `Read «${title}» in Tilereflow`,
+    bookReaderNewTab: 'Open in a new tab',
     corpusMapOpen: 'See the corpora as a map',
     corpusMapPanel: 'Build, upload and compare …',
     corpusMapBack: 'Back without changing',
