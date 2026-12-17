@@ -19,9 +19,25 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-13.13';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-17.14';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-17.14',
+    date: '2026-12-17',
+    title: { no: 'Korpuskart (prøveversjon)', nn: 'Korpuskart (prøveversjon)', en: 'Corpus map (trial version)' },
+    items: {
+      no: [
+        'Ny visning: korpusene dine som et kart, de store øverst og de små nederst. Dra et korpus oppå et annet for å slå dem sammen, ta det de har felles eller trekke det ene fra det andre; et lite diagram viser tallene før du lager det nye korpuset. Åpnes fra korpuspanelet eller visningsmenyen.',
+        'Klikk på et korpus, så folder det seg ut i en blomst av felt: år, forfatter, emne, form, avistittel, by, ukedag og flere. Velg en verdi, se hvor mange dokumenter det blir, og lag delkorpuset rett under. Dobbeltklikk eller «Bruk i søket» tar korpuset i bruk.'],
+      nn: [
+        'Ny vising: korpusa dine som eit kart, dei store øvst og dei små nedst. Dra eit korpus oppå eit anna for å slå dei saman, ta det dei har felles eller trekkje det eine frå det andre; eit lite diagram viser tala før du lagar det nye korpuset. Opnast frå korpuspanelet eller visingsmenyen.',
+        'Klikk på eit korpus, så faldar det seg ut i ein blom av felt: år, forfattar, emne, form, avistittel, by, vekedag og fleire. Vel ein verdi, sjå kor mange dokument det blir, og lag delkorpuset rett under. Dobbeltklikk eller «Bruk i søket» tek korpuset i bruk.'],
+      en: [
+        'New view: your corpora as a map, large ones at the top and small ones at the bottom. Drag a corpus onto another to join them, keep what they share or take one away from the other; a small diagram shows the numbers before you make the new corpus. Opens from the corpus panel or the view menu.',
+        'Click a corpus and it opens into a flower of fields: year, author, subject, form, newspaper, town, weekday and more. Pick a value, see how many documents that gives, and make the subcorpus right under it. Double-click or «Use in search» puts the corpus to use.'],
+    },
+  },
   {
     version: '2026-12-13.13',
     date: '2026-12-13',

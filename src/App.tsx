@@ -68,6 +68,7 @@ import { ConcordanceView } from './components/ConcordanceView';
 import { CorpusBuilder } from './components/CorpusBuilder';
 import { DispersionView } from './components/DispersionView';
 import { InspectCorpusView } from './components/InspectCorpusView';
+import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
@@ -77,8 +78,8 @@ import { PanelOptionsContext, ToolPill } from './PillMode';
 import { QUERY_CONCURRENCY, runPooled } from './pool';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
 
-type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect';
-const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect'];
+type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect' | 'corpusmap';
+const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect', 'corpusmap'];
 
 /** The last view and corpus are remembered, so the next visit's first search lands where the last one left off. */
 const LAST_TAB_KEY = 'neo-dhlab-last-tab';
@@ -127,6 +128,8 @@ function loadLastCorpus(): ActiveCorpus {
 
 const RECENT_STORAGE_KEY = 'neo_dhlab_recent_queries_v1';
 const SAVED_CORPORA_KEY = 'neo_dhlab_saved_corpora_v1';
+/** Id on the corpus map for the corpus in use when it is not among the others. */
+const ACTIVE_MAP_ID = 'active';
 
 const NO_CORPUS: ActiveCorpus = {
   enabled: false,
@@ -201,6 +204,9 @@ interface SavedCorpusEntry {
   sourceDescription: string;
   savedAt: string;
   doctype?: string[];
+  /** Ids of the corpora it was made from on the corpus map (compare ids: saved, preset or whole collection). */
+  parents?: string[];
+  op?: MapOp;
 }
 
 function loadSavedCorpora(): SavedCorpusEntry[] {
@@ -535,6 +541,28 @@ export const App: React.FC = () => {
     }));
     return [...whole, ...presets, ...saved];
   }, [knownDoctypes, savedCorpora, uiLang, presetTick]);
+
+  // The corpus map shows every corpus one can pick, with the lines of those made on the map.
+  const mapNodes = useMemo<MapNode[]>(() => {
+    const made = new Map(savedCorpora.map((sc) => [sc.id, sc]));
+    const nodes: MapNode[] = compareChoices.map((choice) => ({
+      id: choice.id,
+      choice,
+      parents: made.get(choice.id)?.parents,
+      op: made.get(choice.id)?.op,
+    }));
+    // The corpus in use is on the map even when it is neither saved nor a built preset.
+    if (corpus.enabled && corpus.corpusToken && !nodes.some((n) => n.choice.corpus.corpusToken === corpus.corpusToken)) {
+      const dt = corpusDoctypeOf(corpus);
+      nodes.push({ id: ACTIVE_MAP_ID, choice: { id: ACTIVE_MAP_ID, label: corpus.label, corpus, doctype: dt, color: '' } });
+    }
+    return nodes;
+  }, [compareChoices, savedCorpora, corpus]);
+  const mapActiveId: string | null = !corpus.enabled
+    ? doctype.length === 1
+      ? `${WHOLE_COLLECTION_PREFIX}${doctype[0]}`
+      : null
+    : (mapNodes.find((n) => n.choice.corpus.enabled && n.choice.corpus.corpusToken === corpus.corpusToken)?.id ?? null);
 
   const compareCorpora = useMemo<CompareCorpus[]>(
     () =>
@@ -1164,9 +1192,13 @@ export const App: React.FC = () => {
   /** Puts a corpus first in «Mine korpus» (at most 25), replacing one with the same token or name. */
   const saveCorpusEntry = (c: Omit<SavedCorpusEntry, 'id' | 'savedAt'>): string => {
     // Unique even when several are saved in one go (a split upload).
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    // The same token keeps its id, and where it came from, so the corpus map keeps its lines.
+    const existing = savedCorpora.find((x) => x.corpusToken === c.corpusToken);
+    const id = existing?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setSavedCorpora((prev) => {
       const entry: SavedCorpusEntry = {
+        parents: existing?.parents,
+        op: existing?.op,
         ...c,
         id,
         savedAt: new Date().toLocaleDateString('nb-NO'),
@@ -1429,6 +1461,7 @@ export const App: React.FC = () => {
     { id: 'collocations', label: t.tabCollocations, icon: '◎' },
     { id: 'dispersion', label: t.tabDispersion, icon: '〰' },
     { id: 'inspect', label: t.tabDocuments, icon: '▤' },
+    { id: 'corpusmap', label: t.tabCorpusMap, icon: '◈' },
   ];
 
   // The view tile goes into each panel's own top row (ViewTileSlot); while no panel offers one,
@@ -1598,6 +1631,16 @@ export const App: React.FC = () => {
           </div>
 
           <div className="context-actions" style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="btn-tiny corpus-map-open"
+              onClick={() => {
+                hideChromeAfterSearch();
+                handleTabSelect('corpusmap');
+              }}
+            >
+              <span aria-hidden="true">◈</span> {t.corpusMapOpen}
+            </button>
             {knownDoctypes.length > 1 && (
               <div className="doctype-switch" role="radiogroup" aria-label={TRANSLATIONS[uiLang].doctypeChoiceLabel}>
                 {[...knownDoctypes.map((d) => [d]), knownDoctypes].map((types) => {
@@ -2706,6 +2749,36 @@ export const App: React.FC = () => {
                       concData
                         ? Array.from(new Set(concData.rows.map((r) => r.dhlabid)))
                         : []
+                    }
+                  />
+                </div>
+              )}
+
+              {activeTab === 'corpusmap' && (
+                <div role="region" aria-label={viewLabel('corpusmap')}>
+                  <CorpusMap
+                    t={t}
+                    baseUrl={baseUrl}
+                    nodes={mapNodes}
+                    activeId={mapActiveId}
+                    onActivate={(n) => {
+                      if (n.id.startsWith(WHOLE_COLLECTION_PREFIX)) {
+                        chooseDoctype(n.choice.doctype);
+                        handleCorpusUpdate(WHOLE_COLLECTION);
+                      } else {
+                        handleCorpusUpdate(n.choice.corpus);
+                      }
+                    }}
+                    onCreate={(c) =>
+                      saveCorpusEntry({
+                        label: c.label,
+                        corpusToken: c.corpusToken,
+                        size: c.size,
+                        sourceDescription: c.label,
+                        doctype: c.doctype,
+                        parents: c.parents,
+                        op: c.op,
+                      })
                     }
                   />
                 </div>

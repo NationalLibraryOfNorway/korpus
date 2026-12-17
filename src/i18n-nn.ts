@@ -1,6 +1,9 @@
 import type { UiStrings } from './i18n';
 
 /** Norsk nynorsk. Number formats follow nb-NO, which writes numbers the same way. */
+/** A corpus name cut short for a button. */
+const short = (s: string) => (s.length > 22 ? `${s.slice(0, 21)}…` : s);
+
 export const NN_STRINGS: UiStrings = {
   brandSub: 'DHLAB · Korpusmotor',
   profileCalm: 'Roleg · grå',
@@ -83,6 +86,27 @@ export const NN_STRINGS: UiStrings = {
   tabTrends: 'Trendar',
   tabDispersion: 'Narrative bogar',
   tabDocuments: 'Dokument',
+  tabCorpusMap: 'Korpuskart',
+  corpusMapOpen: 'Sjå korpusa som kart',
+  corpusMapUse: 'Bruk i søket',
+  corpusMapField: { authors: 'Forfattar', year: 'År', subjects: 'Emne', literaryform: 'Form', lang_doc: 'Språk', publisher: 'Forlag', ddc: 'Dewey', title: 'Avistittel', city: 'By', weekday: 'Vekedag' },
+  corpusMapCountingShort: 'Tel …',
+  corpusMapNoDocs: 'Ingen dokument i dette korpuset.',
+  corpusMapMake: (n) => `Lag korpuset (${n})`,
+  corpusMapFrom: 'Frå',
+  corpusMapTo: 'Til',
+  corpusMapCount: 'Tel',
+  corpusMapTypeHint: 'Skriv for forslag …',
+  corpusMapMillions: (n) => `${n} mill.`,
+  corpusMapIntro:
+    'Kvart korpus er ei mengd dokument: dei store øvst, dei små nedst. Klikk på eit korpus for å lage delkorpus av det, dra det oppå eit anna for å kombinere dei, og dobbeltklikk for å søkje i det.',
+  corpusMapCombineTitle: 'Kombiner korpus',
+  corpusMapCounting: 'Tel felles dokument …',
+  corpusMapOpName: { or: 'Begge saman', and: 'Berre felles', minus: (a, b) => `${short(a)} utan ${short(b)}` },
+  corpusMapNameLabel: 'Namn på det nye korpuset',
+  corpusMapSave: 'Lag korpuset',
+  corpusMapEmpty: 'Resultatet vart tomt, så ikkje noko korpus vart laga.',
+  corpusMapCreated: (label, size) => `Laga «${label}» med ${size.toLocaleString('nb-NO')} dokument.`,
   docsEmptyHint: 'Søk etter noko for å sjå eit utval av dokumenta med treff.',
   docsExprLabel: 'Uttrykk',
   docsNewSample: 'Nytt utval',

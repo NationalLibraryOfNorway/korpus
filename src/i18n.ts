@@ -86,6 +86,26 @@ export interface UiStrings {
   tabTrends: string;
   tabDispersion: string;
   tabDocuments: string;
+  tabCorpusMap: string;
+  corpusMapOpen: string;
+  corpusMapUse: string;
+  corpusMapField: Record<'authors' | 'year' | 'subjects' | 'literaryform' | 'lang_doc' | 'publisher' | 'ddc' | 'title' | 'city' | 'weekday', string>;
+  corpusMapCountingShort: string;
+  corpusMapNoDocs: string;
+  corpusMapMake: (n: string) => string;
+  corpusMapFrom: string;
+  corpusMapTo: string;
+  corpusMapCount: string;
+  corpusMapTypeHint: string;
+  corpusMapMillions: (n: string) => string;
+  corpusMapIntro: string;
+  corpusMapCombineTitle: string;
+  corpusMapCounting: string;
+  corpusMapOpName: { or: string; and: string; minus: (first: string, second: string) => string };
+  corpusMapNameLabel: string;
+  corpusMapSave: string;
+  corpusMapEmpty: string;
+  corpusMapCreated: (label: string, size: number) => string;
   docsEmptyHint: string;
   docsExprLabel: string;
   docsNewSample: string;
@@ -446,6 +466,9 @@ export interface UiStrings {
   helpSec4Title: string;
 }
 
+/** A corpus name cut short for a button. */
+const short = (s: string) => (s.length > 22 ? `${s.slice(0, 21)}…` : s);
+
 export const TRANSLATIONS: Record<UiLang, UiStrings> = {
   no: {
     brandSub: 'DHLAB · Korpusmotor',
@@ -528,6 +551,27 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabTrends: 'Trender',
     tabDispersion: 'Narrative buer',
     tabDocuments: 'Dokumenter',
+    tabCorpusMap: 'Korpuskart',
+    corpusMapOpen: 'Se korpusene som kart',
+    corpusMapUse: 'Bruk i søket',
+    corpusMapField: { authors: 'Forfatter', year: 'År', subjects: 'Emne', literaryform: 'Form', lang_doc: 'Språk', publisher: 'Forlag', ddc: 'Dewey', title: 'Avistittel', city: 'By', weekday: 'Ukedag' },
+    corpusMapCountingShort: 'Teller …',
+    corpusMapNoDocs: 'Ingen dokumenter i dette korpuset.',
+    corpusMapMake: (n) => `Lag korpuset (${n})`,
+    corpusMapFrom: 'Fra',
+    corpusMapTo: 'Til',
+    corpusMapCount: 'Tell',
+    corpusMapTypeHint: 'Skriv for forslag …',
+    corpusMapMillions: (n) => `${n} mill.`,
+    corpusMapIntro:
+      'Hvert korpus er en mengde dokumenter: de store øverst, de små nederst. Klikk på et korpus for å lage delkorpus av det, dra det oppå et annet for å kombinere dem, og dobbeltklikk for å søke i det.',
+    corpusMapCombineTitle: 'Kombiner korpus',
+    corpusMapCounting: 'Teller felles dokumenter …',
+    corpusMapOpName: { or: 'Begge sammen', and: 'Bare felles', minus: (a, b) => `${short(a)} uten ${short(b)}` },
+    corpusMapNameLabel: 'Navn på det nye korpuset',
+    corpusMapSave: 'Lag korpuset',
+    corpusMapEmpty: 'Resultatet ble tomt, så ingen korpus ble laget.',
+    corpusMapCreated: (label, size) => `Laget «${label}» med ${size.toLocaleString('nb-NO')} dokumenter.`,
     docsEmptyHint: 'Søk etter noe for å se et utvalg av dokumentene med treff.',
     docsExprLabel: 'Uttrykk',
     docsNewSample: 'Nytt utvalg',
@@ -1083,6 +1127,27 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabTrends: 'Trends',
     tabDispersion: 'Narrative arcs',
     tabDocuments: 'Documents',
+    tabCorpusMap: 'Corpus map',
+    corpusMapOpen: 'See the corpora as a map',
+    corpusMapUse: 'Use in search',
+    corpusMapField: { authors: 'Author', year: 'Year', subjects: 'Subject', literaryform: 'Form', lang_doc: 'Language', publisher: 'Publisher', ddc: 'Dewey', title: 'Newspaper', city: 'Town', weekday: 'Weekday' },
+    corpusMapCountingShort: 'Counting …',
+    corpusMapNoDocs: 'No documents in this corpus.',
+    corpusMapMake: (n) => `Make the corpus (${n})`,
+    corpusMapFrom: 'From',
+    corpusMapTo: 'To',
+    corpusMapCount: 'Count',
+    corpusMapTypeHint: 'Type for suggestions …',
+    corpusMapMillions: (n) => `${n} M`,
+    corpusMapIntro:
+      'Each corpus is a set of documents: large ones at the top, small ones at the bottom. Click a corpus to make subcorpora of it, drag it onto another to combine them, and double-click to search in it.',
+    corpusMapCombineTitle: 'Combine corpora',
+    corpusMapCounting: 'Counting shared documents …',
+    corpusMapOpName: { or: 'Both together', and: 'Shared only', minus: (a, b) => `${short(a)} without ${short(b)}` },
+    corpusMapNameLabel: 'Name of the new corpus',
+    corpusMapSave: 'Make the corpus',
+    corpusMapEmpty: 'The result was empty, so no corpus was made.',
+    corpusMapCreated: (label, size) => `Made «${label}» with ${size.toLocaleString('en-GB')} documents.`,
     docsEmptyHint: 'Search for something to see a sample of the documents with hits.',
     docsExprLabel: 'Expression',
     docsNewSample: 'New sample',
