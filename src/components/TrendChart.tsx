@@ -2067,6 +2067,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       {!loading && computedSeries.length === 0 && (
         <div className="empty-box">Ingen årsdata funnet for dette søket/korpuset.</div>
       )}
+
+      {/* Without a chart the period choice must still be reachable, or a search with no hits in the chosen dates locks it. */}
+      {!secondary && periodControl && !(computedSeries.length > 0 && years.length > 0) && (
+        <ToolPill id="trend-options" label={t.pillOptions}>
+          <div className="trend-toolbar">{periodControl}</div>
+        </ToolPill>
+      )}
     </div>
   );
 };

@@ -1013,7 +1013,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (lastPeriodKey.current === periodKey) return;
     lastPeriodKey.current = periodKey;
-    if (activeTab === 'trends' && !compareActive && (trendSeries.length > 0 || trendError)) {
+    if (activeTab === 'trends' && !compareActive && parsedList.length > 0) {
       void executeTrendQueue(parsedList, startYear, endYear, corpus);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
