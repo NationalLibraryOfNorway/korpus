@@ -5107,3 +5107,30 @@ html {
 .corpus-flower-origin {
   font-size: 0.75rem;
 }
+
+/* Trend periods for newspapers (TrendPeriodControl.tsx) */
+.trend-period {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+.trend-period-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.trend-period-dates label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.trend-period-dates input {
+  background: var(--surface);
+}
+.trend-period-note {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+}

@@ -41,7 +41,12 @@ export interface YearCountRow {
   books: number;
   tokens: number;
   perMillion: number;
+  /** First day of the period (YYYY-MM-DD) when the counts are per month, week or day (`bucket`). */
+  date?: string;
 }
+
+/** Periods a trend can be counted in; anything but `year` works for newspapers only. */
+export type TrendBucket = 'year' | 'month' | 'week' | 'day';
 
 export interface YearCountResponse {
   rows: YearCountRow[];

@@ -203,6 +203,14 @@ export interface UiStrings {
   trendLoadingStatus: string;
   windowLabel: string;
   symmetricLabel: string;
+  trendPeriodLabel: string;
+  trendBucket: Record<'year' | 'month' | 'week' | 'day', string>;
+  trendBucketPoint: Record<'month' | 'week' | 'day', string>;
+  trendWeekLabel: (firstDay: string) => string;
+  trendPeriodFrom: string;
+  trendPeriodTo: string;
+  trendPeriodApply: string;
+  trendPeriodNote: string;
   caseSensitiveLabel: string;
   caseSensitiveNote: string;
   expressionsCount: string;
@@ -716,6 +724,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     trendLoadingStatus: 'Henter tidsserien …',
     windowLabel: 'Vindu',
     symmetricLabel: 'Symmetrisk',
+    trendPeriodLabel: 'Periode',
+    trendBucket: { year: 'År', month: 'Måned', week: 'Uke', day: 'Dag' },
+    trendBucketPoint: { month: 'Måned', week: 'Uke', day: 'Dag' },
+    trendWeekLabel: (d) => `uke fra ${d}`,
+    trendPeriodFrom: 'Fra',
+    trendPeriodTo: 'Til',
+    trendPeriodApply: 'Bruk datoene',
+    trendPeriodNote: 'Bare aviser. Uten datoer går linjen over hele korpuset; dager krever som regel datoer (høyst 20 000 perioder).',
     caseSensitiveLabel: 'Skill mellom store og små bokstaver',
     caseSensitiveNote: 'Gjelder telling, trender og konkordans. Første ord i en setning har alltid stor bokstav.',
     expressionsCount: 'uttrykk (komma-separert)',
@@ -1327,6 +1343,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     trendLoadingStatus: 'Fetching the time series …',
     windowLabel: 'Window',
     symmetricLabel: 'Symmetric',
+    trendPeriodLabel: 'Period',
+    trendBucket: { year: 'Year', month: 'Month', week: 'Week', day: 'Day' },
+    trendBucketPoint: { month: 'Month', week: 'Week', day: 'Day' },
+    trendWeekLabel: (d) => `week from ${d}`,
+    trendPeriodFrom: 'From',
+    trendPeriodTo: 'To',
+    trendPeriodApply: 'Use the dates',
+    trendPeriodNote: 'Newspapers only. Without dates the line runs over the whole corpus; days usually need dates (at most 20,000 periods).',
     caseSensitiveLabel: 'Match case',
     caseSensitiveNote: 'Applies to counts, trends and the concordance. The first word of a sentence always has a capital letter.',
     expressionsCount: 'expressions (comma-separated)',

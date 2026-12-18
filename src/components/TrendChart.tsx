@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DarkChartsContext, themedColor } from '../chartTheme';
-import { formatClientMs, YearCountRow } from '../api';
+import { formatClientMs, TrendBucket, YearCountRow } from '../api';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
@@ -34,6 +34,13 @@ interface TrendChartProps {
   secondary?: boolean;
   /** The view tile sits in a row above the panels, not in this chart's key. */
   hideViewTile?: boolean;
+  /**
+   * Counts per month, week or day: the rows' `year` is then the period's place in this list of
+   * first days, and the axis, readout and tables show the dates.
+   */
+  periods?: { bucket: TrendBucket; dates: string[] } | null;
+  /** Choice of period, shown first in the options (newspapers only). */
+  periodControl?: React.ReactNode;
 }
 
 type MetricType =
@@ -154,7 +161,19 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   loading,
   secondary = false,
   hideViewTile = false,
+  periods = null,
+  periodControl = null,
 }) => {
+  /** The label of a point on the time axis: the year, or the period's first day. */
+  const xLabel = (y: number): string => {
+    if (!periods || periods.bucket === 'year') return String(y);
+    const d = periods.dates[Math.round(y)];
+    if (!d) return '';
+    if (periods.bucket === 'month') return d.slice(0, 7);
+    if (periods.bucket === 'week') return t.trendWeekLabel(d);
+    return d;
+  };
+  const pointWord = periods && periods.bucket !== 'year' ? t.trendBucketPoint[periods.bucket] : t.yearLabel;
   const shared = useContext(TrendStyleShareContext);
   // Series keep their slot; on a dark surface each slot is drawn in its dark-theme colour.
   const darkCharts = useContext(DarkChartsContext);
@@ -487,7 +506,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const showFill = fillArea && !(fillAuto && visibleSeries.length + pendingLines > FILL_AUTO_MAX);
 
   const buildExportMatrix = (): (string | number)[][] => {
-    const header: (string | number)[] = ['year', 'books', 'tokens'];
+    const header: (string | number)[] = [periods ? 'date' : 'year', 'books', 'tokens'];
     computedSeries.forEach((s) => {
       header.push(
         `${s.query}_total`,
@@ -503,7 +522,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     const matrix: (string | number)[][] = [header];
     years.forEach((y, idx) => {
       const baseRow = computedSeries[0].alignedRows[idx];
-      const rowCells: (string | number)[] = [y, baseRow.books, baseRow.tokens];
+      const rowCells: (string | number)[] = [periods ? xLabel(y) : y, baseRow.books, baseRow.tokens];
       const yearTotalHits = computedSeries.reduce(
         (acc, s) => acc + s.alignedRows[idx].total,
         0
@@ -632,7 +651,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       ctx.stroke();
 
       ctx.fillStyle = textMuted;
-      ctx.fillText(String(yr), x, height - 10);
+      ctx.fillText(xLabel(yr), x, height - 10);
     });
 
     // Kurver (og evt. flatefyll)
@@ -1296,6 +1315,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         summary={`${view === 'lines' ? t.viewLines : view === 'heatmap' ? t.viewHeatmap : view === 'circles' ? t.viewCircles : t.viewBreadth}${isBreadth ? '' : ` · ${metricShortLabel}`}`}
       >
       <div className="trend-toolbar">
+        {periodControl}
         <div className="view-switch" role="group" aria-label={shared ? t.comparePanelView : t.trendViewLabel}>
           {shared && <span className="view-switch-caption muted">{t.comparePanelView}</span>}
           {VIEWS.map((v) => (
@@ -1759,7 +1779,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       textAnchor="middle"
                       className="chart-axis-text"
                     >
-                      {y}
+                      {xLabel(y)}
                     </text>
                   </g>
                 );
@@ -1933,7 +1953,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   const to = Math.min(b.to, years[years.length - 1]);
                   return (
                     <div className={`hover-multi-readout${hoverIndex === null ? ' is-idle' : ''}`}>
-                      <strong>{from === to ? `${t.yearLabel} ${from}` : `${from}–${to}`}:</strong>
+                      <strong>{from === to ? `${pointWord} ${xLabel(from)}` : `${xLabel(from)}–${xLabel(to)}`}:</strong>
                       {grid.rows.map((row) => {
                         const v = row.cells[bi];
                         return (
@@ -1956,7 +1976,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               ) : years.length > 0 ? (
                 <div className={`hover-multi-readout${hoverIndex === null ? ' is-idle' : ''}`}>
                   <strong>
-                    {t.yearLabel} {years[readoutIndex]}:
+                    {pointWord} {xLabel(years[readoutIndex])}:
                   </strong>
                   {visibleSeries.map((s) => {
                     const r = s.alignedRows[readoutIndex];
@@ -2020,7 +2040,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       const baseRow = computedSeries[0].alignedRows[idx];
                       return (
                         <tr key={y}>
-                          <th scope="row">{y}</th>
+                          <th scope="row">{xLabel(y)}</th>
                           <td>{baseRow.books.toLocaleString('nb-NO')}</td>
                           {computedSeries.map((s) => {
                             const r = s.alignedRows[idx];

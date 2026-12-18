@@ -16,6 +16,8 @@ import {
   buildCorpusRequest,
   buildNearQueryPayload,
   withCaseSensitive,
+  TrendBucket,
+  YearCountRow,
   downloadCorpusToken,
   checkHealth,
   ensureDoctypes,
@@ -73,6 +75,7 @@ import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
+import { TrendPeriodControl } from './components/TrendPeriodControl';
 import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
 import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus, starterPresets } from './presetCorpora';
 import { PanelOptionsContext, ToolPill } from './PillMode';
@@ -464,6 +467,19 @@ export const App: React.FC = () => {
   const [queryText, setQueryText] = useState<string>('');
   const [windowSize, setWindowSize] = useState<number>(5);
   const [symmetric, setSymmetric] = useState<boolean>(true);
+  /** Trend periods for newspapers: per year, or per month, week or day between two dates (`bucket`). */
+  const [trendBucket, setTrendBucket] = useState<TrendBucket>(
+    () => (localStorage.getItem('neo-dhlab-trend-bucket') as TrendBucket | null) ?? 'year'
+  );
+  const [trendDates, setTrendDates] = useState<{ from: string; to: string }>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('neo-dhlab-trend-dates') ?? 'null') ?? { from: '', to: '' };
+    } catch {
+      return { from: '', to: '' };
+    }
+  });
+  /** The periods of the trend on show (first day of each), when it is counted per month, week or day. */
+  const [trendPeriods, setTrendPeriods] = useState<{ bucket: TrendBucket; dates: string[] } | null>(null);
   /** Count exact forms; only offered when /health says the instance can (`caseSensitive`). */
   const [caseSensitiveWanted, setCaseSensitiveWanted] = useState<boolean>(
     () => localStorage.getItem('neo-dhlab-case-sensitive') === 'on'
@@ -915,6 +931,19 @@ export const App: React.FC = () => {
       setTrendError(null);
       setTrendSeries([]);
       setPendingTrendQueries(list.map((p) => p.raw));
+      // Months, weeks and days only for newspapers; books have years only.
+      const news = (customCorpus.enabled ? corpusDoctypeOf(customCorpus) : doctype).includes('digavis');
+      const bucket: TrendBucket = news ? trendBucket : 'year';
+      const datesSet = trendDates.from && trendDates.to;
+      // Every period in the span comes back, so all lines share them; the union keeps them aligned anyway.
+      const periodSet = new Set<string>();
+      const toIndexed = (rows: YearCountRow[]) => {
+        rows.forEach((r) => r.date && periodSet.add(r.date));
+        const dates = [...periodSet].sort();
+        setTrendPeriods({ bucket, dates });
+        return dates;
+      };
+      if (bucket === 'year') setTrendPeriods(null);
 
       try {
         const done: (TrendSeriesItem | undefined)[] = new Array(list.length);
@@ -927,12 +956,28 @@ export const App: React.FC = () => {
             signal
           );
           if (signal.aborted) return;
-          const payload = buildNearQueryPayload(itemParsed, effCorpus, {
-            startYear: sYear,
-            endYear: eYear,
-          });
+          const payload = buildNearQueryPayload(
+            itemParsed,
+            effCorpus,
+            bucket === 'year'
+              ? { startYear: sYear, endYear: eYear }
+              : // Without dates the server runs from the corpus' first to its last dated paper.
+                { bucket, ...(datesSet ? { startDate: trendDates.from, endDate: trendDates.to } : {}) }
+          );
           const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
           if (signal.aborted) return;
+          // A server without `bucket` answers per year (rows without dates): show that as it is.
+          if (bucket !== 'year' && !data.rows.some((r) => r.date)) setTrendPeriods(null);
+          else if (bucket !== 'year') {
+            // The chart runs on a number per period: its place in the list of periods.
+            const dates = toIndexed(data.rows);
+            const index = new Map(dates.map((d, k) => [d, k]));
+            data.rows = data.rows.map((r) => ({ ...r, year: index.get(r.date ?? '') ?? 0, perMillion: r.perMillion ?? 0 }));
+            // Earlier lines are re-numbered if this one brought new periods.
+            done.forEach((d) => {
+              if (d) d.rows = d.rows.map((r) => ({ ...r, year: index.get(r.date ?? '') ?? r.year }));
+            });
+          }
 
           const color = SERIES_COLORS[i % SERIES_COLORS.length];
           done[i] = {
@@ -957,8 +1002,22 @@ export const App: React.FC = () => {
         }
       }
     },
-    [baseUrl, corpus, endYear, parsedList, startYear]
+    [baseUrl, corpus, endYear, parsedList, startYear, trendBucket, trendDates, doctype]
   );
+
+  // Months, weeks and days are offered when the trend runs over newspapers.
+  const newsTrend = (corpus.enabled ? corpusDoctypeOf(corpus) : doctype).includes('digavis');
+  // A new period choice redraws the trend on show.
+  const periodKey = `${trendBucket}|${trendDates.from}|${trendDates.to}`;
+  const lastPeriodKey = useRef(periodKey);
+  useEffect(() => {
+    if (lastPeriodKey.current === periodKey) return;
+    lastPeriodKey.current = periodKey;
+    if (activeTab === 'trends' && !compareActive && (trendSeries.length > 0 || trendError)) {
+      void executeTrendQueue(parsedList, startYear, endYear, corpus);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [periodKey]);
 
   // 2b. The same search in several corpora, a few requests at a time
   const compareSignature = (list: ParsedQuery[], corpora: CompareCorpus[]) =>
@@ -2870,6 +2929,26 @@ export const App: React.FC = () => {
                       pendingQueries={pendingTrendQueries}
                       loading={trendLoading}
                       t={t}
+                      periods={trendPeriods}
+                      periodControl={
+                        newsTrend ? (
+                          <TrendPeriodControl
+                            t={t}
+                            bucket={trendBucket}
+                            dates={trendDates}
+                            onChange={(b, d) => {
+                              setTrendBucket(b);
+                              setTrendDates(d);
+                              try {
+                                localStorage.setItem('neo-dhlab-trend-bucket', b);
+                                localStorage.setItem('neo-dhlab-trend-dates', JSON.stringify(d));
+                              } catch {
+                                // not remembered
+                              }
+                            }}
+                          />
+                        ) : null
+                      }
                     />
                   )}
                 </div>

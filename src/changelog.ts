@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-18.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-18.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-18.2',
+    date: '2026-12-18',
+    title: { no: 'Avistrender per måned, uke og dag', nn: 'Avistrendar per månad, veke og dag', en: 'Newspaper trends per month, week and day' },
+    items: {
+      no: ['I valgene for trender kan aviser telles per år, måned, uke eller dag, mellom to datoer. Uten datoer går linjen over hele korpuset; dag for dag krever som regel datoer (høyst 20 000 perioder). Glatting, varmekart og tabell følger periodene.'],
+      nn: ['I vala for trendar kan aviser teljast per år, månad, veke eller dag, mellom to datoar. Utan datoar går linja over heile korpuset; dag for dag krev som regel datoar (høgst 20 000 periodar). Glatting, varmekart og tabell følgjer periodane.'],
+      en: ['In the trend options newspapers can be counted per year, month, week or day, between two dates. Without dates the line runs over the whole corpus; day by day usually needs dates (at most 20,000 periods). Smoothing, heatmap and table follow the periods.'],
+    },
+  },
   {
     version: '2026-12-18.1',
     date: '2026-12-18',
