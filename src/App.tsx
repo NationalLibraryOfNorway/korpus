@@ -209,6 +209,8 @@ interface SavedCorpusEntry {
   /** Ids of the corpora it was made from on the corpus map (compare ids: saved, preset or whole collection). */
   parents?: string[];
   op?: MapOp;
+  /** The name it had before it was given one of one's own (kept from the first rename). */
+  origin?: string;
 }
 
 function loadSavedCorpora(): SavedCorpusEntry[] {
@@ -596,11 +598,18 @@ export const App: React.FC = () => {
       choice,
       parents: made.get(choice.id)?.parents,
       op: made.get(choice.id)?.op,
+      // How it was made, when the name is one's own.
+      origin: made.get(choice.id)?.origin,
+      renamable: made.has(choice.id),
     }));
     // The corpus in use is on the map even when it is neither saved nor a built preset.
     if (corpus.enabled && corpus.corpusToken && !nodes.some((n) => n.choice.corpus.corpusToken === corpus.corpusToken)) {
       const dt = corpusDoctypeOf(corpus);
-      nodes.push({ id: ACTIVE_MAP_ID, choice: { id: ACTIVE_MAP_ID, label: corpus.label, corpus, doctype: dt, color: '' } });
+      nodes.push({
+        id: ACTIVE_MAP_ID,
+        choice: { id: ACTIVE_MAP_ID, label: corpus.label, corpus, doctype: dt, color: '' },
+        renamable: true,
+      });
     }
     return nodes;
   }, [compareChoices, savedCorpora, corpus]);
@@ -1257,6 +1266,8 @@ export const App: React.FC = () => {
         parents: existing?.parents,
         op: existing?.op,
         ...c,
+        // A name of one's own stays when the same corpus is saved again.
+        ...(existing?.origin ? { label: existing.label, origin: existing.origin } : {}),
         id,
         savedAt: new Date().toLocaleDateString('nb-NO'),
       };
@@ -1489,6 +1500,37 @@ export const App: React.FC = () => {
     setConcData(null);
     setCountItems([]);
     runForActiveTab(parsedList, activeTab, corpus);
+  };
+
+  /**
+   * Gives a corpus a short name of one's own. The saved entry keeps its first name in `origin`
+   * (shown under the name on the map); the corpus in use and the recent list follow the new name.
+   */
+  const renameCorpus = (id: string, token: string | null, label: string) => {
+    const name = label.trim();
+    if (!name) return;
+    setSavedCorpora((prev) => {
+      const next = prev.map((c) =>
+        c.id === id ? { ...c, label: name, origin: c.origin ?? c.label } : c
+      );
+      try {
+        localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+    if (!token) return;
+    if (corpus.corpusToken === token) setCorpus((c) => ({ ...c, label: name }));
+    setRecentCorpora((prev) => {
+      const next = prev.map((c) => (c.corpusToken === token ? { ...c, label: name } : c));
+      try {
+        localStorage.setItem(RECENT_CORPORA_KEY, JSON.stringify(next));
+      } catch {
+        // not remembered
+      }
+      return next;
+    });
   };
 
   const handleDeleteSavedCorpus = (id: string, e: React.MouseEvent) => {
@@ -2871,6 +2913,7 @@ export const App: React.FC = () => {
                       }
                     }}
                     onOpenPanel={() => setComposerSheet('corpus')}
+                    onRename={(n, label) => renameCorpus(n.id, n.choice.corpus.corpusToken ?? null, label)}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
                     onCreate={(c) =>
                       saveCorpusEntry({

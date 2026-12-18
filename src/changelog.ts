@@ -19,9 +19,34 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-17.16';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-18.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-18.1',
+    date: '2026-12-18',
+    title: { no: 'Mer plass i korpuskartet', nn: 'Meir plass i korpuskartet', en: 'More room on the corpus map' },
+    items: {
+      no: [
+        'Dra i en av linjene for 1 000, 10 000 osv. for å gi et område av størrelser mer plass for en stund. «Like store bånd» eller dobbeltklikk på linjen setter det tilbake.',
+        '«Visning» velger hvilke korpus som står på kartet, med søk, og et utvalg kan lagres med navn. Nye korpus kommer med i visningen du står i.',
+        'Blomsten har fått «Endre navn», så lange korpusnavn kan kortes ned. Det første navnet står igjen som forklaring på kortet.',
+        'Et kort du trykker på, legges øverst.',
+      ],
+      nn: [
+        'Dra i ei av linjene for 1 000, 10 000 osb. for å gi eit område av storleikar meir plass ei stund. «Like store band» eller dobbeltklikk på linja set det tilbake.',
+        '«Vising» vel kva korpus som står på kartet, med søk, og eit utval kan lagrast med namn. Nye korpus kjem med i visinga du står i.',
+        'Blomen har fått «Endre namn», så lange korpusnamn kan kortast ned. Det første namnet står att som forklaring på kortet.',
+        'Eit kort du trykkjer på, blir lagt øvst.',
+      ],
+      en: [
+        'Drag one of the lines for 1,000, 10,000 etc. to give a range of sizes more room for a while. «Even bands» or a double-click on the line resets it.',
+        '«View» picks which corpora stand on the map, with search, and a choice can be saved by name. New corpora join the view you are in.',
+        'The flower has «Rename», so long corpus names can be shortened. The first name stays as an explanation on the card.',
+        'A card you press is laid on top.',
+      ],
+    },
+  },
   {
     version: '2026-12-17.16',
     date: '2026-12-17',

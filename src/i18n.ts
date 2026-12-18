@@ -107,6 +107,21 @@ export interface UiStrings {
   corpusMapPanel: string;
   corpusMapBack: string;
   corpusMapUse: string;
+  corpusMapRename: string;
+  corpusMapRenameSave: string;
+  corpusMapRenamed: (label: string) => string;
+  corpusMapStretch: string;
+  corpusMapResetScale: string;
+  corpusMapView: string;
+  corpusMapViews: string;
+  corpusMapViewAll: string;
+  corpusMapHidden: (n: number) => string;
+  corpusMapViewDelete: (name: string) => string;
+  corpusMapViewFilter: string;
+  corpusMapViewShowAll: string;
+  corpusMapViewShowNone: string;
+  corpusMapViewName: string;
+  corpusMapViewSave: string;
   corpusMapField: Record<'authors' | 'year' | 'subjects' | 'literaryform' | 'lang_doc' | 'publisher' | 'ddc' | 'title' | 'city' | 'weekday', string>;
   corpusMapCountingShort: string;
   corpusMapNoDocs: string;
@@ -592,6 +607,21 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapPanel: 'Bygg, last opp og sammenlign …',
     corpusMapBack: 'Tilbake uten å bytte',
     corpusMapUse: 'Bruk i søket',
+    corpusMapRename: 'Endre navn',
+    corpusMapRenameSave: 'Lagre navnet',
+    corpusMapRenamed: (label) => `Korpuset heter nå «${label}».`,
+    corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
+    corpusMapResetScale: 'Like store bånd',
+    corpusMapView: 'Visning',
+    corpusMapViews: 'Lagrede visninger',
+    corpusMapViewAll: 'Alle korpus',
+    corpusMapHidden: (n) => `${n} skjult`,
+    corpusMapViewDelete: (name) => `Slett visningen «${name}»`,
+    corpusMapViewFilter: 'Finn et korpus',
+    corpusMapViewShowAll: 'Vis alle',
+    corpusMapViewShowNone: 'Skjul alle',
+    corpusMapViewName: 'Navn på visningen',
+    corpusMapViewSave: 'Lagre visningen',
     corpusMapField: { authors: 'Forfatter', year: 'År', subjects: 'Emne', literaryform: 'Form', lang_doc: 'Språk', publisher: 'Forlag', ddc: 'Dewey', title: 'Avistittel', city: 'By', weekday: 'Ukedag' },
     corpusMapCountingShort: 'Teller …',
     corpusMapNoDocs: 'Ingen dokumenter i dette korpuset.',
@@ -1188,6 +1218,21 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapPanel: 'Build, upload and compare …',
     corpusMapBack: 'Back without changing',
     corpusMapUse: 'Use in search',
+    corpusMapRename: 'Rename',
+    corpusMapRenameSave: 'Save the name',
+    corpusMapRenamed: (label) => `The corpus is now called «${label}».`,
+    corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
+    corpusMapResetScale: 'Even bands',
+    corpusMapView: 'View',
+    corpusMapViews: 'Saved views',
+    corpusMapViewAll: 'All corpora',
+    corpusMapHidden: (n) => `${n} hidden`,
+    corpusMapViewDelete: (name) => `Delete the view «${name}»`,
+    corpusMapViewFilter: 'Find a corpus',
+    corpusMapViewShowAll: 'Show all',
+    corpusMapViewShowNone: 'Hide all',
+    corpusMapViewName: 'Name of the view',
+    corpusMapViewSave: 'Save the view',
     corpusMapField: { authors: 'Author', year: 'Year', subjects: 'Subject', literaryform: 'Form', lang_doc: 'Language', publisher: 'Publisher', ddc: 'Dewey', title: 'Newspaper', city: 'Town', weekday: 'Weekday' },
     corpusMapCountingShort: 'Counting …',
     corpusMapNoDocs: 'No documents in this corpus.',

@@ -64,19 +64,28 @@ export const CorpusFlower: React.FC<{
   mapWidth: number;
   mapHeight: number;
   onUse: () => void;
+  /** Gives the corpus a name of one's own; absent for the whole collections and ready-made corpora. */
+  onRename?: (label: string) => void;
+  /** How the corpus was made, shown under the name field. */
+  origin?: string;
   onGhost: (g: Ghost | null) => void;
   onCreate: (g: Ghost) => void;
   onClose: () => void;
-}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onGhost, onCreate, onClose }) => {
+}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, origin, onGhost, onCreate, onClose }) => {
   const fields = flowerFields(choice.doctype);
-  const [open, setOpen] = useState<FlowerField | null>(null);
+  const [open, setOpen] = useState<FlowerField | 'rename' | null>(null);
+  const [newName, setNewName] = useState(choice.label);
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [counting, setCounting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
 
   // Petals on a circle; near the top edge on the lower half only, so none is cut off.
-  const petals = [{ id: 'use' as const }, ...fields.map((f) => ({ id: f }))];
+  const petals: { id: 'use' | 'rename' | FlowerField }[] = [
+    { id: 'use' },
+    ...(onRename ? [{ id: 'rename' as const }] : []),
+    ...fields.map((f) => ({ id: f })),
+  ];
   const nearTop = y < 150;
   const nearBottom = y > mapHeight - 150;
   const r = nearTop || nearBottom ? 150 : 128;
@@ -110,7 +119,7 @@ export const CorpusFlower: React.FC<{
     }
   };
 
-  const openField = (f: FlowerField) => {
+  const openField = (f: FlowerField | 'rename') => {
     setOpen((cur) => (cur === f ? null : f));
     setGhost(null);
     onGhost(null);
@@ -152,10 +161,31 @@ export const CorpusFlower: React.FC<{
           aria-expanded={p.id === 'use' ? undefined : open === p.id}
           onClick={() => (p.id === 'use' ? onUse() : openField(p.id))}
         >
-          {p.id === 'use' ? t.corpusMapUse : t.corpusMapField[p.id]}
+          {p.id === 'use' ? t.corpusMapUse : p.id === 'rename' ? t.corpusMapRename : t.corpusMapField[p.id]}
         </button>
       ))}
-      {open && fieldPos && (
+      {open === 'rename' && fieldPos && onRename && (
+        <form
+          className="corpus-flower-card field-stack"
+          style={{ left: cardLeft, top: cardTop, width: cardW }}
+          aria-label={t.corpusMapRename}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (newName.trim()) onRename(newName.trim());
+            setOpen(null);
+          }}
+        >
+          <label>
+            {t.corpusMapRename}
+            <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} />
+          </label>
+          {(origin ?? choice.label) !== newName && <span className="muted corpus-flower-origin">{origin ?? choice.label}</span>}
+          <button type="submit" className="btn-primary" disabled={!newName.trim() || newName.trim() === choice.label}>
+            {t.corpusMapRenameSave}
+          </button>
+        </form>
+      )}
+      {open && open !== 'rename' && fieldPos && (
         <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapField[open]}>
           <FieldInput
             key={open}

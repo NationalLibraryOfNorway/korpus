@@ -5,6 +5,7 @@ import { CompareCorpus, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoctype, mergeQue
 import { UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
 import { ViewTileSlot } from '../ViewTileSlot';
+import { DialogPanel } from './DialogPanel';
 
 /**
  * Corpora as objects on a map: height is size (log scale, the whole collections at the top, small
@@ -19,12 +20,45 @@ export interface MapNode {
   /** Ids of the corpora this one was made from, when it was made on the map. */
   parents?: string[];
   op?: MapOp;
+  /** How the corpus was made, when it carries a name of one's own. */
+  origin?: string;
+  /** A saved corpus (or the one in use) can be given a name of one's own. */
+  renamable?: boolean;
+}
+
+/** A named choice of which corpora stand on the map. */
+interface MapView {
+  id: string;
+  name: string;
+  ids: string[];
 }
 
 /** `minus` is the first parent without the second; `refine` is one parent cut by a metadata field. */
 export type MapOp = MergeOp | 'refine';
 
 const POS_KEY = 'neo-dhlab-corpus-map-x';
+/** The corpora on the map now (null: all), and the named views. */
+const SHOWN_KEY = 'neo-dhlab-corpus-map-shown';
+const VIEWS_KEY = 'neo-dhlab-corpus-map-views';
+/** The least height a band of the scale can be squeezed to, in pixels. */
+const MIN_BAND = 18;
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return v ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    // not remembered
+  }
+}
 const HEIGHT = 560;
 const PAD_Y = 44;
 const PAD_LEFT = 64;
@@ -59,6 +93,8 @@ export const CorpusMap: React.FC<{
   onOpenPanel: () => void;
   /** Back to the view the map was opened from, without picking a corpus. */
   onBack?: () => void;
+  /** Gives a corpus a name of one's own. */
+  onRename: (node: MapNode, label: string) => void;
   /** Saves a corpus made on the map; it shows up as a new node. */
   onCreate: (c: {
     label: string;
@@ -68,8 +104,74 @@ export const CorpusMap: React.FC<{
     parents: string[];
     op: MapOp;
   }) => void;
-}> = ({ t, baseUrl, nodes, activeId, onActivate, onOpenPanel, onBack, onCreate }) => {
+}> = ({ t, baseUrl, nodes: allNodes, activeId, onActivate, onOpenPanel, onBack, onRename, onCreate }) => {
   const palette = useSeriesPalette();
+
+  // ---------- View: which corpora stand on the map ----------
+  const [shown, setShown] = useState<string[] | null>(() => loadJson<string[] | null>(SHOWN_KEY, null));
+  const [views, setViews] = useState<MapView[]>(() => loadJson<MapView[]>(VIEWS_KEY, []));
+  const [viewId, setViewId] = useState<string | null>(() => loadJson<string | null>(`${VIEWS_KEY}-active`, null));
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewFilter, setViewFilter] = useState('');
+  const [viewName, setViewName] = useState('');
+  const updateShown = (next: string[] | null) => {
+    setShown(next);
+    saveJson(SHOWN_KEY, next);
+    // Editing while a named view is chosen changes that view.
+    if (viewId && next) {
+      setViews((prev) => {
+        const v = prev.map((x) => (x.id === viewId ? { ...x, ids: next } : x));
+        saveJson(VIEWS_KEY, v);
+        return v;
+      });
+    }
+  };
+  const pickView = (id: string | null) => {
+    setViewId(id);
+    saveJson(`${VIEWS_KEY}-active`, id);
+    const v = views.find((x) => x.id === id);
+    setShown(v ? v.ids : null);
+    saveJson(SHOWN_KEY, v ? v.ids : null);
+  };
+  const saveView = () => {
+    const name = viewName.trim();
+    if (!name) return;
+    const id = `${Date.now()}`;
+    const ids = shown ?? allNodes.map((n) => n.id);
+    const v = [...views, { id, name, ids }];
+    setViews(v);
+    saveJson(VIEWS_KEY, v);
+    setViewId(id);
+    saveJson(`${VIEWS_KEY}-active`, id);
+    setShown(ids);
+    saveJson(SHOWN_KEY, ids);
+    setViewName('');
+  };
+  const deleteView = (id: string) => {
+    const v = views.filter((x) => x.id !== id);
+    setViews(v);
+    saveJson(VIEWS_KEY, v);
+    if (viewId === id) pickView(null);
+  };
+  // Corpora made while a view is chosen join it.
+  const knownIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const ids = allNodes.map((n) => n.id);
+    if (knownIds.current && shown) {
+      const fresh = ids.filter((id) => !knownIds.current!.has(id) && !shown.includes(id));
+      if (fresh.length) updateShown([...shown, ...fresh]);
+    }
+    knownIds.current = new Set(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allNodes]);
+  // The whole collections and the corpus in use always stand on the map.
+  const alwaysShown = (n: MapNode) => n.id.startsWith(WHOLE_COLLECTION_PREFIX) || n.id === activeId;
+  const nodes = useMemo(
+    () => (shown ? allNodes.filter((n) => alwaysShown(n) || shown.includes(n.id)) : allNodes),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allNodes, shown, activeId]
+  );
+  const hiddenCount = allNodes.length - nodes.length;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   useLayoutEffect(() => {
@@ -99,13 +201,68 @@ export const CorpusMap: React.FC<{
   const sizes = nodes.map((n) => Math.max(1, n.choice.corpus.size));
   const logMax = Math.ceil(Math.log10(Math.max(10, ...sizes)) * 2) / 2;
   const logMin = Math.min(Math.floor(Math.log10(Math.min(...sizes, 1e9))), logMax - 1);
+  // The scale is made of bands, one per power of ten; a band can be stretched for a while by
+  // dragging the line between two bands, so crowded sizes get room. Not remembered.
+  const [weights, setWeights] = useState<Record<number, number>>({});
+  const bands = useMemo(() => {
+    const out: { lo: number; hi: number; key: number }[] = [];
+    for (let lo = logMin; lo < logMax - 1e-9; ) {
+      const hi = Math.min(logMax, Math.floor(lo + 1e-9) + 1);
+      out.push({ lo, hi, key: Math.floor(lo + 1e-9) });
+      lo = hi;
+    }
+    return out;
+  }, [logMin, logMax]);
+  const bandPx = useMemo(() => {
+    const w = bands.map((b) => (b.hi - b.lo) * (weights[b.key] ?? 1));
+    const sum = w.reduce((a, b) => a + b, 0) || 1;
+    return w.map((x) => (x / sum) * (HEIGHT - 2 * PAD_Y));
+  }, [bands, weights]);
   const yOf = useCallback(
     (size: number) => {
-      const f = (logMax - Math.log10(Math.max(1, size))) / (logMax - logMin);
-      return PAD_Y + f * (HEIGHT - 2 * PAD_Y);
+      const l = Math.min(logMax, Math.max(logMin, Math.log10(Math.max(1, size))));
+      // From the top: the largest band first.
+      let y = PAD_Y;
+      for (let i = bands.length - 1; i >= 0; i--) {
+        const b = bands[i];
+        if (l >= b.lo) return y + ((b.hi - l) / (b.hi - b.lo)) * bandPx[i];
+        y += bandPx[i];
+      }
+      return HEIGHT - PAD_Y;
     },
-    [logMax, logMin]
+    [logMax, logMin, bands, bandPx]
   );
+  const stretched = Object.keys(weights).length > 0;
+  /** Drags the line at 10^e: the band above it and the band below share the change. */
+  const bandDrag = useRef<{ e: number; y: number; above: number; below: number } | null>(null);
+  const onBandDown = (e: React.PointerEvent, exp: number) => {
+    const iAbove = bands.findIndex((b) => b.key === exp);
+    const iBelow = bands.findIndex((b) => b.key === exp - 1);
+    if (iAbove < 0 || iBelow < 0) return;
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    bandDrag.current = { e: exp, y: e.clientY, above: bandPx[iAbove], below: bandPx[iBelow] };
+  };
+  const onBandMove = (e: React.PointerEvent) => {
+    const d = bandDrag.current;
+    if (!d) return;
+    // Down: the band above grows, the one below shrinks.
+    const dy = Math.max(MIN_BAND - d.above, Math.min(d.below - MIN_BAND, e.clientY - d.y));
+    const iAbove = bands.findIndex((b) => b.key === d.e);
+    const iBelow = bands.findIndex((b) => b.key === d.e - 1);
+    const total = bandPx.reduce((a, b) => a + b, 0);
+    // Weights per log unit, so the other bands keep their pixel heights.
+    const wsum = bands.reduce((a, b) => a + (b.hi - b.lo) * (weights[b.key] ?? 1), 0);
+    const perPx = wsum / total;
+    const next = { ...weights };
+    next[d.e] = ((d.above + dy) * perPx) / (bands[iAbove].hi - bands[iAbove].lo);
+    next[d.e - 1] = ((d.below - dy) * perPx) / (bands[iBelow].hi - bands[iBelow].lo);
+    setWeights(next);
+  };
+  const onBandUp = (e: React.PointerEvent) => {
+    bandDrag.current = null;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+  };
 
   // Sideways: the stored place; else under the parents, else under the own collection, spread out.
   const xFrac = useMemo(() => {
@@ -182,8 +339,12 @@ export const CorpusMap: React.FC<{
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; target: string | null } | null>(null);
   const dragRef = useRef<{ id: string; sx: number; sy: number; moved: boolean; ox: number; oy: number } | null>(null);
 
+  /** Cards last pressed lie on top of the others, the latest highest. */
+  const [front, setFront] = useState<string[]>([]);
+  const raise = (id: string) => setFront((prev) => [...prev.filter((x) => x !== id), id].slice(-4));
   const onPointerDown = (e: React.PointerEvent, n: MapNode) => {
     if (e.button !== 0) return;
+    raise(n.id);
     const rect = wrapRef.current!.getBoundingClientRect();
     dragRef.current = {
       id: n.id,
@@ -322,6 +483,20 @@ export const CorpusMap: React.FC<{
         <ViewTileSlot />
         <p className="muted corpus-map-intro">{t.corpusMapIntro}</p>
         <div className="corpus-map-actions">
+          <button
+            type="button"
+            className="btn-tiny"
+            aria-expanded={viewOpen}
+            onClick={() => setViewOpen((v) => !v)}
+          >
+            {t.corpusMapView}
+            {viewId ? `: ${views.find((v) => v.id === viewId)?.name ?? ''}` : hiddenCount ? ` (${t.corpusMapHidden(hiddenCount)})` : ''}
+          </button>
+          {stretched && (
+            <button type="button" className="btn-tiny" onClick={() => setWeights({})}>
+              {t.corpusMapResetScale}
+            </button>
+          )}
           <button type="button" className="btn-tiny" onClick={onOpenPanel}>
             {t.corpusMapPanel}
           </button>
@@ -332,6 +507,111 @@ export const CorpusMap: React.FC<{
           )}
         </div>
       </div>
+      {viewOpen && (
+        <DialogPanel
+          title={t.corpusMapView}
+          closeLabel={t.closeBtn}
+          onClose={() => setViewOpen(false)}
+          className="corpus-map-view-panel"
+        >
+          <div className="corpus-map-view-choices" role="group" aria-label={t.corpusMapViews}>
+            <button
+              type="button"
+              className={viewId === null ? 'btn-tiny chosen' : 'btn-tiny'}
+              aria-pressed={viewId === null}
+              onClick={() => pickView(null)}
+            >
+              {t.corpusMapViewAll}
+            </button>
+            {views.map((v) => (
+              <span key={v.id} className="corpus-map-view-chip">
+                <button
+                  type="button"
+                  className={viewId === v.id ? 'btn-tiny chosen' : 'btn-tiny'}
+                  aria-pressed={viewId === v.id}
+                  onClick={() => pickView(v.id)}
+                >
+                  {v.name}
+                </button>
+                <button
+                  type="button"
+                  className="btn-tiny"
+                  aria-label={t.corpusMapViewDelete(v.name)}
+                  onClick={() => deleteView(v.id)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="field-stack">
+            <input
+              type="search"
+              value={viewFilter}
+              placeholder={t.corpusMapViewFilter}
+              aria-label={t.corpusMapViewFilter}
+              onChange={(e) => setViewFilter(e.target.value)}
+            />
+          </div>
+          <div className="corpus-map-view-tools">
+            <button type="button" className="btn-tiny" onClick={() => updateShown(null)}>
+              {t.corpusMapViewShowAll}
+            </button>
+            <button
+              type="button"
+              className="btn-tiny"
+              onClick={() => updateShown(allNodes.filter(alwaysShown).map((n) => n.id))}
+            >
+              {t.corpusMapViewShowNone}
+            </button>
+          </div>
+          <ul className="corpus-map-view-list">
+            {allNodes
+              .filter((n) => !n.id.startsWith(WHOLE_COLLECTION_PREFIX))
+              .filter((n) => {
+                const q = viewFilter.trim().toLowerCase();
+                return !q || n.choice.label.toLowerCase().includes(q) || (n.origin ?? '').toLowerCase().includes(q);
+              })
+              .map((n) => {
+                const on = !shown || shown.includes(n.id) || n.id === activeId;
+                return (
+                  <li key={n.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={n.id === activeId}
+                        onChange={() => {
+                          const base = shown ?? allNodes.map((x) => x.id);
+                          updateShown(on ? base.filter((x) => x !== n.id) : [...base, n.id]);
+                        }}
+                      />
+                      <span>{n.choice.label}</span>
+                      <span className="muted">{fmt(n.choice.corpus.size)}</span>
+                    </label>
+                  </li>
+                );
+              })}
+          </ul>
+          <form
+            className="corpus-map-view-save"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveView();
+            }}
+          >
+            <input
+              value={viewName}
+              placeholder={t.corpusMapViewName}
+              aria-label={t.corpusMapViewName}
+              onChange={(e) => setViewName(e.target.value)}
+            />
+            <button type="submit" className="btn-tiny" disabled={!viewName.trim()}>
+              {t.corpusMapViewSave}
+            </button>
+          </form>
+        </DialogPanel>
+      )}
       <div
         className={flowerId ? 'corpus-map card-box has-flower' : 'corpus-map card-box'}
         ref={wrapRef}
@@ -344,6 +624,21 @@ export const CorpusMap: React.FC<{
           }
         }}
       >
+        {ticks.map((e) =>
+          bands.some((b) => b.key === e) && bands.some((b) => b.key === e - 1) ? (
+            <div
+              key={`d${e}`}
+              className="corpus-map-divider"
+              style={{ top: yOf(10 ** e), left: PAD_LEFT - 6, width: width - PAD_LEFT - 2 }}
+              title={t.corpusMapStretch}
+              onPointerDown={(ev) => onBandDown(ev, e)}
+              onPointerMove={onBandMove}
+              onPointerUp={onBandUp}
+              onPointerCancel={onBandUp}
+              onDoubleClick={() => setWeights({})}
+            />
+          ) : null
+        )}
         <svg className="corpus-map-svg" width={width} height={HEIGHT} aria-hidden="true">
           {ticks.map((e) => (
             <g key={e}>
@@ -383,8 +678,8 @@ export const CorpusMap: React.FC<{
               type="button"
               data-map-node={n.id}
               className={cls}
-              style={{ left: p.x, top: p.y }}
-              title={`${n.choice.label} · ${fmt(n.choice.corpus.size)}`}
+              style={{ left: p.x, top: p.y, zIndex: front.includes(n.id) ? 2 + front.indexOf(n.id) : undefined }}
+              title={`${n.choice.label} · ${fmt(n.choice.corpus.size)}${n.origin ? `\n${n.origin}` : ''}`}
               aria-pressed={n.id === activeId}
               onPointerDown={(e) => onPointerDown(e, n)}
               onPointerMove={onPointerMove}
@@ -436,6 +731,15 @@ export const CorpusMap: React.FC<{
               setFlowerId(null);
               onActivate(flowerNode);
             }}
+            onRename={
+              flowerNode.renamable
+                ? (label) => {
+                    onRename(flowerNode, label);
+                    setNote(t.corpusMapRenamed(label));
+                  }
+                : undefined
+            }
+            origin={flowerNode.origin}
             onGhost={setGhost}
             onCreate={(g) => {
               onCreate({
