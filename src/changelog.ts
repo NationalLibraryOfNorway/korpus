@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-18.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-18.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-18.3',
+    date: '2026-12-18',
+    title: { no: 'Trender for høytidskorpus', nn: 'Trendar for høgtidskorpus', en: 'Trends for holiday corpora' },
+    items: {
+      no: [
+        'Per måned, uke eller dag hopper linjen over perioder uten aviser i korpuset. Et påske- eller feriekorpus går da fra påske til påske i stedet for å falle til null mellom dem.',
+        'Glatting regnes i periodens egen enhet: dager (3, 7, 31), uker (3, 5, 13) eller måneder (3, 5, 12).',
+        'Valgene og periodevalget er der også når et søk ikke gir treff, og «for mange perioder» får en forklaring.',
+      ],
+      nn: [
+        'Per månad, veke eller dag hoppar linja over periodar utan aviser i korpuset. Eit påske- eller feriekorpus går då frå påske til påske i staden for å falle til null mellom dei.',
+        'Glatting blir rekna i eininga til perioden: dagar (3, 7, 31), veker (3, 5, 13) eller månader (3, 5, 12).',
+        'Vala og periodevalet er der også når eit søk ikkje gir treff, og «for mange periodar» får ei forklaring.',
+      ],
+      en: [
+        'Per month, week or day the line skips periods with no papers in the corpus. An Easter or holiday corpus then runs from Easter to Easter instead of dropping to zero in between.',
+        'Smoothing is counted in the period\'s own unit: days (3, 7, 31), weeks (3, 5, 13) or months (3, 5, 12).',
+        'The options and the period choice stay when a search has no hits, and «too many periods» comes with an explanation.',
+      ],
+    },
+  },
   {
     version: '2026-12-18.2',
     date: '2026-12-18',

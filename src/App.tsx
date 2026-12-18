@@ -938,7 +938,9 @@ export const App: React.FC = () => {
       // Every period in the span comes back, so all lines share them; the union keeps them aligned anyway.
       const periodSet = new Set<string>();
       const toIndexed = (rows: YearCountRow[]) => {
-        rows.forEach((r) => r.date && periodSet.add(r.date));
+        // Periods with no papers in the corpus (a holiday corpus between its holidays) are left out,
+        // so lines and smoothing run over the periods the corpus has.
+        rows.forEach((r) => r.date && r.perMillion !== null && periodSet.add(r.date));
         const dates = [...periodSet].sort();
         setTrendPeriods({ bucket, dates });
         return dates;
@@ -972,7 +974,9 @@ export const App: React.FC = () => {
             // The chart runs on a number per period: its place in the list of periods.
             const dates = toIndexed(data.rows);
             const index = new Map(dates.map((d, k) => [d, k]));
-            data.rows = data.rows.map((r) => ({ ...r, year: index.get(r.date ?? '') ?? 0, perMillion: r.perMillion ?? 0 }));
+            data.rows = data.rows
+              .filter((r) => index.has(r.date ?? ''))
+              .map((r) => ({ ...r, year: index.get(r.date ?? '') ?? 0, perMillion: r.perMillion ?? 0 }));
             // Earlier lines are re-numbered if this one brought new periods.
             done.forEach((d) => {
               if (d) d.rows = d.rows.map((r) => ({ ...r, year: index.get(r.date ?? '') ?? r.year }));
@@ -994,7 +998,9 @@ export const App: React.FC = () => {
         if (signal.aborted) return;
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
-        setTrendError(err instanceof Error ? err.message : String(err));
+        const msg = err instanceof Error ? err.message : String(err);
+        // The server allows at most 20,000 periods per line.
+        setTrendError(bucket !== 'year' && /at most 20000/.test(msg) ? t.trendTooManyPeriods : msg);
       } finally {
         if (!signal.aborted) {
           setPendingTrendQueries([]);
@@ -1002,7 +1008,7 @@ export const App: React.FC = () => {
         }
       }
     },
-    [baseUrl, corpus, endYear, parsedList, startYear, trendBucket, trendDates, doctype]
+    [baseUrl, corpus, endYear, parsedList, startYear, trendBucket, trendDates, doctype, t]
   );
 
   // Months, weeks and days are offered when the trend runs over newspapers.

@@ -224,7 +224,12 @@ export const NN_STRINGS: UiStrings = {
   trendPeriodFrom: 'Frå',
   trendPeriodTo: 'Til',
   trendPeriodApply: 'Bruk datoane',
-  trendPeriodNote: 'Berre aviser. Utan datoar går linja over heile korpuset; dagar krev som regel datoar (høgst 20 000 periodar).',
+  trendPeriodNote: 'Berre aviser. Utan datoar går linja over heile korpuset; dagar krev som regel datoar (høgst 20 000 periodar). Periodar utan aviser i korpuset blir hoppa over.',
+  trendSmooth: (n, b) => {
+    const [sg, pl] = { month: ['månad', 'månader'], week: ['veke', 'veker'], day: ['dag', 'dagar'] }[b];
+    return n <= 1 ? `Inga (1 ${sg})` : `Snitt over ${n} ${pl}`;
+  },
+  trendTooManyPeriods: 'For mange periodar for éi linje (høgst 20 000). Vel veke eller månad, eller set datoar i vala.',
   caseSensitiveLabel: 'Skil mellom store og små bokstavar',
   caseSensitiveNote: 'Gjeld teljing, trendar og konkordans. Første ord i ei setning har alltid stor bokstav.',
   expressionsCount: 'uttrykk (kommaseparert)',
@@ -267,7 +272,7 @@ export const NN_STRINGS: UiStrings = {
   hideNumbers: 'Gøym taltabell',
   calculatingLabel: 'Reknar ut',
   yearLabel: 'År',
-  noTrendData: 'Fann ingen årsdata for dette søket/korpuset.',
+  noTrendData: 'Fann ingen tal for dette søket i dette korpuset.',
   curveStyleBtn: 'Kurvestil ▾',
   curveThicknessLabel: 'Tjukkleik:',
   pointSizeLabel: 'Punktstorleik:',

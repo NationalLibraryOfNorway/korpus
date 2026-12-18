@@ -211,6 +211,8 @@ export interface UiStrings {
   trendPeriodTo: string;
   trendPeriodApply: string;
   trendPeriodNote: string;
+  trendSmooth: (n: number, bucket: 'month' | 'week' | 'day') => string;
+  trendTooManyPeriods: string;
   caseSensitiveLabel: string;
   caseSensitiveNote: string;
   expressionsCount: string;
@@ -731,7 +733,12 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     trendPeriodFrom: 'Fra',
     trendPeriodTo: 'Til',
     trendPeriodApply: 'Bruk datoene',
-    trendPeriodNote: 'Bare aviser. Uten datoer går linjen over hele korpuset; dager krever som regel datoer (høyst 20 000 perioder).',
+    trendPeriodNote: 'Bare aviser. Uten datoer går linjen over hele korpuset; dager krever som regel datoer (høyst 20 000 perioder). Perioder uten aviser i korpuset hoppes over.',
+    trendSmooth: (n, b) => {
+      const [sg, pl] = { month: ['måned', 'måneder'], week: ['uke', 'uker'], day: ['dag', 'dager'] }[b];
+      return n <= 1 ? `Ingen (1 ${sg})` : `Snitt over ${n} ${pl}`;
+    },
+    trendTooManyPeriods: 'For mange perioder for én linje (høyst 20 000). Velg uke eller måned, eller sett datoer i valgene.',
     caseSensitiveLabel: 'Skill mellom store og små bokstaver',
     caseSensitiveNote: 'Gjelder telling, trender og konkordans. Første ord i en setning har alltid stor bokstav.',
     expressionsCount: 'uttrykk (komma-separert)',
@@ -774,7 +781,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     hideNumbers: 'Skjul talltabell',
     calculatingLabel: 'Beregner',
     yearLabel: 'År',
-    noTrendData: 'Ingen årsdata funnet for dette søket/korpuset.',
+    noTrendData: 'Fant ingen tall for dette søket i dette korpuset.',
     curveStyleBtn: 'Kurvestil ▾',
     curveThicknessLabel: 'Tykkelse:',
     pointSizeLabel: 'Punktstørrelse:',
@@ -1350,7 +1357,12 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     trendPeriodFrom: 'From',
     trendPeriodTo: 'To',
     trendPeriodApply: 'Use the dates',
-    trendPeriodNote: 'Newspapers only. Without dates the line runs over the whole corpus; days usually need dates (at most 20,000 periods).',
+    trendPeriodNote: 'Newspapers only. Without dates the line runs over the whole corpus; days usually need dates (at most 20,000 periods). Periods with no papers in the corpus are skipped.',
+    trendSmooth: (n, b) => {
+      const [sg, pl] = { month: ['month', 'months'], week: ['week', 'weeks'], day: ['day', 'days'] }[b];
+      return n <= 1 ? `None (1 ${sg})` : `${n}-${sg} mean`;
+    },
+    trendTooManyPeriods: 'Too many periods for one line (at most 20,000). Pick week or month, or set dates in the options.',
     caseSensitiveLabel: 'Match case',
     caseSensitiveNote: 'Applies to counts, trends and the concordance. The first word of a sentence always has a capital letter.',
     expressionsCount: 'expressions (comma-separated)',
@@ -1393,7 +1405,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     hideNumbers: 'Hide table',
     calculatingLabel: 'Computing',
     yearLabel: 'Year',
-    noTrendData: 'No yearly data found for this query/corpus.',
+    noTrendData: 'No counts found for this query in this corpus.',
     curveStyleBtn: 'Curve style ▾',
     curveThicknessLabel: 'Thickness:',
     pointSizeLabel: 'Point size:',

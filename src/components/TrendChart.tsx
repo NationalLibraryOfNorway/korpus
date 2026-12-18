@@ -173,6 +173,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     if (periods.bucket === 'week') return t.trendWeekLabel(d);
     return d;
   };
+  /** On the axis a week is its first day alone, so the labels do not run into each other. */
+  const xTick = (y: number): string =>
+    periods?.bucket === 'week' ? (periods.dates[Math.round(y)] ?? '') : xLabel(y);
   const pointWord = periods && periods.bucket !== 'year' ? t.trendBucketPoint[periods.bucket] : t.yearLabel;
   const shared = useContext(TrendStyleShareContext);
   // Series keep their slot; on a dark surface each slot is drawn in its dark-theme colour.
@@ -639,9 +642,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       const isLast = idx === years.length - 1;
       const isStep = idx % step === 0;
       if (!isStep && !isLast) return;
-      if (isStep && !isLast && years.length - 1 - idx < Math.floor(step * 0.6)) {
+      const datedAxis = !!periods && periods.bucket !== 'year';
+      if (isStep && !isLast && years.length - 1 - idx < Math.floor(step * (datedAxis ? 1.5 : 0.6))) {
         return;
       }
+      if (datedAxis && idx === step && years.length > 2 * step) return;
       const x = getX(idx);
       ctx.strokeStyle = textMuted;
       ctx.lineWidth = 1;
@@ -651,7 +656,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       ctx.stroke();
 
       ctx.fillStyle = textMuted;
-      ctx.fillText(xLabel(yr), x, height - 10);
+      // Dates are long: the outer ones lean inwards so they are not cut at the edges.
+      ctx.textAlign = datedAxis && idx === 0 ? 'left' : datedAxis && isLast ? 'right' : 'center';
+      ctx.fillText(xTick(yr), x, height - 10);
     });
 
     // Kurver (og evt. flatefyll)
@@ -891,7 +898,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     : 340;
   const plotH = height - padTop - padBottom;
   // Year labels: about one per 70 px on phones, ten on the wide drawing.
-  const xTickCount = narrow ? Math.max(3, Math.floor(plotW / 70)) : 10;
+  // Dates are wider than years: fewer of them.
+  const dated = !!periods && periods.bucket !== 'year';
+  const xTickCount = narrow ? Math.max(3, Math.floor(plotW / (dated ? 100 : 70))) : dated ? 7 : 10;
 
   /** Grid views: years grouped into columns, rows sorted, each cell 0..1 of its scale. */
   const grid = useMemo(() => {
@@ -1380,10 +1389,23 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             disabled={metric === 'cumulative' || isBreadth}
             onChange={(e) => setSmoothing(Number(e.target.value))}
           >
-            <option value={1}>{t.smooth1}</option>
-            <option value={3}>{t.smooth3}</option>
-            <option value={5}>{t.smooth5}</option>
-            <option value={11}>{t.smooth11}</option>
+            {periods
+              ? (() => {
+                  const b = periods.bucket === 'year' ? 'month' : periods.bucket;
+                  // A week of days, a quarter of weeks, a year of months.
+                  const opts = { day: [1, 3, 7, 31], week: [1, 3, 5, 13], month: [1, 3, 5, 12] }[b];
+                  return (opts.includes(smoothing) ? opts : [...opts, smoothing].sort((x, y) => x - y)).map((n) => (
+                    <option key={n} value={n}>{t.trendSmooth(n, b)}</option>
+                  ));
+                })()
+              : (
+                <>
+                  <option value={1}>{t.smooth1}</option>
+                  <option value={3}>{t.smooth3}</option>
+                  <option value={5}>{t.smooth5}</option>
+                  <option value={11}>{t.smooth11}</option>
+                </>
+              )}
           </select>
         </div>
         )}
@@ -1760,9 +1782,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 const isStep = idx % step === 0;
                 // Unngå at nest siste tikk og siste tikk (f.eks. 2020 og 2025) overlapper
                 if (!isStep && !isLast) return null;
-                if (isStep && !isLast && years.length - 1 - idx < Math.floor(step * 0.6)) {
+                if (isStep && !isLast && years.length - 1 - idx < Math.floor(step * (dated ? 1.5 : 0.6))) {
                   return null;
                 }
+                // The first date leans right, so the next label gives it room.
+                if (dated && idx === step && years.length > 2 * step) return null;
                 const x = getX(idx);
                 return (
                   <g key={y}>
@@ -1776,10 +1800,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     <text
                       x={x}
                       y={height - 10}
-                      textAnchor="middle"
+                      textAnchor={dated && idx === 0 ? 'start' : dated && isLast ? 'end' : 'middle'}
                       className="chart-axis-text"
                     >
-                      {xLabel(y)}
+                      {xTick(y)}
                     </text>
                   </g>
                 );
@@ -1953,7 +1977,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   const to = Math.min(b.to, years[years.length - 1]);
                   return (
                     <div className={`hover-multi-readout${hoverIndex === null ? ' is-idle' : ''}`}>
-                      <strong>{from === to ? `${pointWord} ${xLabel(from)}` : `${xLabel(from)}–${xLabel(to)}`}:</strong>
+                      <strong>{from === to ? `${pointWord} ${xTick(from)}` : `${xTick(from)}–${xTick(to)}`}:</strong>
                       {grid.rows.map((row) => {
                         const v = row.cells[bi];
                         return (
@@ -1976,7 +2000,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               ) : years.length > 0 ? (
                 <div className={`hover-multi-readout${hoverIndex === null ? ' is-idle' : ''}`}>
                   <strong>
-                    {pointWord} {xLabel(years[readoutIndex])}:
+                    {pointWord} {xTick(years[readoutIndex])}:
                   </strong>
                   {visibleSeries.map((s) => {
                     const r = s.alignedRows[readoutIndex];
@@ -2065,7 +2089,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       )}
 
       {!loading && computedSeries.length === 0 && (
-        <div className="empty-box">Ingen årsdata funnet for dette søket/korpuset.</div>
+        <div className="empty-box">{t.noTrendData}</div>
       )}
 
       {/* Without a chart the period choice must still be reachable, or a search with no hits in the chosen dates locks it. */}
