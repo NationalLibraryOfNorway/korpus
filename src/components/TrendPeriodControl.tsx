@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { TrendBucket } from '../api';
 import { UiStrings } from '../i18n';
+import type { TrendBucketChoice, TrendGaps } from '../trendPeriods';
 
-const BUCKETS: TrendBucket[] = ['year', 'month', 'week', 'day'];
+const BUCKETS: TrendBucketChoice[] = ['auto', 'year', 'month', 'week', 'day'];
 
 /**
  * Newspapers can be counted per month, ISO week or day (`bucket` in year-count), between two dates.
@@ -11,10 +11,13 @@ const BUCKETS: TrendBucket[] = ['year', 'month', 'week', 'day'];
  */
 export const TrendPeriodControl: React.FC<{
   t: UiStrings;
-  bucket: TrendBucket;
+  bucket: TrendBucketChoice;
   dates: { from: string; to: string };
-  onChange: (bucket: TrendBucket, dates: { from: string; to: string }) => void;
-}> = ({ t, bucket, dates, onChange }) => {
+  onChange: (bucket: TrendBucketChoice, dates: { from: string; to: string }) => void;
+  /** Periods with no papers: left out, or kept as gaps on a calendar axis. */
+  gaps: TrendGaps;
+  onGapsChange: (gaps: TrendGaps) => void;
+}> = ({ t, bucket, dates, onChange, gaps, onGapsChange }) => {
   const [from, setFrom] = useState(dates.from);
   const [to, setTo] = useState(dates.to);
   useEffect(() => {
@@ -34,12 +37,30 @@ export const TrendPeriodControl: React.FC<{
             type="button"
             className="view-switch-btn"
             aria-pressed={bucket === b}
+            title={b === 'auto' ? t.trendAutoHint : undefined}
             onClick={() => onChange(b, dates)}
           >
             {t.trendBucket[b]}
           </button>
         ))}
       </div>
+      {bucket !== 'year' && (
+        <div className="view-switch" role="group" aria-label={t.trendGapsLabel}>
+          <span className="view-switch-caption muted">{t.trendGapsLabel}</span>
+          {(['dense', 'calendar'] as TrendGaps[]).map((g) => (
+            <button
+              key={g}
+              type="button"
+              className="view-switch-btn"
+              aria-pressed={gaps === g}
+              title={t.trendGapsHint[g]}
+              onClick={() => onGapsChange(g)}
+            >
+              {t.trendGaps[g]}
+            </button>
+          ))}
+        </div>
+      )}
       {bucket !== 'year' && (
         <form
           className="trend-period-dates"

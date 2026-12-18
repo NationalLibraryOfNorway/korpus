@@ -3,6 +3,7 @@ import { ParsedQuery } from '../api';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareTrend, compareKey } from '../compare';
 import { useThemedColor } from '../chartTheme';
+import type { TrendPeriods } from '../trendPeriods';
 
 export type HeatMode = 'time' | 'total';
 
@@ -16,6 +17,8 @@ interface Props {
   list: ParsedQuery[];
   corpora: CompareCorpus[];
   trends: Record<string, CompareTrend>;
+  /** Dated trends (month, week, day): each row's `year` is an index into these periods. */
+  periods?: TrendPeriods | null;
 }
 
 /** Bin widths tried in turn, so a span of years gets at most this many columns. */
@@ -36,7 +39,7 @@ const cellBg = (s: number) => `color-mix(in oklab, var(--heat-high) ${Math.round
  * The comparison as colour instead of height: per million words for every expression × corpus, either over time
  * (one row per pair, one column per year or group of years) or for the whole period (expressions × corpora).
  */
-export function CompareHeatmap({ t, mode, outer, list, corpora, trends }: Props) {
+export function CompareHeatmap({ t, mode, outer, list, corpora, trends, periods }: Props) {
   const themed = useThemedColor();
 
   const time = useMemo(() => {
@@ -187,8 +190,11 @@ export function CompareHeatmap({ t, mode, outer, list, corpora, trends }: Props)
 
   if (!time) return null;
   const { cols, bin, groups, maxY } = time;
-  const colLabel = (y: number) => (bin === 1 ? String(y) : `${y}–${Math.min(y + bin - 1, maxY)}`);
-  const tickEvery = Math.max(1, Math.round(10 / bin)) * (bin >= 10 ? 1 : bin === 5 ? 2 : 1);
+  const dated = !!periods && periods.bucket !== 'year';
+  const name = (y: number) => (dated ? (periods?.dates[y] ?? '') : String(y));
+  const colLabel = (y: number) => (bin === 1 ? name(y) : `${name(y)}–${name(Math.min(y + bin - 1, maxY))}`);
+  // Dates are wider than years: a label on every fourth tick of the years' spacing.
+  const tickEvery = Math.max(1, Math.round(10 / bin)) * (bin >= 10 ? 1 : bin === 5 ? 2 : 1) * (dated ? 4 : 1);
   // Every element gets an explicit grid row: the group name spans its rows, and a thin gap separates groups.
   let row = 1;
   const placed = groups.map((g) => {
@@ -249,11 +255,11 @@ export function CompareHeatmap({ t, mode, outer, list, corpora, trends }: Props)
         ))}
         {cols.map((y, k) => (
           <div key={y} className="compare-heat-tick" aria-hidden="true" style={{ gridColumn: k + 3, gridRow: tickRow }}>
-            {k % tickEvery === 0 ? y : ''}
+            {k % tickEvery === 0 ? name(y) : ''}
           </div>
         ))}
       </div>
-      <figcaption className="muted compare-heat-note">{t.compareHeatTimeNote(bin, outer)}</figcaption>
+      <figcaption className="muted compare-heat-note">{t.compareHeatTimeNote(bin, outer, dated && periods ? t.trendBucketPlural[periods.bucket as 'month' | 'week' | 'day'] : undefined)}</figcaption>
     </figure>
   );
 }

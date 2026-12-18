@@ -5134,3 +5134,59 @@ html {
   flex-basis: 100%;
   font-size: 0.78rem;
 }
+
+/* Resolution tiles on the trend chart (auto resolution, newspapers): shown for a while after a zoom, and on hover. */
+.chart-figure.has-res-tiles {
+  position: relative;
+}
+.trend-res-tiles {
+  position: absolute;
+  top: 3.4rem;
+  right: 1.25rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.trend-res-tiles.is-shown,
+.chart-figure:hover .trend-res-tiles,
+.trend-res-tiles:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.trend-res-tile {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.trend-res-tile:hover {
+  background: var(--surface-subtle);
+}
+.trend-res-tile[aria-pressed='true'] {
+  background: var(--accent, #4b1e3f);
+  color: var(--on-accent, #fff);
+}
+.trend-res-tile-auto {
+  font-size: 0.7rem;
+  opacity: 0.8;
+  margin-inline-start: 0.25rem;
+}
+@media (hover: none) {
+  /* On touch screens a tap on the chart brings them back (no hover). */
+  .chart-figure:hover .trend-res-tiles:not(.is-shown) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

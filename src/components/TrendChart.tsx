@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DarkChartsContext, themedColor } from '../chartTheme';
 import { formatClientMs, TrendBucket, YearCountRow } from '../api';
+import { addDays, daysBetween, periodEnd } from '../trendPeriods';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
@@ -11,6 +12,21 @@ import { appAddress, shareImage } from '../share';
 import { ShareIcon } from './ShareIcon';
 
 const TREND_STATS_KEY = 'neo-dhlab-trend-stats';
+/** Runs of consecutive indices where `present` is true: the pieces a line is drawn in. */
+function presentRuns(present: boolean[]): number[][] {
+  const runs: number[][] = [];
+  let cur: number[] = [];
+  present.forEach((p, i) => {
+    if (p) cur.push(i);
+    else if (cur.length > 0) {
+      runs.push(cur);
+      cur = [];
+    }
+  });
+  if (cur.length > 0) runs.push(cur);
+  return runs;
+}
+
 /** The narrowest period a zoom shows, in years. */
 const MIN_ZOOM_SPAN = 3;
 /** Below this width (px) the line chart is drawn at its real size, with screen-size axis text. */
@@ -41,7 +57,20 @@ interface TrendChartProps {
   periods?: { bucket: TrendBucket; dates: string[] } | null;
   /** Choice of period, shown first in the options (newspapers only). */
   periodControl?: React.ReactNode;
+  /** The visible span as dates, after every zoom or pan (auto resolution listens to it). */
+  onViewChange?: (range: { from: string; to: string }) => void;
+  /** Zooming out past the data (a wider span as dates), or back to the whole period (null). */
+  onZoomOut?: (range: { from: string; to: string } | null) => void;
+  /** A span to show, put on the data as dates (a new resolution keeps the view); applied once per `seq`. */
+  viewRange?: { from: string; to: string; seq: number } | null;
+  /** Small buttons for the resolution, shown at the top of the plot for a while after a zoom. */
+  resolutionTiles?: React.ReactNode;
+  /** The whole period, for the zoom bar's reset button, when the data on show covers only part of it. */
+  fullPeriod?: { from: string; to: string };
 }
+
+/** Smoothing for each resolution until it is changed (5 years, 3 months, 3 weeks, 7 days). */
+const DEFAULT_SMOOTH: Record<TrendBucket, number> = { year: 5, month: 3, week: 3, day: 7 };
 
 type MetricType =
   | 'perMillion'
@@ -163,6 +192,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   hideViewTile = false,
   periods = null,
   periodControl = null,
+  onViewChange,
+  onZoomOut,
+  viewRange = null,
+  resolutionTiles = null,
+  fullPeriod,
 }) => {
   /** The label of a point on the time axis: the year, or the period's first day. */
   const xLabel = (y: number): string => {
@@ -291,7 +325,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         breadthFont,
       };
       if (shared && JSON.stringify(style) !== JSON.stringify(shared.style)) shared.publish(style);
-      localStorage.setItem(TREND_STYLE_KEY, JSON.stringify(style));
+      // Smoothing is remembered for years; months, weeks and days start from their own default.
+      const kept = bucketNow === 'year' ? smoothing : (smoothByBucket.current.year ?? initialStyle.smoothing);
+      localStorage.setItem(TREND_STYLE_KEY, JSON.stringify({ ...style, smoothing: kept }));
     } catch {
       // storage unavailable (private mode etc.): the chart still works with defaults
     }
@@ -332,6 +368,62 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     return zoomed.length >= 2 ? zoomed : allYears;
   }, [allYears, zoom]);
 
+  // Dates of the span on show, so another resolution can be put on the same days.
+  const bucketNow: TrendBucket = periods?.bucket ?? 'year';
+  const startDate = (y: number) => (periods && periods.bucket !== 'year' ? (periods.dates[Math.round(y)] ?? '') : `${y}-01-01`);
+  const endDate = (y: number) => {
+    const d = startDate(y);
+    return d ? periodEnd(d, bucketNow) : '';
+  };
+  // A span from the app is turned into a zoom while rendering, so the first drawing of new data already shows it.
+  const [appliedSeq, setAppliedSeq] = useState<number | null>(null);
+  if (viewRange && viewRange.seq !== appliedSeq && allYears.length >= 2) {
+    setAppliedSeq(viewRange.seq);
+    const inside = allYears.filter((y) => {
+      const d = startDate(y);
+      return d >= viewRange.from && d <= viewRange.to;
+    });
+    setZoom(
+      inside.length >= 2 && (inside[0] !== allYears[0] || inside[inside.length - 1] !== allYears[allYears.length - 1])
+        ? { from: inside[0], to: inside[inside.length - 1] }
+        : null
+    );
+  }
+  const onViewChangeRef = useRef(onViewChange);
+  onViewChangeRef.current = onViewChange;
+  // Resolution tiles show for a few seconds after the view moves, and on hover.
+  const [tilesShown, setTilesShown] = useState(false);
+  const tilesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashTiles = () => {
+    setTilesShown(true);
+    if (tilesTimer.current) clearTimeout(tilesTimer.current);
+    tilesTimer.current = setTimeout(() => setTilesShown(false), 3500);
+  };
+  useEffect(() => () => {
+    if (tilesTimer.current) clearTimeout(tilesTimer.current);
+  }, []);
+  useEffect(() => {
+    if (years.length < 2) return;
+    onViewChangeRef.current?.({ from: startDate(years[0]), to: endDate(years[years.length - 1]) });
+    if (zoom) flashTiles();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [years]);
+  const resetZoom = () => {
+    setZoom(null);
+    onZoomOut?.(null);
+  };
+
+  // Each resolution keeps its own smoothing while the page is open.
+  const smoothByBucket = useRef<Partial<Record<TrendBucket, number>>>({});
+  const prevBucket = useRef<TrendBucket>(bucketNow);
+  useEffect(() => {
+    if (prevBucket.current === bucketNow) return;
+    smoothByBucket.current[prevBucket.current] = smoothing;
+    prevBucket.current = bucketNow;
+    setSmoothing(smoothByBucket.current[bucketNow] ?? DEFAULT_SMOOTH[bucketNow]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bucketNow]);
+
   // Indices into `years` are stale once the visible period changes: ignore them in this
   // render and clear them for the next.
   const inRange = (i: number | null) => (i !== null && i < years.length ? i : null);
@@ -345,6 +437,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   // Everything is computed over the corpus' whole period and only then cut to the zoomed
   // years: zoom changes what is shown, never the numbers (smoothing at the zoom edges,
   // totals, cumulative sums and the centre of gravity all stay the same).
+  const gapAware = !!periods && periods.bucket !== 'year';
   const computedSeries = useMemo(() => {
     const base = seriesList.map((item) => {
       const byYear = new Map<number, YearCountRow>();
@@ -378,19 +471,28 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         }
       }
 
-      // Glattede basisverdier (brukes også for Kohort og Dispersjon over vinduet)
-      const smoothedPerMillion = alignedRows.map((_, idx) => {
+      // Periods without papers (dated trends only) are absent, not zero: they break the line,
+      // and a smoothing window averages over the periods in it that have papers.
+      const present = alignedRows.map((r) => !gapAware || r.tokens > 0);
+      const win = (idx: number): number[] => {
+        const out: number[] = [];
         const lo = Math.max(0, idx - half);
         const hi = Math.min(alignedRows.length - 1, idx + half);
+        for (let i = lo; i <= hi; i++) if (present[i]) out.push(i);
+        return out;
+      };
+
+      // Glattede basisverdier (brukes også for Kohort og Dispersjon over vinduet)
+      const smoothedPerMillion = alignedRows.map((_, idx) => {
+        const w = win(idx);
         let sum = 0;
-        for (let i = lo; i <= hi; i++) sum += alignedRows[i].perMillion;
-        return sum / (hi - lo + 1);
+        for (const i of w) sum += alignedRows[i].perMillion;
+        return w.length > 0 ? sum / w.length : 0;
       });
 
       const values = alignedRows.map((_, idx) => {
-        const lo = Math.max(0, idx - half);
-        const hi = Math.min(alignedRows.length - 1, idx + half);
-        const count = hi - lo + 1;
+        const w = win(idx);
+        const count = Math.max(1, w.length);
 
         if (cumulativeByYear) {
           return cumulativeByYear.get(allYears[idx]) ?? 0;
@@ -400,12 +502,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         }
         if (metric === 'total') {
           let sum = 0;
-          for (let i = lo; i <= hi; i++) sum += alignedRows[i].total;
+          for (const i of w) sum += alignedRows[i].total;
           return sum / count;
         }
         if (metric === 'docShare') {
           let sum = 0;
-          for (let i = lo; i <= hi; i++) {
+          for (const i of w) {
             const r = alignedRows[i];
             sum += r.books > 0 ? (r.docs / r.books) * 100 : 0;
           }
@@ -417,7 +519,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           // the word comes back in the books it is in, and so reaches fewer of them.
           let expectedDocs = 0;
           let observedDocs = 0;
-          for (let i = lo; i <= hi; i++) {
+          for (const i of w) {
             const r = alignedRows[i];
             if (r.books <= 0 || r.docs <= 0) continue;
             expectedDocs += r.books * -Math.expm1(-r.total / r.books);
@@ -428,7 +530,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         // concentration: total / docs (gjennomsnittlig antall treff per bok med treff)
         let sumDocs = 0;
         let sumTotal = 0;
-        for (let i = lo; i <= hi; i++) {
+        for (const i of w) {
           sumDocs += alignedRows[i].docs;
           sumTotal += alignedRows[i].total;
         }
@@ -443,6 +545,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         ...item,
         alignedRows,
         values,
+        present,
         totalHits,
         totalDocs,
         overallConcentration,
@@ -469,8 +572,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       fullValues: s.values,
       alignedRows: s.alignedRows.slice(offset, offset + years.length),
       values: s.values.slice(offset, offset + years.length),
+      present: s.present.slice(offset, offset + years.length),
     }));
-  }, [seriesList, years, allYears, metric, smoothing, isGrid]);
+  }, [seriesList, years, allYears, metric, smoothing, isGrid, gapAware]);
 
   // Series hidden by clicking their name in the key or the cards below (keyed by query).
   const [hiddenQueries, setHiddenQueries] = useState<ReadonlySet<string>>(new Set());
@@ -669,12 +773,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         ctx.globalAlpha = Math.min(0.4, lineAlpha * 0.22);
         ctx.fillStyle = s.color;
         ctx.beginPath();
-        ctx.moveTo(getX(0), padTop + plotH);
-        s.values.forEach((v, i) => {
-          ctx.lineTo(getX(i), getY(v));
-        });
-        ctx.lineTo(getX(s.values.length - 1), padTop + plotH);
-        ctx.closePath();
+        for (const run of presentRuns(s.present)) {
+          ctx.moveTo(getX(run[0]), padTop + plotH);
+          run.forEach((i) => ctx.lineTo(getX(i), getY(s.values[i])));
+          ctx.lineTo(getX(run[run.length - 1]), padTop + plotH);
+          ctx.closePath();
+        }
         ctx.fill();
         ctx.restore();
       }
@@ -686,12 +790,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.beginPath();
-      s.values.forEach((v, i) => {
-        const x = getX(i);
-        const y = getY(v);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
+      for (const run of presentRuns(s.present)) {
+        run.forEach((i, k) => (k === 0 ? ctx.moveTo : ctx.lineTo).call(ctx, getX(i), getY(s.values[i])));
+        // A period on its own between gaps: a dot (round caps on a zero-length line).
+        if (run.length === 1) ctx.lineTo(getX(run[0]), getY(s.values[run[0]]));
+      }
       ctx.stroke();
       ctx.restore();
     }
@@ -1040,6 +1143,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const panRef = useRef<{ x: number; from: number; span: number } | null>(null);
 
   /** Show the years from..to, kept inside the corpus' period and at least MIN_ZOOM_SPAN wide. */
+  const zoomOutRef = useRef({ onZoomOut, startDate });
+  zoomOutRef.current = { onZoomOut, startDate };
   const zoomToSpan = (from: number, to: number) => {
     const all = zoomCtxRef.current.allYears;
     if (all.length < 2) return;
@@ -1048,6 +1153,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     let span = Math.max(MIN_ZOOM_SPAN, to - from);
     if (span >= hi - lo) {
       setZoom(null);
+      // Past the data on show: ask for the wider span, as dates (periods are taken as evenly spaced).
+      const zo = zoomOutRef.current;
+      if (zo.onZoomOut && (from < lo || to > hi)) {
+        const first = zo.startDate(lo);
+        const last = zo.startDate(hi);
+        const perStep = hi > lo ? daysBetween(first, last) / (hi - lo) : 365;
+        zo.onZoomOut({ from: addDays(first, (from - lo) * perStep), to: addDays(last, (to - hi) * perStep) });
+      }
       return;
     }
     let a = from;
@@ -1436,7 +1549,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
       {computedSeries.length > 0 && years.length > 0 && (
         <>
-          <figure className="chart-figure">
+          <figure
+            className={`chart-figure${resolutionTiles ? ' has-res-tiles' : ''}`}
+            onPointerDown={resolutionTiles ? flashTiles : undefined}
+          >
+            {resolutionTiles && (
+              <div className={`trend-res-tiles${tilesShown ? ' is-shown' : ''}`} role="group" aria-label={t.trendResolution}>
+                {resolutionTiles}
+              </div>
+            )}
             <div className={`chart-compact-key${showStats ? ' with-stats' : ''}`}>
               {!secondary && !hideViewTile && <ViewTileSlot />}
               {computedSeries.map((s) => {
@@ -1811,18 +1932,20 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
               {!isGrid && visibleSeries.map((s) => {
                 if (s.values.length === 0) return null;
-                const linePath = s.values
-                  .map(
-                    (v, i) =>
-                      `${i === 0 ? 'M' : 'L'}${getX(i).toFixed(1)},${getY(v).toFixed(1)}`
-                  )
+                // One piece per run of periods with papers; a gap breaks the line and the fill.
+                const runs = presentRuns(s.present);
+                const pt = (i: number) => `${getX(i).toFixed(1)},${getY(s.values[i]).toFixed(1)}`;
+                const linePath = runs
+                  .map((run) => `M${run.map(pt).join(' L')}${run.length === 1 ? ` L${pt(run[0])}` : ''}`)
                   .join(' ');
+                const base = (padTop + plotH).toFixed(1);
                 const areaPath = showFill
-                  ? `${linePath} L${getX(s.values.length - 1).toFixed(1)},${(
-                      padTop + plotH
-                    ).toFixed(1)} L${getX(0).toFixed(1)},${(
-                      padTop + plotH
-                    ).toFixed(1)} Z`
+                  ? runs
+                      .map(
+                        (run) =>
+                          `M${getX(run[0]).toFixed(1)},${base} L${run.map(pt).join(' L')} L${getX(run[run.length - 1]).toFixed(1)},${base} Z`
+                      )
+                      .join(' ')
                   : '';
                 return (
                   <g key={s.query}>
@@ -1857,6 +1980,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     strokeDasharray="3 3"
                   />
                   {visibleSeries.map((s) => {
+                    if (!s.present[hoverIndex]) return null;
                     const val = s.values[hoverIndex] ?? 0;
                     return (
                       <circle
@@ -1939,7 +2063,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     if (startX !== null && Math.abs(e.clientX - startX) < 10) {
                       setDragStartIdx(null);
                       if (e.timeStamp - lastTapRef.current < 350) {
-                        setZoom(null);
+                        resetZoom();
                         lastTapRef.current = 0;
                       } else {
                         lastTapRef.current = e.timeStamp;
@@ -1958,7 +2082,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   panRef.current = null;
                   setDragStartIdx(null);
                 }}
-                onDoubleClick={() => setZoom(null)}
+                onDoubleClick={resetZoom}
               >
                 <title>{zoom ? t.zoomResetHint : t.zoomDragHint}</title>
               </rect>
@@ -2011,8 +2135,14 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                           className="series-swatch"
                           style={{ background: s.color }}
                         />
-                        <code>{s.query}</code>: <strong>{formatMetric(v)}</strong>{' '}
-                        ({r.total.toLocaleString('nb-NO')} · {r.docs} {t.booksUnit})
+                        <code>{s.query}</code>:{' '}
+                        {s.present[readoutIndex] ? (
+                          <>
+                            <strong>{formatMetric(v)}</strong> ({r.total.toLocaleString('nb-NO')} · {r.docs} {t.booksUnit})
+                          </>
+                        ) : (
+                          <span className="muted">{t.trendNoPapers}</span>
+                        )}
                       </span>
                     );
                   })}
@@ -2023,10 +2153,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               {zoom && years.length >= 2 && (years[0] !== dataBounds.min || years[years.length - 1] !== dataBounds.max) ? (
                 <>
                   <span>
-                    {t.zoomShowing} <strong>{years[0]}–{years[years.length - 1]}</strong>
+                    {t.zoomShowing} <strong>{xTick(years[0])}–{xTick(years[years.length - 1])}</strong>
                   </span>
-                  <button type="button" className="btn-tiny" onClick={() => setZoom(null)}>
-                    ⟲ {t.zoomResetBtn(dataBounds.min, dataBounds.max)}
+                  <button type="button" className="btn-tiny" onClick={resetZoom}>
+                    ⟲ {fullPeriod ? t.zoomResetBtn(fullPeriod.from, fullPeriod.to) : t.zoomResetBtn(xTick(dataBounds.min), xTick(dataBounds.max))}
                   </button>
                 </>
               ) : null}

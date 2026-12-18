@@ -17,7 +17,6 @@ import {
   buildNearQueryPayload,
   withCaseSensitive,
   TrendBucket,
-  YearCountRow,
   downloadCorpusToken,
   checkHealth,
   ensureDoctypes,
@@ -76,11 +75,36 @@ import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
 import { TrendPeriodControl } from './components/TrendPeriodControl';
+import {
+  addDays,
+  autoBucket,
+  daysBetween,
+  fittingBuckets,
+  indexPeriods,
+  TrendBucketChoice,
+  TrendGaps,
+} from './trendPeriods';
 import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
 import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus, starterPresets } from './presetCorpora';
 import { PanelOptionsContext, ToolPill } from './PillMode';
 import { QUERY_CONCURRENCY, runPooled } from './pool';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
+
+/** A trend at a finer resolution for part of the period (auto resolution on zoom). */
+interface TrendDetail {
+  bucket: TrendBucket;
+  from: string;
+  to: string;
+  series: TrendSeriesItem[];
+}
+
+const BUCKET_RANK: Record<TrendBucket, number> = { year: 0, month: 1, week: 2, day: 3 };
+
+/** «auto» starts from years, or from the bucket that fits the chosen dates. */
+function resolveBucket(choice: TrendBucketChoice, dates: { from: string; to: string }): TrendBucket {
+  if (choice !== 'auto') return choice;
+  return dates.from && dates.to ? autoBucket(dates.from, dates.to) : 'year';
+}
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect' | 'corpusmap';
 const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect', 'corpusmap'];
@@ -468,8 +492,8 @@ export const App: React.FC = () => {
   const [windowSize, setWindowSize] = useState<number>(5);
   const [symmetric, setSymmetric] = useState<boolean>(true);
   /** Trend periods for newspapers: per year, or per month, week or day between two dates (`bucket`). */
-  const [trendBucket, setTrendBucket] = useState<TrendBucket>(
-    () => (localStorage.getItem('neo-dhlab-trend-bucket') as TrendBucket | null) ?? 'year'
+  const [trendBucket, setTrendBucket] = useState<TrendBucketChoice>(
+    () => (localStorage.getItem('neo-dhlab-trend-bucket') as TrendBucketChoice | null) ?? 'auto'
   );
   const [trendDates, setTrendDates] = useState<{ from: string; to: string }>(() => {
     try {
@@ -478,8 +502,30 @@ export const App: React.FC = () => {
       return { from: '', to: '' };
     }
   });
-  /** The periods of the trend on show (first day of each), when it is counted per month, week or day. */
-  const [trendPeriods, setTrendPeriods] = useState<{ bucket: TrendBucket; dates: string[] } | null>(null);
+  /** The bucket the trend on show was counted in (the choice may have moved on while it loads). */
+  const [trendShownBucket, setTrendShownBucket] = useState<TrendBucket>('year');
+  /** Periods with no papers: left out («dense») or kept as gaps on a calendar axis. */
+  /**
+   * Auto resolution (newspapers, one corpus): a zoom asks for the visible span at a finer bucket. The base
+   * trend (`trendSeries`) stays; `trendDetail` holds the finer one on show, and fetched spans are cached.
+   */
+  const [trendDetail, setTrendDetail] = useState<TrendDetail | null>(null);
+  /** A resolution picked on the chart's tiles, kept until the view is zoomed out. */
+  const [trendLock, setTrendLock] = useState<{ bucket: TrendBucket; span: number } | null>(null);
+  /** A span for the chart to show on new data (by dates); `seq` makes each one apply once. */
+  const [trendViewRange, setTrendViewRange] = useState<{ from: string; to: string; seq: number } | null>(null);
+  /** The span the chart shows now (for the tiles). */
+  const [trendVisible, setTrendVisible] = useState<{ from: string; to: string } | null>(null);
+  const trendQueryRef = useRef<{ list: ParsedQuery[]; corpus: ActiveCorpus } | null>(null);
+  const detailCache = useRef(new Map<string, TrendDetail>());
+  const detailAbort = useRef<AbortController | null>(null);
+  const viewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewSeq = useRef(0);
+  /** The same for the comparison's trends. */
+  const [compareShownBucket, setCompareShownBucket] = useState<TrendBucket>('year');
+  const [trendGaps, setTrendGaps] = useState<TrendGaps>(() =>
+    localStorage.getItem('neo-dhlab-trend-gaps') === 'calendar' ? 'calendar' : 'dense'
+  );
   /** Count exact forms; only offered when /health says the instance can (`caseSensitive`). */
   const [caseSensitiveWanted, setCaseSensitiveWanted] = useState<boolean>(
     () => localStorage.getItem('neo-dhlab-case-sensitive') === 'on'
@@ -933,19 +979,17 @@ export const App: React.FC = () => {
       setPendingTrendQueries(list.map((p) => p.raw));
       // Months, weeks and days only for newspapers; books have years only.
       const news = (customCorpus.enabled ? corpusDoctypeOf(customCorpus) : doctype).includes('digavis');
-      const bucket: TrendBucket = news ? trendBucket : 'year';
+      const bucket: TrendBucket = news ? resolveBucket(trendBucket, trendDates) : 'year';
       const datesSet = trendDates.from && trendDates.to;
-      // Every period in the span comes back, so all lines share them; the union keeps them aligned anyway.
-      const periodSet = new Set<string>();
-      const toIndexed = (rows: YearCountRow[]) => {
-        // Periods with no papers in the corpus (a holiday corpus between its holidays) are left out,
-        // so lines and smoothing run over the periods the corpus has.
-        rows.forEach((r) => r.date && r.perMillion !== null && periodSet.add(r.date));
-        const dates = [...periodSet].sort();
-        setTrendPeriods({ bucket, dates });
-        return dates;
-      };
-      if (bucket === 'year') setTrendPeriods(null);
+      // A new search: auto resolution starts over from the whole period.
+      trendQueryRef.current = { list, corpus: customCorpus };
+      detailAbort.current?.abort();
+      detailCache.current.clear();
+      setTrendDetail(null);
+      setTrendLock(null);
+      setTrendViewRange(null);
+      // Dated rows are put on one axis when shown (indexPeriods), so the gap choice needs no new search.
+      setTrendShownBucket(bucket);
 
       try {
         const done: (TrendSeriesItem | undefined)[] = new Array(list.length);
@@ -968,20 +1012,6 @@ export const App: React.FC = () => {
           );
           const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
           if (signal.aborted) return;
-          // A server without `bucket` answers per year (rows without dates): show that as it is.
-          if (bucket !== 'year' && !data.rows.some((r) => r.date)) setTrendPeriods(null);
-          else if (bucket !== 'year') {
-            // The chart runs on a number per period: its place in the list of periods.
-            const dates = toIndexed(data.rows);
-            const index = new Map(dates.map((d, k) => [d, k]));
-            data.rows = data.rows
-              .filter((r) => index.has(r.date ?? ''))
-              .map((r) => ({ ...r, year: index.get(r.date ?? '') ?? 0, perMillion: r.perMillion ?? 0 }));
-            // Earlier lines are re-numbered if this one brought new periods.
-            done.forEach((d) => {
-              if (d) d.rows = d.rows.map((r) => ({ ...r, year: index.get(r.date ?? '') ?? r.year }));
-            });
-          }
 
           const color = SERIES_COLORS[i % SERIES_COLORS.length];
           done[i] = {
@@ -1011,6 +1041,187 @@ export const App: React.FC = () => {
     [baseUrl, corpus, endYear, parsedList, startYear, trendBucket, trendDates, doctype, t]
   );
 
+  // Dated lines on one axis; leaving out or keeping empty periods is only a matter of showing them.
+  const trendView = useMemo(() => {
+    const shown = trendDetail?.series ?? trendSeries;
+    const { periods, lists } = indexPeriods(shown.map((s) => s.rows), trendDetail?.bucket ?? trendShownBucket, trendGaps);
+    return { periods, series: periods ? shown.map((s, i) => ({ ...s, rows: lists[i] })) : shown };
+  }, [trendSeries, trendShownBucket, trendGaps, trendDetail]);
+
+  // The whole period of the base trend, as dates (years from their first to their last day).
+  const trendBaseRange = useMemo(() => {
+    const rows = trendSeries[0]?.rows.filter((r) => r.tokens > 0) ?? [];
+    if (rows.length === 0) return null;
+    if (trendShownBucket === 'year') {
+      return { from: `${rows[0].year}-01-01`, to: `${rows[rows.length - 1].year}-12-31`, label: [String(rows[0].year), String(rows[rows.length - 1].year)] };
+    }
+    const dates = rows.map((r) => r.date ?? '').filter(Boolean).sort();
+    return dates.length > 0 ? { from: dates[0], to: dates[dates.length - 1], label: [dates[0], dates[dates.length - 1]] } : null;
+  }, [trendSeries, trendShownBucket]);
+
+  const newsTrendNow = (corpus.enabled ? corpusDoctypeOf(corpus) : doctype).includes('digavis');
+  const autoResolution = newsTrendNow && trendBucket === 'auto' && !compareActive && trendSeries.length > 0;
+  // The handlers run from timers and chart callbacks: they read the latest state through this ref.
+  const autoRef = useRef({ autoResolution, trendDetail, trendLock, trendShownBucket, trendBaseRange });
+  autoRef.current = { autoResolution, trendDetail, trendLock, trendShownBucket, trendBaseRange };
+
+  /** Show a span: from the base trend when its bucket is fine enough, else at `want` (cached or fetched). */
+  const showTrendSpan = useCallback(
+    async (view: { from: string; to: string }, want: TrendBucket) => {
+      const { trendDetail: detail, trendShownBucket: baseBucket, trendBaseRange: base } = autoRef.current;
+      const put = (d: TrendDetail | null) => {
+        setTrendDetail(d);
+        setTrendViewRange({ ...view, seq: ++viewSeq.current });
+      };
+      if (BUCKET_RANK[want] <= BUCKET_RANK[baseBucket]) {
+        if (detail) put(null);
+        return;
+      }
+      const span = Math.max(1, daysBetween(view.from, view.to));
+      // Data reaching at least a tenth of the span past each side (or to the end of the period) is enough.
+      const covers = (d: TrendDetail) =>
+        d.bucket === want &&
+        (d.from <= addDays(view.from, -span * 0.1) || (base !== null && d.from <= base.from)) &&
+        (d.to >= addDays(view.to, span * 0.1) || (base !== null && d.to >= base.to));
+      if (detail && covers(detail)) return;
+      const cached = [...detailCache.current.values()].find(covers);
+      if (cached) {
+        put(cached);
+        return;
+      }
+      const q = trendQueryRef.current;
+      if (!q) return;
+      // Half a span of margin on each side, so a pan does not ask again at once.
+      let from = addDays(view.from, -span / 2);
+      let to = addDays(view.to, span / 2);
+      if (base) {
+        if (from < base.from) from = base.from;
+        if (to > base.to) to = base.to;
+      }
+      detailAbort.current?.abort();
+      const ctl = new AbortController();
+      detailAbort.current = ctl;
+      setTrendLoading(true);
+      try {
+        const series: TrendSeriesItem[] = new Array(q.list.length);
+        await runPooled(q.list, QUERY_CONCURRENCY, async (p, i) => {
+          const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, q.corpus, ctl.signal);
+          if (ctl.signal.aborted) return;
+          const payload = buildNearQueryPayload(p, eff, { bucket: want, startDate: from, endDate: to });
+          const { data, clientMs } = await fetchYearTrend(baseUrl, payload, ctl.signal);
+          series[i] = {
+            query: p.raw,
+            color: SERIES_COLORS[i % SERIES_COLORS.length],
+            rows: data.rows,
+            countMode: data.countMode,
+            clientMs: clientMs + extraMs,
+            serverMs: data.responseMs,
+          };
+        });
+        if (ctl.signal.aborted) return;
+        const d: TrendDetail = { bucket: want, from, to, series };
+        detailCache.current.set(`${want}|${from}|${to}`, d);
+        put(d);
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError' || ctl.signal.aborted) return;
+        // The curve on show stays; the error says why the finer one did not come.
+        const msg = err instanceof Error ? err.message : String(err);
+        setTrendError(/at most 20000/.test(msg) ? t.trendTooManyPeriods : msg);
+      } finally {
+        if (detailAbort.current === ctl) setTrendLoading(false);
+      }
+    },
+    [baseUrl, t]
+  );
+
+  const handleTrendView = useCallback(
+    (view: { from: string; to: string }) => {
+      setTrendVisible(view);
+      if (!autoRef.current.autoResolution) return;
+      if (viewTimer.current) clearTimeout(viewTimer.current);
+      viewTimer.current = setTimeout(() => {
+        const { trendLock: lock } = autoRef.current;
+        const span = daysBetween(view.from, view.to);
+        // A picked resolution holds for about the span it was picked for; zooming well out or in returns to auto.
+        let want = lock?.bucket;
+        if (lock && (span > lock.span * 1.5 || span < lock.span / 2)) {
+          setTrendLock(null);
+          want = undefined;
+        }
+        void showTrendSpan(view, want ?? autoBucket(view.from, view.to));
+      }, 350);
+    },
+    [showTrendSpan]
+  );
+
+  const handleTrendZoomOut = useCallback(
+    (range: { from: string; to: string } | null) => {
+      if (!autoRef.current.autoResolution) return;
+      setTrendLock(null);
+      const base = autoRef.current.trendBaseRange;
+      if (!range || !base || (range.from <= base.from && range.to >= base.to)) {
+        detailAbort.current?.abort();
+        setTrendDetail(null);
+        setTrendViewRange(range ? { ...range, seq: ++viewSeq.current } : null);
+        return;
+      }
+      const view = { from: range.from < base.from ? base.from : range.from, to: range.to > base.to ? base.to : range.to };
+      void showTrendSpan(view, autoBucket(view.from, view.to));
+    },
+    [showTrendSpan]
+  );
+
+  const trendTiles =
+    autoResolution && trendVisible ? (
+      <>
+        {fittingBuckets(trendVisible.from, trendVisible.to).map((b) => {
+          const current = (trendDetail?.bucket ?? trendShownBucket) === b;
+          return (
+            <button
+              key={b}
+              type="button"
+              className="trend-res-tile"
+              aria-pressed={current}
+              onClick={() => {
+                setTrendLock({ bucket: b, span: daysBetween(trendVisible.from, trendVisible.to) });
+                void showTrendSpan(trendVisible, b);
+              }}
+            >
+              {t.trendBucket[b]}
+              {current && !trendLock && <span className="trend-res-tile-auto">{t.trendAuto}</span>}
+            </button>
+          );
+        })}
+      </>
+    ) : null;
+
+  const periodControl = (
+    <TrendPeriodControl
+      t={t}
+      bucket={trendBucket}
+      dates={trendDates}
+      onChange={(b, d) => {
+        setTrendBucket(b);
+        setTrendDates(d);
+        try {
+          localStorage.setItem('neo-dhlab-trend-bucket', b);
+          localStorage.setItem('neo-dhlab-trend-dates', JSON.stringify(d));
+        } catch {
+          // not remembered
+        }
+      }}
+      gaps={trendGaps}
+      onGapsChange={(g) => {
+        setTrendGaps(g);
+        try {
+          localStorage.setItem('neo-dhlab-trend-gaps', g);
+        } catch {
+          // not remembered
+        }
+      }}
+    />
+  );
+
   // Months, weeks and days are offered when the trend runs over newspapers.
   const newsTrend = (corpus.enabled ? corpusDoctypeOf(corpus) : doctype).includes('digavis');
   // A new period choice redraws the trend on show.
@@ -1019,9 +1230,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (lastPeriodKey.current === periodKey) return;
     lastPeriodKey.current = periodKey;
-    if (activeTab === 'trends' && !compareActive && parsedList.length > 0) {
-      void executeTrendQueue(parsedList, startYear, endYear, corpus);
-    }
+    if (activeTab !== 'trends' || parsedList.length === 0) return;
+    if (compareActive) void executeCompare('trend', parsedList, compareCorpora);
+    else void executeTrendQueue(parsedList, startYear, endYear, corpus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodKey]);
 
@@ -1060,6 +1271,15 @@ export const App: React.FC = () => {
       setCompareLists((prev) => ({ ...prev, [kind]: list }));
       if (kind === 'count') setCompareCounts({});
       else setCompareTrends({});
+      // Months, weeks and days when every corpus is newspapers; one shared axis is built when shown.
+      const bucket: TrendBucket = corpora.every((c) => c.doctype.includes('digavis'))
+        ? resolveBucket(trendBucket, trendDates)
+        : 'year';
+      const range =
+        bucket === 'year'
+          ? { startYear, endYear }
+          : { bucket, ...(trendDates.from && trendDates.to ? { startDate: trendDates.from, endDate: trendDates.to } : {}) };
+      if (kind === 'trend') setCompareShownBucket(bucket);
 
       const tasks: (() => Promise<void>)[] = [];
       if (kind === 'count') {
@@ -1093,7 +1313,7 @@ export const App: React.FC = () => {
       const trendOne = async (p: ParsedQuery, i: number, c: CompareCorpus) => {
         const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
         if (signal.aborted) return;
-        const payload = { ...buildNearQueryPayload(p, eff, { startYear, endYear }), doctype: c.doctype };
+        const payload = { ...buildNearQueryPayload(p, eff, range), doctype: c.doctype };
         const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
         if (!signal.aborted) {
           setCompareTrends((prev) => ({
@@ -1112,7 +1332,7 @@ export const App: React.FC = () => {
       const trendGroup = async (p: ParsedQuery, i: number, group: CompareCorpus[]) => {
         try {
           const payload = {
-            ...buildNearQueryPayload(p, NO_CORPUS, { startYear, endYear }),
+            ...buildNearQueryPayload(p, NO_CORPUS, range),
             doctype: group[0].doctype,
           };
           const { data, clientMs } = await fetchYearTrendMulti(
@@ -1172,13 +1392,14 @@ export const App: React.FC = () => {
         if (!signal.aborted) setCompareRan((prev) => ({ ...prev, [kind]: compareSignature(list, corpora) }));
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
-        setCompareError(err instanceof Error ? err.message : String(err));
+        const msg = err instanceof Error ? err.message : String(err);
+        setCompareError(bucket !== 'year' && /at most 20000/.test(msg) ? t.trendTooManyPeriods : msg);
       } finally {
         if (!signal.aborted) setCompareLoading(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [baseUrl, startYear, endYear]
+    [baseUrl, startYear, endYear, trendBucket, trendDates, t]
   );
 
   // 3. Concordance query
@@ -2928,33 +3149,27 @@ export const App: React.FC = () => {
                       trends={compareTrends}
                       loading={compareLoading}
                       error={compareError}
+                      bucket={compareShownBucket}
+                      gaps={trendGaps}
+                      periodControl={compareCorpora.every((c) => c.doctype.includes('digavis')) ? periodControl : null}
                     />
                   ) : (
                     <TrendChart
-                      seriesList={trendSeries}
+                      seriesList={trendView.series}
                       pendingQueries={pendingTrendQueries}
                       loading={trendLoading}
                       t={t}
-                      periods={trendPeriods}
-                      periodControl={
-                        newsTrend ? (
-                          <TrendPeriodControl
-                            t={t}
-                            bucket={trendBucket}
-                            dates={trendDates}
-                            onChange={(b, d) => {
-                              setTrendBucket(b);
-                              setTrendDates(d);
-                              try {
-                                localStorage.setItem('neo-dhlab-trend-bucket', b);
-                                localStorage.setItem('neo-dhlab-trend-dates', JSON.stringify(d));
-                              } catch {
-                                // not remembered
-                              }
-                            }}
-                          />
-                        ) : null
+                      periods={trendView.periods}
+                      onViewChange={newsTrend ? handleTrendView : undefined}
+                      onZoomOut={autoResolution ? handleTrendZoomOut : undefined}
+                      viewRange={trendViewRange}
+                      resolutionTiles={trendTiles}
+                      fullPeriod={
+                        trendDetail && trendBaseRange
+                          ? { from: trendBaseRange.label[0], to: trendBaseRange.label[1] }
+                          : undefined
                       }
+                      periodControl={newsTrend ? periodControl : null}
                     />
                   )}
                 </div>

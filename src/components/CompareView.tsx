@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { SERIES_COLORS, useThemedColor } from '../chartTheme';
 import { ToolPill } from '../PillMode';
 import { ViewTileSlot } from '../ViewTileSlot';
 import { CompareHeatmap, HeatMode, HeatOuter } from './CompareHeatmap';
-import { ParsedQuery, formatClientMs } from '../api';
+import { ParsedQuery, TrendBucket, formatClientMs } from '../api';
+import { indexPeriods, TrendGaps } from '../trendPeriods';
 import { UiStrings } from '../i18n';
 import { CompareCorpus, CompareCount, CompareTotals, CompareTrend, compareKey } from '../compare';
 import { TrendChart, TrendSeriesItem, TrendStyleShareProvider } from './TrendChart';
@@ -19,6 +20,11 @@ interface CompareViewProps {
   trends: Record<string, CompareTrend>;
   loading: boolean;
   error: string | null;
+  /** The bucket the trends were counted in; month, week and day share one axis across all panels. */
+  bucket?: TrendBucket;
+  gaps?: TrendGaps;
+  /** The period choice (newspapers only), at the top of the comparison's options. */
+  periodControl?: React.ReactNode;
 }
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
@@ -52,7 +58,30 @@ function useStored<T extends string>(key: string, allowed: readonly T[], fallbac
 }
 
 /** The search repeated in several corpora: a count table, or one trend chart per expression with a line per corpus. */
-export function CompareView({ t, kind, list, corpora, counts, totals, trends, loading, error }: CompareViewProps) {
+export function CompareView({
+  t,
+  kind,
+  list,
+  corpora,
+  counts,
+  totals,
+  trends: rawTrends,
+  loading,
+  error,
+  bucket = 'year',
+  gaps = 'dense',
+  periodControl = null,
+}: CompareViewProps) {
+  // Dated trends on one axis for every panel: the periods where any corpus has papers («dense»), or all of them.
+  // Each corpus' own periods without papers stay in as gaps, so absence is never drawn as zero.
+  const { periods, trends } = useMemo(() => {
+    const keys = Object.keys(rawTrends);
+    const ix = indexPeriods(keys.map((k) => rawTrends[k].rows), bucket, gaps);
+    if (!ix.periods) return { periods: null, trends: rawTrends };
+    const next: Record<string, CompareTrend> = {};
+    keys.forEach((k, j) => (next[k] = { ...rawTrends[k], rows: ix.lists[j] }));
+    return { periods: ix.periods, trends: next };
+  }, [rawTrends, bucket, gaps]);
   const themed = useThemedColor();
   const [form, setForm] = useStored<CompareForm>(FORM_KEY, FORMS, 'lines');
   const [heatMode, setHeatMode] = useStored<HeatMode>(HEAT_KEY, ['time', 'total'], 'time');
@@ -62,6 +91,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
   const layoutPill = (
     <ToolPill id="compare-layout" label={t.compareLayoutLabel}>
       <div className="trend-toolbar">
+        {kind === 'trend' && periodControl}
         {kind === 'trend' && (
           <div className="view-switch" role="group" aria-label={t.compareLayoutLabel}>
             <span className="view-switch-caption muted">{t.compareLayoutLabel}</span>
@@ -128,7 +158,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
         <CountTable t={t} outer={heatOuter} list={list} corpora={corpora} counts={counts} totals={totals} loading={loading} />
       ) : form === 'heatmap' ? (
         <>
-          <CompareHeatmap t={t} mode={heatMode} outer={heatOuter} list={list} corpora={corpora} trends={trends} />
+          <CompareHeatmap t={t} mode={heatMode} outer={heatOuter} list={list} corpora={corpora} trends={trends} periods={periods} />
         </>
       ) : heatOuter === 'corpus' ? (
         corpora.map((c, idx) => {
@@ -156,7 +186,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
                 {swatchFor(c)}
                 {c.label}
               </h3>
-              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} hideViewTile />
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} hideViewTile periods={periods} />
             </section>
           );
         })
@@ -185,7 +215,7 @@ export function CompareView({ t, kind, list, corpora, counts, totals, trends, lo
               <h3 className="compare-trend-title">
                 «{p.raw}»
               </h3>
-              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} hideViewTile />
+              <TrendChart t={t} seriesList={series} pendingQueries={loading ? pending : []} loading={loading && pending.length > 0} secondary={idx > 0} hideViewTile periods={periods} />
             </section>
           );
         })

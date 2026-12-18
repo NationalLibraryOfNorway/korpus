@@ -19,9 +19,53 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-18.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-18.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-18.5',
+    date: '2026-12-18',
+    title: { no: 'Avistrender skifter oppløsning når du zoomer', nn: 'Avistrendar skifter oppløysing når du zoomar', en: 'Newspaper trends change resolution as you zoom' },
+    items: {
+      no: [
+        'Med «Periode: Auto» (nytt standardvalg) henter trenden måneder når du zoomer inn på et tiår, uker på et år og dager på noen uker. Utsnittet står der det stod, og den gamle kurven vises til den nye kommer.',
+        'Øverst til høyre i grafen dukker det opp små knapper (År · Måned · Uke · Dag) når du zoomer. Trykk på en for å holde den oppløsningen; zoomer du langt ut eller inn, går den tilbake til auto.',
+        'Hver oppløsning har sin egen glatting: 5 år, 3 måneder, 3 uker eller 7 dager.',
+      ],
+      nn: [
+        'Med «Periode: Auto» (nytt standardval) hentar trenden månader når du zoomar inn på eit tiår, veker på eit år og dagar på nokre veker. Utsnittet står der det stod, og den gamle kurva blir vist til den nye kjem.',
+        'Øvst til høgre i grafen dukkar det opp små knappar (År · Månad · Veke · Dag) når du zoomar. Trykk på ein for å halde den oppløysinga; zoomar du langt ut eller inn, går ho tilbake til auto.',
+        'Kvar oppløysing har si eiga glatting: 5 år, 3 månader, 3 veker eller 7 dagar.',
+      ],
+      en: [
+        'With «Period: Auto» (the new default) the trend fetches months when you zoom in on a decade, weeks on a year and days on a few weeks. The view stays where it was, and the old curve shows until the new one arrives.',
+        'Small buttons (Year · Month · Week · Day) appear at the top right of the chart when you zoom. Tap one to keep that resolution; zooming far out or in returns to auto.',
+        'Each resolution has its own smoothing: 5 years, 3 months, 3 weeks or 7 days.',
+      ],
+    },
+  },
+  {
+    version: '2026-12-18.4',
+    date: '2026-12-18',
+    title: { no: 'Hull i trendene, og perioder i sammenligning', nn: 'Hol i trendane, og periodar i samanlikning', en: 'Gaps in trends, and periods when comparing' },
+    items: {
+      no: [
+        'En periode uten aviser i korpuset er ikke det samme som null treff. Linjen brytes der, og avlesningen sier «ingen aviser i korpuset».',
+        'Under «Perioder uten aviser» velger du «Hopp over» (fra påske til påske) eller «Vis som hull» (aksen følger kalenderen).',
+        'Sammenligning av aviskorpus kan også gå per måned, uke eller dag. Alle korpusene står på én felles akse, så påske og jul blir øyer som veksler.',
+      ],
+      nn: [
+        'Ein periode utan aviser i korpuset er ikkje det same som null treff. Linja blir broten der, og avlesinga seier «ingen aviser i korpuset».',
+        'Under «Periodar utan aviser» vel du «Hopp over» (frå påske til påske) eller «Vis som hol» (aksen følgjer kalenderen).',
+        'Samanlikning av aviskorpus kan også gå per månad, veke eller dag. Alle korpusa står på éin felles akse, så påske og jul blir øyar som vekslar.',
+      ],
+      en: [
+        'A period with no papers in the corpus is not the same as zero hits. The line breaks there, and the readout says «no papers in the corpus».',
+        'Under «Periods without papers» pick «Skip» (Easter to Easter) or «Show as gaps» (the axis follows the calendar).',
+        'Comparing newspaper corpora can also run per month, week or day. All corpora share one axis, so Easter and Christmas stand as alternating islands.',
+      ],
+    },
+  },
   {
     version: '2026-12-18.3',
     date: '2026-12-18',

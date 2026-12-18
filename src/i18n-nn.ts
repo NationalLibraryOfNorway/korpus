@@ -167,8 +167,9 @@ export const NN_STRINGS: UiStrings = {
   compareHeatExpr: 'Uttrykk',
   compareHeatCell: (expr, corpus, period, pm, hits) =>
     `«${expr}» i ${corpus}${period ? `, ${period}` : ''}: ${pm.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} per million ord (${hits.toLocaleString('nb-NO')} treff)`,
-  compareHeatTimeNote: (bin, outer) =>
-    `Fargestyrken viser treff per million ord${bin > 1 ? `, i grupper på ${bin} år` : ''}. ${outer === 'word' ? 'Kvart uttrykk har sin eigen skala, felles for korpusa under det.' : 'Kvart korpus har sin eigen skala, felles for uttrykka i det.'} Styrken følgjer kvadratrota, så låge verdiar synest ved sida av ein topp. Tomme felt har ingen tekst.`,
+  trendBucketPlural: { month: 'månader', week: 'veker', day: 'dagar' },
+  compareHeatTimeNote: (bin, outer, unit = 'år') =>
+    `Fargestyrken viser treff per million ord${bin > 1 ? `, i grupper på ${bin} ${unit}` : ''}. ${outer === 'word' ? 'Kvart uttrykk har sin eigen skala, felles for korpusa under det.' : 'Kvart korpus har sin eigen skala, felles for uttrykka i det.'} Styrken følgjer kvadratrota, så låge verdiar synest ved sida av ein topp. Tomme felt har ingen tekst.`,
   compareHeatTotalNote: (outer) =>
     `Treff per million ord for heile perioden. Fargestyrken er rekna per rad: det sterkaste feltet er ${outer === 'word' ? 'korpuset der uttrykket er vanlegast' : 'uttrykket som er vanlegast i korpuset'}. Styrken følgjer kvadratrota.`,
   compareHeatCorpus: 'Korpus',
@@ -218,13 +219,20 @@ export const NN_STRINGS: UiStrings = {
   windowLabel: 'Vindauge',
   symmetricLabel: 'Symmetrisk',
   trendPeriodLabel: 'Periode',
-  trendBucket: { year: 'År', month: 'Månad', week: 'Veke', day: 'Dag' },
+  trendBucket: { auto: 'Auto', year: 'År', month: 'Månad', week: 'Veke', day: 'Dag' },
+  trendAutoHint: 'Følgjer zoomen: år for lange spenn, månader for eit tiår, veker for eit år, dagar for nokre veker',
   trendBucketPoint: { month: 'Månad', week: 'Veke', day: 'Dag' },
   trendWeekLabel: (d) => `veke frå ${d}`,
   trendPeriodFrom: 'Frå',
   trendPeriodTo: 'Til',
   trendPeriodApply: 'Bruk datoane',
-  trendPeriodNote: 'Berre aviser. Utan datoar går linja over heile korpuset; dagar krev som regel datoar (høgst 20 000 periodar). Periodar utan aviser i korpuset blir hoppa over.',
+  trendPeriodNote: 'Berre aviser. Utan datoar går linja over heile korpuset; dagar krev som regel datoar (høgst 20 000 periodar).',
+  trendGapsLabel: 'Periodar utan aviser',
+  trendGaps: { dense: 'Hopp over', calendar: 'Vis som hol' },
+  trendGapsHint: {
+    dense: 'Linja går rett frå periode til periode med aviser, t.d. frå påske til påske',
+    calendar: 'Aksen følgjer kalenderen, og linja blir broten der korpuset ikkje har aviser',
+  },
   trendSmooth: (n, b) => {
     const [sg, pl] = { month: ['månad', 'månader'], week: ['veke', 'veker'], day: ['dag', 'dagar'] }[b];
     return n <= 1 ? `Inga (1 ${sg})` : `Snitt over ${n} ${pl}`;
@@ -477,6 +485,9 @@ export const NN_STRINGS: UiStrings = {
     'Dra eller knip for å zoome (på berøringsskjerm flyttar éin finger perioden), dobbeltklikk eller dobbelttrykk for heile perioden',
   zoomShowing: 'Viser',
   zoomResetBtn: (from, to) => `Heile perioden (${from}–${to})`,
+  trendNoPapers: 'ingen aviser i korpuset',
+  trendResolution: 'Oppløysing',
+  trendAuto: 'auto',
   trendViewLabel: 'Vising',
   viewLines: 'Linjer',
   viewHeatmap: 'Varmekart',

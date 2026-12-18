@@ -165,7 +165,9 @@ export interface UiStrings {
   compareHeatTotal: string;
   compareHeatExpr: string;
   compareHeatCell: (expr: string, corpus: string, period: string, perMillion: number, hits: number) => string;
-  compareHeatTimeNote: (bin: number, outer: 'word' | 'corpus') => string;
+  /** `unit`: the plural of the period (years by default). */
+  compareHeatTimeNote: (bin: number, outer: 'word' | 'corpus', unit?: string) => string;
+  trendBucketPlural: Record<'month' | 'week' | 'day', string>;
   compareHeatTotalNote: (outer: 'word' | 'corpus') => string;
   compareHeatCorpus: string;
   compareLayoutLines: string;
@@ -204,7 +206,8 @@ export interface UiStrings {
   windowLabel: string;
   symmetricLabel: string;
   trendPeriodLabel: string;
-  trendBucket: Record<'year' | 'month' | 'week' | 'day', string>;
+  trendBucket: Record<'auto' | 'year' | 'month' | 'week' | 'day', string>;
+  trendAutoHint: string;
   trendBucketPoint: Record<'month' | 'week' | 'day', string>;
   trendWeekLabel: (firstDay: string) => string;
   trendPeriodFrom: string;
@@ -212,6 +215,9 @@ export interface UiStrings {
   trendPeriodApply: string;
   trendPeriodNote: string;
   trendSmooth: (n: number, bucket: 'month' | 'week' | 'day') => string;
+  trendGapsLabel: string;
+  trendGaps: Record<'dense' | 'calendar', string>;
+  trendGapsHint: Record<'dense' | 'calendar', string>;
   trendTooManyPeriods: string;
   caseSensitiveLabel: string;
   caseSensitiveNote: string;
@@ -405,7 +411,10 @@ export interface UiStrings {
   zoomDragHint: string;
   zoomResetHint: string;
   zoomShowing: string;
-  zoomResetBtn: (from: number, to: number) => string;
+  zoomResetBtn: (from: number | string, to: number | string) => string;
+  trendNoPapers: string;
+  trendResolution: string;
+  trendAuto: string;
   trendViewLabel: string;
   viewLines: string;
   viewHeatmap: string;
@@ -677,8 +686,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     compareHeatExpr: 'Uttrykk',
     compareHeatCell: (expr, corpus, period, pm, hits) =>
       `«${expr}» i ${corpus}${period ? `, ${period}` : ''}: ${pm.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} per million ord (${hits.toLocaleString('nb-NO')} treff)`,
-    compareHeatTimeNote: (bin, outer) =>
-      `Fargestyrken viser treff per million ord${bin > 1 ? `, i grupper på ${bin} år` : ''}. ${outer === 'word' ? 'Hvert uttrykk har sin egen skala, felles for korpusene under det.' : 'Hvert korpus har sin egen skala, felles for uttrykkene i det.'} Styrken følger kvadratroten, så lave verdier synes ved siden av en topp. Tomme felt har ingen tekst.`,
+    trendBucketPlural: { month: 'måneder', week: 'uker', day: 'dager' },
+    compareHeatTimeNote: (bin, outer, unit = 'år') =>
+      `Fargestyrken viser treff per million ord${bin > 1 ? `, i grupper på ${bin} ${unit}` : ''}. ${outer === 'word' ? 'Hvert uttrykk har sin egen skala, felles for korpusene under det.' : 'Hvert korpus har sin egen skala, felles for uttrykkene i det.'} Styrken følger kvadratroten, så lave verdier synes ved siden av en topp. Tomme felt har ingen tekst.`,
     compareHeatTotalNote: (outer) =>
       `Treff per million ord for hele perioden. Fargestyrken er regnet per rad: det sterkeste feltet er ${outer === 'word' ? 'korpuset der uttrykket er vanligst' : 'uttrykket som er vanligst i korpuset'}. Styrken følger kvadratroten.`,
     compareHeatCorpus: 'Korpus',
@@ -727,13 +737,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     windowLabel: 'Vindu',
     symmetricLabel: 'Symmetrisk',
     trendPeriodLabel: 'Periode',
-    trendBucket: { year: 'År', month: 'Måned', week: 'Uke', day: 'Dag' },
+    trendBucket: { auto: 'Auto', year: 'År', month: 'Måned', week: 'Uke', day: 'Dag' },
+    trendAutoHint: 'Følger zoomen: år for lange spenn, måneder for et tiår, uker for et år, dager for noen uker',
     trendBucketPoint: { month: 'Måned', week: 'Uke', day: 'Dag' },
     trendWeekLabel: (d) => `uke fra ${d}`,
     trendPeriodFrom: 'Fra',
     trendPeriodTo: 'Til',
     trendPeriodApply: 'Bruk datoene',
-    trendPeriodNote: 'Bare aviser. Uten datoer går linjen over hele korpuset; dager krever som regel datoer (høyst 20 000 perioder). Perioder uten aviser i korpuset hoppes over.',
+    trendPeriodNote: 'Bare aviser. Uten datoer går linjen over hele korpuset; dager krever som regel datoer (høyst 20 000 perioder).',
+    trendGapsLabel: 'Perioder uten aviser',
+    trendGaps: { dense: 'Hopp over', calendar: 'Vis som hull' },
+    trendGapsHint: {
+      dense: 'Linjen går rett fra periode til periode med aviser, f.eks. fra påske til påske',
+      calendar: 'Aksen følger kalenderen, og linjen brytes der korpuset ikke har aviser',
+    },
     trendSmooth: (n, b) => {
       const [sg, pl] = { month: ['måned', 'måneder'], week: ['uke', 'uker'], day: ['dag', 'dager'] }[b];
       return n <= 1 ? `Ingen (1 ${sg})` : `Snitt over ${n} ${pl}`;
@@ -992,6 +1009,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomResetHint: 'Dra eller knip for å zoome (på berøringsskjerm flytter én finger perioden), dobbeltklikk eller dobbelttrykk for hele perioden',
     zoomShowing: 'Viser',
     zoomResetBtn: (from, to) => `Hele perioden (${from}–${to})`,
+    trendNoPapers: 'ingen aviser i korpuset',
+    trendResolution: 'Oppløsning',
+    trendAuto: 'auto',
     trendViewLabel: 'Visning',
     viewLines: 'Linjer',
     viewHeatmap: 'Varmekart',
@@ -1301,8 +1321,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     compareHeatExpr: 'Expression',
     compareHeatCell: (expr, corpus, period, pm, hits) =>
       `"${expr}" in ${corpus}${period ? `, ${period}` : ''}: ${pm.toLocaleString('en-GB', { maximumFractionDigits: 2 })} per million words (${hits.toLocaleString('en-GB')} hits)`,
-    compareHeatTimeNote: (bin, outer) =>
-      `Colour strength shows hits per million words${bin > 1 ? `, in groups of ${bin} years` : ''}. ${outer === 'word' ? 'Each expression has its own scale, shared by the corpora under it.' : 'Each corpus has its own scale, shared by the expressions in it.'} Strength follows the square root, so low values show next to a peak. Blank cells have no text.`,
+    trendBucketPlural: { month: 'months', week: 'weeks', day: 'days' },
+    compareHeatTimeNote: (bin, outer, unit = 'years') =>
+      `Colour strength shows hits per million words${bin > 1 ? `, in groups of ${bin} ${unit}` : ''}. ${outer === 'word' ? 'Each expression has its own scale, shared by the corpora under it.' : 'Each corpus has its own scale, shared by the expressions in it.'} Strength follows the square root, so low values show next to a peak. Blank cells have no text.`,
     compareHeatTotalNote: (outer) =>
       `Hits per million words for the whole period. Colour strength is per row: the strongest cell is ${outer === 'word' ? 'the corpus where the expression is most common' : 'the expression most common in the corpus'}. Strength follows the square root.`,
     compareHeatCorpus: 'Corpus',
@@ -1351,13 +1372,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     windowLabel: 'Window',
     symmetricLabel: 'Symmetric',
     trendPeriodLabel: 'Period',
-    trendBucket: { year: 'Year', month: 'Month', week: 'Week', day: 'Day' },
+    trendBucket: { auto: 'Auto', year: 'Year', month: 'Month', week: 'Week', day: 'Day' },
+    trendAutoHint: 'Follows the zoom: years for long spans, months for a decade, weeks for a year, days for a few weeks',
     trendBucketPoint: { month: 'Month', week: 'Week', day: 'Day' },
     trendWeekLabel: (d) => `week from ${d}`,
     trendPeriodFrom: 'From',
     trendPeriodTo: 'To',
     trendPeriodApply: 'Use the dates',
-    trendPeriodNote: 'Newspapers only. Without dates the line runs over the whole corpus; days usually need dates (at most 20,000 periods). Periods with no papers in the corpus are skipped.',
+    trendPeriodNote: 'Newspapers only. Without dates the line runs over the whole corpus; days usually need dates (at most 20,000 periods).',
+    trendGapsLabel: 'Periods without papers',
+    trendGaps: { dense: 'Skip', calendar: 'Show as gaps' },
+    trendGapsHint: {
+      dense: 'The line runs straight from period to period with papers, e.g. from Easter to Easter',
+      calendar: 'The axis follows the calendar, and the line breaks where the corpus has no papers',
+    },
     trendSmooth: (n, b) => {
       const [sg, pl] = { month: ['month', 'months'], week: ['week', 'weeks'], day: ['day', 'days'] }[b];
       return n <= 1 ? `None (1 ${sg})` : `${n}-${sg} mean`;
@@ -1617,6 +1645,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomResetHint: 'Drag or pinch to zoom (on touch screens one finger moves the period), double-click or double-tap for the full period',
     zoomShowing: 'Showing',
     zoomResetBtn: (from, to) => `Full period (${from}–${to})`,
+    trendNoPapers: 'no papers in the corpus',
+    trendResolution: 'Resolution',
+    trendAuto: 'auto',
     trendViewLabel: 'View',
     viewLines: 'Lines',
     viewHeatmap: 'Heatmap',
