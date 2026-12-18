@@ -5190,3 +5190,9 @@ html {
     pointer-events: none;
   }
 }
+
+/* A choice that does not apply here (periods for books): greyed out, still visible as a possibility. */
+.view-switch-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

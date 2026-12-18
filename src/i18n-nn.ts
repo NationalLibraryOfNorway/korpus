@@ -220,6 +220,7 @@ export const NN_STRINGS: UiStrings = {
   symmetricLabel: 'Symmetrisk',
   trendPeriodLabel: 'Periode',
   trendBucket: { auto: 'Auto', year: 'År', month: 'Månad', week: 'Veke', day: 'Dag' },
+  trendYearsOnly: 'Bøker blir talde per år. Månad, veke og dag gjeld aviser, som har dato; for bøker kan det kome med utgivingsdatoar.',
   trendAutoHint: 'Følgjer zoomen: år for lange spenn, månader for eit tiår, veker for eit år, dagar for nokre veker',
   trendBucketPoint: { month: 'Månad', week: 'Veke', day: 'Dag' },
   trendWeekLabel: (d) => `veke frå ${d}`,

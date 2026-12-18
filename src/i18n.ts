@@ -208,6 +208,7 @@ export interface UiStrings {
   trendPeriodLabel: string;
   trendBucket: Record<'auto' | 'year' | 'month' | 'week' | 'day', string>;
   trendAutoHint: string;
+  trendYearsOnly: string;
   trendBucketPoint: Record<'month' | 'week' | 'day', string>;
   trendWeekLabel: (firstDay: string) => string;
   trendPeriodFrom: string;
@@ -738,6 +739,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     symmetricLabel: 'Symmetrisk',
     trendPeriodLabel: 'Periode',
     trendBucket: { auto: 'Auto', year: 'År', month: 'Måned', week: 'Uke', day: 'Dag' },
+    trendYearsOnly: 'Bøker telles per år. Måned, uke og dag gjelder aviser, som har dato; for bøker kan det komme med utgivelsesdatoer.',
     trendAutoHint: 'Følger zoomen: år for lange spenn, måneder for et tiår, uker for et år, dager for noen uker',
     trendBucketPoint: { month: 'Måned', week: 'Uke', day: 'Dag' },
     trendWeekLabel: (d) => `uke fra ${d}`,
@@ -1373,6 +1375,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     symmetricLabel: 'Symmetric',
     trendPeriodLabel: 'Period',
     trendBucket: { auto: 'Auto', year: 'Year', month: 'Month', week: 'Week', day: 'Day' },
+    trendYearsOnly: 'Books are counted per year. Month, week and day are for newspapers, which have dates; books may get them with release dates.',
     trendAutoHint: 'Follows the zoom: years for long spans, months for a decade, weeks for a year, days for a few weeks',
     trendBucketPoint: { month: 'Month', week: 'Week', day: 'Day' },
     trendWeekLabel: (d) => `week from ${d}`,
@@ -1874,6 +1877,10 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
 /** Strings that name the document types themselves, and so must not be swapped. */
 const KEEP_KEYS = new Set([
   'doctypeName',
+  'trendYearsOnly',
+  'trendPeriodNote',
+  'trendGapsHint',
+  'trendNoPapers',
   'doctypeAll',
   'doctypeAllShort',
   'doctypeChoiceLabel',

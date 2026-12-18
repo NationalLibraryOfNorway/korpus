@@ -1195,9 +1195,11 @@ export const App: React.FC = () => {
       </>
     ) : null;
 
-  const periodControl = (
+  // Books (and mixed comparisons) see the choice too, with only years open: dates of release may come later.
+  const periodControlFor = (yearsOnly: boolean) => (
     <TrendPeriodControl
       t={t}
+      yearsOnly={yearsOnly}
       bucket={trendBucket}
       dates={trendDates}
       onChange={(b, d) => {
@@ -3151,7 +3153,7 @@ export const App: React.FC = () => {
                       error={compareError}
                       bucket={compareShownBucket}
                       gaps={trendGaps}
-                      periodControl={compareCorpora.every((c) => c.doctype.includes('digavis')) ? periodControl : null}
+                      periodControl={periodControlFor(!compareCorpora.every((c) => c.doctype.includes('digavis')))}
                     />
                   ) : (
                     <TrendChart
@@ -3169,7 +3171,7 @@ export const App: React.FC = () => {
                           ? { from: trendBaseRange.label[0], to: trendBaseRange.label[1] }
                           : undefined
                       }
-                      periodControl={newsTrend ? periodControl : null}
+                      periodControl={periodControlFor(!newsTrend)}
                     />
                   )}
                 </div>

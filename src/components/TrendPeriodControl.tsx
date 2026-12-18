@@ -17,7 +17,11 @@ export const TrendPeriodControl: React.FC<{
   /** Periods with no papers: left out, or kept as gaps on a calendar axis. */
   gaps: TrendGaps;
   onGapsChange: (gaps: TrendGaps) => void;
-}> = ({ t, bucket, dates, onChange, gaps, onGapsChange }) => {
+  /** Books (or a comparison with books): only years can be counted, the rest is shown greyed out. */
+  yearsOnly?: boolean;
+}> = ({ t, bucket: chosen, dates, onChange, gaps, onGapsChange, yearsOnly = false }) => {
+  // The newspaper choice is kept; for books the switch shows years without changing it.
+  const bucket: TrendBucketChoice = yearsOnly ? 'year' : chosen;
   const [from, setFrom] = useState(dates.from);
   const [to, setTo] = useState(dates.to);
   useEffect(() => {
@@ -37,13 +41,15 @@ export const TrendPeriodControl: React.FC<{
             type="button"
             className="view-switch-btn"
             aria-pressed={bucket === b}
-            title={b === 'auto' ? t.trendAutoHint : undefined}
+            disabled={yearsOnly && b !== 'year'}
+            title={!yearsOnly && b === 'auto' ? t.trendAutoHint : undefined}
             onClick={() => onChange(b, dates)}
           >
             {t.trendBucket[b]}
           </button>
         ))}
       </div>
+      {yearsOnly && <span className="muted trend-period-note">{t.trendYearsOnly}</span>}
       {bucket !== 'year' && (
         <div className="view-switch" role="group" aria-label={t.trendGapsLabel}>
           <span className="view-switch-caption muted">{t.trendGapsLabel}</span>
