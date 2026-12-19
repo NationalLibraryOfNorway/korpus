@@ -113,6 +113,24 @@ export interface UiStrings {
   corpusMapRemove: string;
   corpusMapRemoveAsk: (label: string) => string;
   corpusMapRemoved: (label: string) => string;
+  peptidesLabel: string;
+  peptideDedupName: string;
+  peptideDedupHint: string;
+  peptideDedupAbout: string[];
+  dedupSuffix: string;
+  dedupTitle: (label: string) => string;
+  dedupBooksOnly: string;
+  dedupTooLarge: (max: string) => string;
+  dedupReading: (read: string, size: string) => string;
+  dedupEditions: string;
+  dedupKeepNewest: string;
+  dedupKeepOldest: string;
+  dedupSummary: (before: string, after: string) => string;
+  dedupSameUrn: (n: string) => string;
+  dedupEditionsRemoved: (n: string, titles: string) => string;
+  dedupGroupYears: (years: string, kept: number) => string;
+  dedupNone: string;
+  dedupUnread: (n: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
   corpusMapView: string;
@@ -636,6 +654,29 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapRemove: 'Fjern korpus',
     corpusMapRemoveAsk: (label) => `Fjerne «${label}» fra Mine korpus? Korpus som er laget av det, blir stående.`,
     corpusMapRemoved: (label) => `«${label}» er fjernet fra Mine korpus.`,
+    peptidesLabel: 'Peptider: verktøy som gjør noe med et korpus',
+    peptideDedupName: 'Dedup',
+    peptideDedupHint: 'Dedup: dra et korpus hit, eller dra denne over på et korpus. Klikk for å lese hva den gjør.',
+    peptideDedupAbout: [
+      'En peptid er et lite verktøy som gjør noe med et korpus. Dra et korpus hit, eller dra peptiden over på et korpus.',
+      'Dedup tar bort dubletter, så hver bok står én gang. Har samme URN flere dhlabid (boka er skannet eller OCR-et på nytt), beholdes den sist OCR-ede. Har samme forfatter og tittel flere utgaver, beholdes den nyeste, eller den eldste om du vil.',
+      'Titlene må være like bortsett fra store og små bokstaver og tegnsetting, så «Amtmandens døttre» og «Amtmannens døtre» regnes ennå som to bøker. Bøker uten forfatter slås aldri sammen.',
+      'Du ser hva som slås sammen før du sier ok. Resultatet blir et nytt korpus under det gamle, og det gamle står urørt.',
+    ],
+    dedupSuffix: 'uten dubletter',
+    dedupTitle: (label) => `Dedup: ${label}`,
+    dedupBooksOnly: 'Dedup gjelder bøker. Aviser har én URN per nummer, så der er det ingen dubletter å ta bort på denne måten.',
+    dedupTooLarge: (max) => `Korpuset er for stort til å gå gjennom fra nettleseren (høyst ${max} bøker). Lag et mindre korpus først, for eksempel med blomsten.`,
+    dedupReading: (read, size) => `Leser metadata … ${read} av ${size} bøker`,
+    dedupEditions: 'Slå sammen utgaver (samme forfatter og tittel)',
+    dedupKeepNewest: 'Behold nyeste utgave',
+    dedupKeepOldest: 'Behold eldste utgave',
+    dedupSummary: (before, after) => `${before} bøker → ${after}`,
+    dedupSameUrn: (n) => `${n} med samme URN som en annen (beholder siste OCR)`,
+    dedupEditionsRemoved: (n, titles) => `${n} utgaver slått sammen i ${titles} titler`,
+    dedupGroupYears: (years, kept) => `${years} → beholder ${kept}`,
+    dedupNone: 'Ingen dubletter funnet.',
+    dedupUnread: (n) => `${n} bøker kunne ikke leses, så korpuset lages ikke. Prøv et mindre korpus.`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
     corpusMapView: 'Visning',
@@ -1275,6 +1316,29 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapRemove: 'Remove corpus',
     corpusMapRemoveAsk: (label) => `Remove «${label}» from My corpora? Corpora made from it stay.`,
     corpusMapRemoved: (label) => `«${label}» has been removed from My corpora.`,
+    peptidesLabel: 'Peptides: tools that do something to a corpus',
+    peptideDedupName: 'Dedup',
+    peptideDedupHint: 'Dedup: drag a corpus here, or drag this onto a corpus. Click to read what it does.',
+    peptideDedupAbout: [
+      'A peptide is a small tool that does something to a corpus. Drag a corpus here, or drag the peptide onto a corpus.',
+      'Dedup removes duplicates, so each book stands once. When one URN has several dhlabids (the book was scanned or OCR\'d again), the latest OCR is kept. When the same author and title come in several editions, the newest is kept, or the oldest if you like.',
+      'Titles must be the same apart from case and punctuation, so «Amtmandens døttre» and «Amtmannens døtre» still count as two books. Books without an author are never merged.',
+      'You see what is merged before you say OK. The result is a new corpus under the old one, which stays as it was.',
+    ],
+    dedupSuffix: 'without duplicates',
+    dedupTitle: (label) => `Dedup: ${label}`,
+    dedupBooksOnly: 'Dedup is for books. Newspapers have one URN per issue, so there are no duplicates to remove this way.',
+    dedupTooLarge: (max) => `The corpus is too large to go through from the browser (at most ${max} books). Make a smaller corpus first, for instance with the flower.`,
+    dedupReading: (read, size) => `Reading metadata … ${read} of ${size} books`,
+    dedupEditions: 'Merge editions (same author and title)',
+    dedupKeepNewest: 'Keep the newest edition',
+    dedupKeepOldest: 'Keep the oldest edition',
+    dedupSummary: (before, after) => `${before} books → ${after}`,
+    dedupSameUrn: (n) => `${n} with the same URN as another (the latest OCR is kept)`,
+    dedupEditionsRemoved: (n, titles) => `${n} editions merged in ${titles} titles`,
+    dedupGroupYears: (years, kept) => `${years} → keeps ${kept}`,
+    dedupNone: 'No duplicates found.',
+    dedupUnread: (n) => `${n} books could not be read, so the corpus is not made. Try a smaller corpus.`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',
     corpusMapView: 'View',
@@ -1886,6 +1950,14 @@ function nounSwaps(lang: UiLang, doctype: string[]): Swap[] {
 /** Strings that name the document types themselves, and so must not be swapped. */
 const KEEP_KEYS = new Set([
   'doctypeName',
+  // Dedup is about books, whatever collection is searched.
+  'peptideDedupHint',
+  'peptideDedupAbout',
+  'dedupBooksOnly',
+  'dedupTooLarge',
+  'dedupReading',
+  'dedupSummary',
+  'dedupUnread',
   'trendYearsOnly',
   'trendPeriodNote',
   'trendGapsHint',

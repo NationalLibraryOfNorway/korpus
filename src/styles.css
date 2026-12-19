@@ -5208,3 +5208,109 @@ html {
   justify-content: flex-end;
   gap: 0.4rem;
 }
+
+/* Peptides on the corpus map (Peptides.tsx): a dock in the left gutter, below the scale. */
+.corpus-map-peptides {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.corpus-map-peptide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 52px;
+  padding: 0.2rem 0;
+  border: 1px dashed transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--text);
+  cursor: grab;
+  touch-action: none;
+}
+.corpus-map-peptide:hover,
+.corpus-map-peptide:focus-visible,
+.corpus-map-peptide[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.corpus-map-peptide.drop-target {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  transform: scale(1.12);
+}
+.corpus-map-peptide.lifted {
+  opacity: 0.35;
+  cursor: grabbing;
+}
+.corpus-map-peptide-ghost {
+  position: absolute;
+  z-index: 12;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.2));
+}
+.corpus-map-peptide-name {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.peptide-icon {
+  vertical-align: middle;
+}
+.peptide-icon polygon {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-linejoin: miter;
+}
+.peptide-icon circle {
+  fill: var(--accent);
+}
+.corpus-map-peptide-story {
+  position: absolute;
+  left: 64px;
+  bottom: 0.75rem;
+  z-index: 10;
+  width: min(24rem, calc(100% - 5rem));
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  font-size: 0.85rem;
+}
+.corpus-map-peptide-story p {
+  margin: 0.4rem 0 0;
+}
+.dedup-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+.dedup-options .checkbox-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.dedup-summary {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+}
+.dedup-groups {
+  margin: 0 0 0.5rem;
+  padding-left: 1rem;
+  max-height: 10rem;
+  overflow: auto;
+  font-size: 0.78rem;
+}
+.dedup-group-title {
+  font-weight: 600;
+}

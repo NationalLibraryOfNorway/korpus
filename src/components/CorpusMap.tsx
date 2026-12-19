@@ -4,6 +4,7 @@ import { useSeriesPalette } from '../chartTheme';
 import { CompareCorpus, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoctype, mergeQuery } from '../compare';
 import { UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
+import { DedupBox, PeptideIcon, PeptideStory } from './Peptides';
 import { ViewTileSlot } from '../ViewTileSlot';
 import { DialogPanel } from './DialogPanel';
 
@@ -36,7 +37,8 @@ interface MapView {
 }
 
 /** `minus` is the first parent without the second; `refine` is one parent cut by a metadata field. */
-export type MapOp = MergeOp | 'refine';
+/** `dedup` is the parent with the same book only once (the dedup peptide). */
+export type MapOp = MergeOp | 'refine' | 'dedup';
 
 const POS_KEY = 'neo-dhlab-corpus-map-x';
 /** The corpora on the map now (null: all), and the named views. */
@@ -64,6 +66,8 @@ function saveJson(key: string, v: unknown) {
 const HEIGHT = 560;
 const PAD_Y = 44;
 const PAD_LEFT = 64;
+/** Height of the peptide dock at the bottom of the left gutter. */
+const PEPTIDE_DOCK = 66;
 
 function loadPositions(): Record<string, number> {
   try {
@@ -74,7 +78,9 @@ function loadPositions(): Record<string, number> {
   }
 }
 
-const OP_SYMBOL: Record<MapOp, string> = { or: '∪', and: '∩', minus: '∖', refine: '' };
+const OP_SYMBOL: Record<MapOp, string> = { or: '∪', and: '∩', minus: '∖', refine: '', dedup: '1' };
+/** The peptides' ids among the drop targets (`data-map-node`). */
+const DEDUP_TARGET = 'peptide:dedup';
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
@@ -384,7 +390,9 @@ export const CorpusMap: React.FC<{
     }
     const cur = drag;
     setDrag(null);
-    if (cur?.target) {
+    if (cur?.target === DEDUP_TARGET) {
+      openDedup(n);
+    } else if (cur?.target) {
       const b = byId.get(cur.target);
       if (b) void startCombine(n, b);
     } else if (cur) {
@@ -400,6 +408,54 @@ export const CorpusMap: React.FC<{
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+
+  // ---------- Peptides ----------
+  const [dedupId, setDedupId] = useState<string | null>(null);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const openDedup = (n: MapNode) => {
+    setFlowerId(null);
+    setGhost(null);
+    setPending(null);
+    setStoryOpen(false);
+    setNote(null);
+    setDedupId(n.id);
+  };
+  /** The peptide dragged onto a card: where it is, and the card under it. */
+  const [pepDrag, setPepDrag] = useState<{ x: number; y: number; target: string | null } | null>(null);
+  const pepRef = useRef<{ sx: number; sy: number; moved: boolean } | null>(null);
+  const onPepDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    pepRef.current = { sx: e.clientX, sy: e.clientY, moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onPepMove = (e: React.PointerEvent) => {
+    const d = pepRef.current;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    d.moved = true;
+    const rect = wrapRef.current!.getBoundingClientRect();
+    const el = e.currentTarget as HTMLElement;
+    el.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-map-node]');
+    el.style.pointerEvents = '';
+    const id = under?.dataset.mapNode;
+    setPepDrag({ x: e.clientX - rect.left, y: e.clientY - rect.top, target: id && byId.has(id) ? id : null });
+  };
+  const onPepUp = (e: React.PointerEvent) => {
+    const d = pepRef.current;
+    pepRef.current = null;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    const cur = pepDrag;
+    setPepDrag(null);
+    if (!d) return;
+    if (!d.moved) {
+      setStoryOpen((v) => !v);
+      return;
+    }
+    const n = cur?.target ? byId.get(cur.target) : null;
+    if (n) openDedup(n);
+  };
 
   const startCombine = async (a: MapNode, b: MapNode) => {
     setFlowerId(null);
@@ -621,7 +677,8 @@ export const CorpusMap: React.FC<{
         style={{ height: HEIGHT }}
         onPointerDown={(e) => {
           // A press on the empty map closes the flower.
-          if (!(e.target as HTMLElement).closest('[data-map-node], .corpus-flower, .corpus-map-combine')) {
+          if (!(e.target as HTMLElement).closest('[data-map-node], .corpus-flower, .corpus-map-combine, .corpus-map-peptides, .corpus-map-peptide-story')) {
+            setStoryOpen(false);
             setFlowerId(null);
             setGhost(null);
           }
@@ -646,9 +703,12 @@ export const CorpusMap: React.FC<{
           {ticks.map((e) => (
             <g key={e}>
               <line x1={PAD_LEFT - 6} x2={width - 8} y1={yOf(10 ** e)} y2={yOf(10 ** e)} className="corpus-map-grid" />
-              <text x={PAD_LEFT - 10} y={yOf(10 ** e) + 4} textAnchor="end" className="corpus-map-tick">
-                {e >= 6 ? t.corpusMapMillions(fmt(10 ** (e - 6))) : fmt(10 ** e)}
-              </text>
+              {/* The peptide dock stands in the gutter's lowest corner: no label under it. */}
+              {yOf(10 ** e) < HEIGHT - PEPTIDE_DOCK && (
+                <text x={PAD_LEFT - 10} y={yOf(10 ** e) + 4} textAnchor="end" className="corpus-map-tick">
+                  {e >= 6 ? t.corpusMapMillions(fmt(10 ** (e - 6))) : fmt(10 ** e)}
+                </text>
+              )}
             </g>
           ))}
           {edges.map((ed, i) => {
@@ -672,7 +732,7 @@ export const CorpusMap: React.FC<{
             whole ? 'whole' : '',
             n.id === activeId ? 'active' : '',
             drag?.id === n.id ? 'dragging' : '',
-            drag?.target === n.id ? 'drop-target' : '',
+            drag?.target === n.id || pepDrag?.target === n.id ? 'drop-target' : '',
             flowerId === n.id ? 'in-flower' : '',
           ].join(' ');
           return (
@@ -770,6 +830,56 @@ export const CorpusMap: React.FC<{
             onClose={() => {
               setFlowerId(null);
               setGhost(null);
+            }}
+          />
+        )}
+        <div className="corpus-map-peptides" role="group" aria-label={t.peptidesLabel}>
+          <button
+            type="button"
+            data-map-node={DEDUP_TARGET}
+            className={[
+              'corpus-map-peptide',
+              drag?.target === DEDUP_TARGET ? 'drop-target' : '',
+              pepDrag ? 'lifted' : '',
+            ].join(' ')}
+            title={t.peptideDedupHint}
+            aria-expanded={storyOpen}
+            onPointerDown={onPepDown}
+            onPointerMove={onPepMove}
+            onPointerUp={onPepUp}
+            onPointerCancel={() => {
+              pepRef.current = null;
+              setPepDrag(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setStoryOpen((v) => !v);
+              }
+            }}
+          >
+            <PeptideIcon />
+            <span className="corpus-map-peptide-name">{t.peptideDedupName}</span>
+          </button>
+        </div>
+        {pepDrag && (
+          <div className="corpus-map-peptide-ghost" style={{ left: pepDrag.x, top: pepDrag.y }} aria-hidden="true">
+            <PeptideIcon size={36} />
+          </div>
+        )}
+        {storyOpen && <PeptideStory t={t} onClose={() => setStoryOpen(false)} />}
+        {dedupId && byId.get(dedupId) && (
+          <DedupBox
+            key={dedupId}
+            t={t}
+            baseUrl={baseUrl}
+            node={byId.get(dedupId)!}
+            onClose={() => setDedupId(null)}
+            onCreate={(c) => {
+              const parent = byId.get(dedupId)!;
+              onCreate({ ...c, doctype: parent.choice.doctype, parents: [parent.id], op: 'dedup' });
+              setNote(t.corpusMapCreated(c.label, c.size));
+              setDedupId(null);
             }}
           />
         )}

@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-19.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-19.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-19.2',
+    date: '2026-12-19',
+    title: { no: 'Første peptid: dedup', nn: 'Første peptid: dedup', en: 'The first peptide: dedup' },
+    items: {
+      no: [
+        'Nede til venstre på korpuskartet står en peptid, et lite verktøy som gjør noe med et korpus. Klikk på den for å lese hva den gjør.',
+        'Dra et bokkorpus til dedup (eller dedup til korpuset), så tar den bort dubletter: samme URN flere ganger gir den sist OCR-ede, og samme forfatter og tittel gir den nyeste eller eldste utgaven.',
+        'Du ser hvor mange som går, og eksempler, før du lager det nye korpuset. Det gamle står urørt. Foreløpig for korpus med høyst 50 000 bøker.',
+      ],
+      nn: [
+        'Nede til venstre på korpuskartet står eit peptid, eit lite verktøy som gjer noko med eit korpus. Klikk på det for å lese kva det gjer.',
+        'Dra eit bokkorpus til dedup (eller dedup til korpuset), så tek det bort dublettar: same URN fleire gonger gir den sist OCR-a, og same forfattar og tittel gir den nyaste eller eldste utgåva.',
+        'Du ser kor mange som går, og døme, før du lagar det nye korpuset. Det gamle står urørt. Førebels for korpus med høgst 50 000 bøker.',
+      ],
+      en: [
+        'At the bottom left of the corpus map stands a peptide, a small tool that does something to a corpus. Click it to read what it does.',
+        'Drag a book corpus to dedup (or dedup to the corpus) and it removes duplicates: the same URN several times gives the latest OCR, and the same author and title gives the newest or oldest edition.',
+        'You see how many go, with examples, before you make the new corpus. The old one stays as it was. For now for corpora of at most 50,000 books.',
+      ],
+    },
+  },
   {
     version: '2026-12-19.1',
     date: '2026-12-19',
