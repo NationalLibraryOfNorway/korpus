@@ -278,6 +278,8 @@ function loadRecentQueries(): string[] {
   return DEFAULT_RECENT_QUERIES;
 }
 
+type RequestKind = 'count' | 'trend' | 'compare' | 'concordance';
+
 export const App: React.FC = () => {
   const searchInputId = useId();
   const windowSliderId = useId();
@@ -744,14 +746,14 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const abortRef = useRef<AbortController | null>(null);
+  // One abort controller per kind of request: a new search of the same kind stops the old one, but
+  // opening another view must not stop a trend that is still loading (it would stay «loading» for good).
+  const abortRef = useRef<Partial<Record<RequestKind, AbortController>>>({});
 
-  const startNewRequest = () => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
+  const startNewRequest = (kind: RequestKind) => {
+    abortRef.current[kind]?.abort();
     const ctrl = new AbortController();
-    abortRef.current = ctrl;
+    abortRef.current[kind] = ctrl;
     return ctrl.signal;
   };
 
@@ -926,7 +928,7 @@ export const App: React.FC = () => {
   const executeCountQueue = useCallback(
     async (list = parsedList, customCorpus = corpus) => {
       if (list.length === 0) return;
-      const signal = startNewRequest();
+      const signal = startNewRequest('count');
       setCountLoading(true);
       setCountError(null);
       setCountItems([]);
@@ -973,7 +975,7 @@ export const App: React.FC = () => {
       customCorpus = corpus
     ) => {
       if (list.length === 0) return;
-      const signal = startNewRequest();
+      const signal = startNewRequest('trend');
       setTrendLoading(true);
       setTrendError(null);
       setTrendSeries([]);
@@ -1246,7 +1248,7 @@ export const App: React.FC = () => {
   const executeCompare = useCallback(
     async (kind: 'count' | 'trend', list: ParsedQuery[], corpora: CompareCorpus[]) => {
       if (list.length === 0 || corpora.length < 2) return;
-      const signal = startNewRequest();
+      const signal = startNewRequest('compare');
       setCompareLoading(true);
       setCompareError(null);
       // A year cut: each corpus becomes its AND with the years, built by the server (cached for the session).
@@ -1413,7 +1415,7 @@ export const App: React.FC = () => {
       customCorpus = corpus
     ) => {
       if (!customParsed || customParsed.terms.length === 0) return;
-      const signal = startNewRequest();
+      const signal = startNewRequest('concordance');
       setConcLoading(true);
       setConcError(null);
       try {

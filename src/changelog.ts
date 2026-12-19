@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-19.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-19.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-19.4',
+    date: '2026-12-19',
+    title: { no: 'Trenden står ikke fast', nn: 'Trenden står ikkje fast', en: 'The trend no longer gets stuck' },
+    items: {
+      no: ['Bytter du visning mens en trend lastes, lastes den nå ferdig. Før kunne den bli stående og laste for godt.'],
+      nn: ['Byter du visning medan ein trend vert lasta, vert han no lasta ferdig. Før kunne han bli ståande og laste for godt.'],
+      en: ['Switching view while a trend loads no longer stops it. Before, it could stay loading for good.'],
+    },
+  },
   {
     version: '2026-12-19.3',
     date: '2026-12-19',
