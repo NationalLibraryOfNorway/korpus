@@ -3235,6 +3235,7 @@ export const App: React.FC = () => {
                     onOpenPanel={() => setComposerSheet('corpus')}
                     onRename={(n, label) => renameCorpus(n.id, n.choice.corpus.corpusToken ?? null, label)}
                     onRemove={(n) => removeSavedCorpus(n.id)}
+                    savedCount={savedCorpora.length}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
                     onCreate={(c) =>
                       saveCorpusEntry({

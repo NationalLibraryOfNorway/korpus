@@ -1,51 +1,80 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildCorpusRequest, normalizeAuthorName } from '../api';
+import { corpusNode } from '../compare';
 import { DEDUP_MAX, DedupRow, dedupRows, readCorpusMetadata } from '../dedup';
+import {
+  PERIODS_MAX,
+  PERIOD_PARTS,
+  PERIOD_STEPS,
+  Period,
+  PeriodMode,
+  YearCounts,
+  buildPeriodCorpora,
+  makeEqualPeriods,
+  makePeriods,
+  periodLabel,
+  readYearCounts,
+} from '../yearPeriods';
 import { UiStrings } from '../i18n';
 import type { MapNode } from './CorpusMap';
 
 /**
  * Peptides: small tools that do something to a corpus. They stand in a dock on the corpus map;
  * a corpus is dragged onto one (or one onto a corpus), a small dialog shows what it will do,
- * and OK makes a new corpus under the old one. The first is dedup.
+ * and OK makes new corpora under the old one: dedup (one of each book) and periods (one corpus per span of years).
  */
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
-/** An urchin: a round body with spikes, a little angular, so it does not read as a corpus card. */
-export const PeptideIcon: React.FC<{ size?: number }> = ({ size = 30 }) => {
-  const spikes = 12;
+/** The peptides there are; each is a drop target on the map (`peptide:<id>`). */
+export type PeptideId = 'dedup' | 'periods';
+export const PEPTIDES: PeptideId[] = ['dedup', 'periods'];
+
+/**
+ * An urchin: a round body with spikes, a little angular, so it does not read as a corpus card.
+ * Dedup has a full centre (one of each); periods have a ring of bars (time cut in pieces).
+ */
+export const PeptideIcon: React.FC<{ size?: number; kind?: PeptideId }> = ({ size = 30, kind = 'dedup' }) => {
+  const spikes = kind === 'periods' ? 9 : 12;
   const c = 20;
   const pts: string[] = [];
   for (let i = 0; i < spikes * 2; i++) {
     const a = (i * Math.PI) / spikes - Math.PI / 2;
-    const r = i % 2 ? 11 : 18;
+    const r = i % 2 ? 12 : 18;
     pts.push(`${(c + Math.cos(a) * r).toFixed(1)},${(c + Math.sin(a) * r).toFixed(1)}`);
   }
   return (
     <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true" className="peptide-icon">
       <polygon points={pts.join(' ')} />
-      <circle cx={c} cy={c} r={7} />
+      {kind === 'periods' ? (
+        [-5, 0, 5].map((dx) => <rect key={dx} x={c + dx - 1.5} y={c - 6} width={3} height={12} rx={1} />)
+      ) : (
+        <circle cx={c} cy={c} r={7} />
+      )}
     </svg>
   );
 };
 
-/** What dedup is and does, shown on a click on the peptide. */
-export const PeptideStory: React.FC<{ t: UiStrings; onClose: () => void }> = ({ t, onClose }) => (
-  <div className="corpus-map-peptide-story" role="dialog" aria-label={t.peptideDedupName}>
-    <div className="corpus-map-combine-head">
-      <strong>
-        <PeptideIcon size={18} /> {t.peptideDedupName}
-      </strong>
-      <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={onClose}>
-        ×
-      </button>
+/** What a peptide is and does, shown on a click on it. */
+export const PeptideStory: React.FC<{ t: UiStrings; kind: PeptideId; onClose: () => void }> = ({ t, kind, onClose }) => {
+  const name = kind === 'periods' ? t.peptidePeriodsName : t.peptideDedupName;
+  const about = kind === 'periods' ? t.peptidePeriodsAbout : t.peptideDedupAbout;
+  return (
+    <div className="corpus-map-peptide-story" role="dialog" aria-label={name}>
+      <div className="corpus-map-combine-head">
+        <strong>
+          <PeptideIcon size={18} kind={kind} /> {name}
+        </strong>
+        <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {about.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
     </div>
-    {t.peptideDedupAbout.map((p, i) => (
-      <p key={i}>{p}</p>
-    ))}
-  </div>
-);
+  );
+};
 
 /** The dialog after a corpus and dedup have met: reads the corpus, shows what goes, and makes the new one. */
 export const DedupBox: React.FC<{
@@ -191,6 +220,229 @@ export const DedupBox: React.FC<{
                 {t.corpusMapSave}
               </button>
             </form>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+/** Small bars, one per year, shaded by period, so the cut can be seen before it is made. */
+const YearBars: React.FC<{ counts: YearCounts; from: number; to: number; periods: Period[] }> = ({ counts, from, to, periods }) => {
+  const W = 320;
+  const H = 44;
+  const span = Math.max(1, to - from + 1);
+  let max = 0;
+  for (let y = from; y <= to; y++) max = Math.max(max, counts.get(y) ?? 0);
+  const bw = W / span;
+  const periodOf = (y: number) => periods.findIndex((p) => y >= p.from && y <= p.to);
+  return (
+    <svg className="period-bars" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      {Array.from({ length: span }, (_, i) => {
+        const y = from + i;
+        const n = counts.get(y) ?? 0;
+        if (n === 0 || max === 0) return null;
+        const h = Math.max(1, (Math.sqrt(n) / Math.sqrt(max)) * (H - 2));
+        const k = periodOf(y);
+        return (
+          <rect
+            key={y}
+            x={i * bw}
+            y={H - h}
+            width={Math.max(0.6, bw - (bw > 3 ? 1 : 0))}
+            height={h}
+            className={k < 0 ? 'out' : k % 2 ? 'odd' : 'even'}
+          />
+        );
+      })}
+    </svg>
+  );
+};
+
+/** The dialog after a corpus and the period peptide have met: years in, one corpus per period out. */
+export const PeriodBox: React.FC<{
+  t: UiStrings;
+  baseUrl: string;
+  node: MapNode;
+  /** How many saved corpora would fall out of My corpora for each new one (its 25 places). */
+  room: number;
+  onCreate: (made: { label: string; corpusToken: string; size: number }[]) => void;
+  onClose: () => void;
+}> = ({ t, baseUrl, node, room, onCreate, onClose }) => {
+  const corpus = node.choice.corpus;
+  const query = useMemo(() => corpusNode(node.choice), [node.choice]);
+  const [counts, setCounts] = useState<YearCounts | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<PeriodMode>('years');
+  /** Years per period, or the number of equal parts, as typed. */
+  const [nText, setNText] = useState('10');
+  const [fromText, setFromText] = useState('');
+  const [toText, setToText] = useState('');
+  const [name, setName] = useState(node.choice.label);
+  const [made, setMade] = useState<number | null>(null);
+
+  useEffect(() => {
+    const ac = { stop: false };
+    readYearCounts(baseUrl, query)
+      .then((c) => {
+        if (ac.stop) return;
+        setCounts(c);
+        const years = [...c.keys()].sort((a, b) => a - b);
+        if (years.length > 0) {
+          const span = years[years.length - 1] - years[0] + 1;
+          // A step that gives a handful of periods over the corpus' own years.
+          setNText(String(PERIOD_STEPS.find((s) => Math.ceil(span / s) <= 8) ?? 100));
+          setFromText(String(years[0]));
+          setToText(String(years[years.length - 1]));
+        }
+      })
+      .catch((err) => {
+        if (!ac.stop) setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      ac.stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node.id]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const years = useMemo(() => (counts ? [...counts.keys()].sort((a, b) => a - b) : []), [counts]);
+  const lo = years[0] ?? 0;
+  const hi = years[years.length - 1] ?? 0;
+  const from = Math.max(lo, Number.parseInt(fromText, 10) || lo);
+  const to = Math.min(hi, Number.parseInt(toText, 10) || hi);
+  const n = Math.max(1, Number.parseInt(nText, 10) || 1);
+  const periods = useMemo(
+    () =>
+      !counts || from > to
+        ? []
+        : mode === 'years'
+          ? makePeriods(counts, n, from, to)
+          : makeEqualPeriods(counts, Math.min(n, 100), from, to),
+    [counts, mode, n, from, to]
+  );
+  const pickMode = (m: PeriodMode) => {
+    if (m === mode) return;
+    setMode(m);
+    setNText(m === 'years' ? '10' : '4');
+  };
+  const dated = useMemo(() => (counts ? [...counts.values()].reduce((a, b) => a + b, 0) : 0), [counts]);
+  const undated = Math.max(0, corpus.size - dated);
+  const tooMany = periods.length > PERIODS_MAX;
+  const pushOut = Math.max(0, periods.length - room);
+
+  const make = async () => {
+    setError(null);
+    setMade(0);
+    try {
+      const built = await buildPeriodCorpora(baseUrl, query, periods, setMade);
+      const prefix = name.trim() || node.choice.label;
+      onCreate(built.map((b) => ({ label: `${prefix} · ${periodLabel(b.period)}`, corpusToken: b.corpusToken, size: b.size })));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setMade(null);
+    }
+  };
+
+  return (
+    <div className="corpus-map-combine corpus-map-dedup" role="dialog" aria-label={t.periodsTitle(node.choice.label)}>
+      <div className="corpus-map-combine-head">
+        <strong>
+          <PeptideIcon size={18} kind="periods" /> {t.periodsTitle(node.choice.label)}
+        </strong>
+        <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {error && <p className="error-text">{error}</p>}
+      {!counts && !error && (
+        <p className="muted" role="status">
+          {t.periodsReading}
+        </p>
+      )}
+      {counts && years.length === 0 && <p className="muted">{t.periodsNoYears}</p>}
+      {counts && years.length > 0 && (
+        <>
+          <YearBars counts={counts} from={lo} to={hi} periods={periods} />
+          <div className="period-axis muted">
+            <span>{lo}</span>
+            <span>{hi}</span>
+          </div>
+          <div className="dedup-options">
+            <div className="view-switch" role="group" aria-label={t.periodsMode}>
+              {(['years', 'equal'] as const).map((m) => (
+                <button key={m} type="button" className="view-switch-btn" aria-pressed={mode === m} onClick={() => pickMode(m)}>
+                  {m === 'years' ? t.periodsModeYears : t.periodsModeEqual}
+                </button>
+              ))}
+            </div>
+            <div className="period-n">
+              <label>
+                {mode === 'years' ? t.periodsStep : t.periodsParts}
+                <input inputMode="numeric" value={nText} onChange={(e) => setNText(e.target.value)} />
+              </label>
+              {(mode === 'years' ? PERIOD_STEPS : PERIOD_PARTS).map((v) => (
+                <button key={v} type="button" className="btn-tiny" aria-pressed={n === v} onClick={() => setNText(String(v))}>
+                  {v}
+                </button>
+              ))}
+            </div>
+            <div className="period-span">
+              <label>
+                {t.periodsFrom}
+                <input inputMode="numeric" value={fromText} onChange={(e) => setFromText(e.target.value)} />
+              </label>
+              <label>
+                {t.periodsTo}
+                <input inputMode="numeric" value={toText} onChange={(e) => setToText(e.target.value)} />
+              </label>
+            </div>
+          </div>
+          <p className="dedup-summary" role="status">
+            <strong>{t.periodsSummary(periods.length)}</strong>
+            {undated > 0 && (
+              <>
+                <br />
+                <span className="muted">{t.periodsUndated(fmt(undated))}</span>
+              </>
+            )}
+          </p>
+          {periods.length > 0 && (
+            <ul className="dedup-groups period-list">
+              {periods.map((p) => (
+                <li key={p.from}>
+                  <span className="dedup-group-title">{periodLabel(p)}</span>
+                  <span className="muted"> · {fmt(p.docs)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {tooMany ? (
+            <p className="error-text">{t.periodsTooMany(periods.length, PERIODS_MAX)}</p>
+          ) : (
+            periods.length > 0 && (
+              <form
+                className="corpus-map-name field-stack"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (made === null) void make();
+                }}
+              >
+                {pushOut > 0 && <p className="muted">{t.periodsPushOut(pushOut)}</p>}
+                <label>
+                  {t.periodsNameLabel}
+                  <input value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <button type="submit" className="btn-primary" disabled={made !== null}>
+                  {made !== null ? t.periodsMaking(made, periods.length) : t.periodsMake(periods.length)}
+                </button>
+              </form>
+            )
           )}
         </>
       )}

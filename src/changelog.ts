@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-19.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-19.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-19.5',
+    date: '2026-12-19',
+    title: { no: 'Nytt peptid: perioder', nn: 'Nytt peptid: periodar', en: 'A new peptide: periods' },
+    items: {
+      no: [
+        'Peptidene står nå i toppfeltet på korpuskartet.',
+        'Peptidet «Perioder» deler et korpus av bøker eller aviser inn i perioder av hele år: hvert n. år, eller n like store deler med omtrent like mange dokumenter. Du ser fordelingen før noe lages, og hver periode blir et eget korpus under det gamle.',
+      ],
+      nn: [
+        'Peptida står no i toppfeltet på korpuskartet.',
+        'Peptidet «Periodar» deler eit korpus av bøker eller aviser inn i periodar av heile år: kvart n. år, eller n like store delar med om lag like mange dokument. Du ser fordelinga før noko vert laga, og kvar periode vert eit eige korpus under det gamle.',
+      ],
+      en: [
+        'The peptides now stand in the top row of the corpus map.',
+        'The «Periods» peptide cuts a corpus of books or newspapers into periods of whole years: every n years, or n equal parts with about as many documents each. You see the spread before anything is made, and each period becomes a corpus of its own under the old one.',
+      ],
+    },
+  },
   {
     version: '2026-12-19.4',
     date: '2026-12-19',

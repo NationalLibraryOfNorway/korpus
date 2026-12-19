@@ -131,6 +131,27 @@ export interface UiStrings {
   dedupGroupYears: (years: string, kept: number) => string;
   dedupNone: string;
   dedupUnread: (n: string) => string;
+  peptidePeriodsName: string;
+  peptidePeriodsHint: string;
+  peptidePeriodsAbout: string[];
+  periodsTitle: (label: string) => string;
+  periodsReading: string;
+  periodsNoYears: string;
+  periodsMode: string;
+  periodsModeYears: string;
+  periodsModeEqual: string;
+  periodsStep: string;
+  periodsParts: string;
+  periodsFrom: string;
+  periodsTo: string;
+  periodsSummary: (n: number) => string;
+  periodsUndated: (n: string) => string;
+  periodsTooMany: (n: number, max: number) => string;
+  periodsPushOut: (n: number) => string;
+  periodsNameLabel: string;
+  periodsMake: (n: number) => string;
+  periodsMaking: (done: number, total: number) => string;
+  periodsCreated: (n: number, label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
   corpusMapView: string;
@@ -677,6 +698,31 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dedupGroupYears: (years, kept) => `${years} → beholder ${kept}`,
     dedupNone: 'Ingen dubletter funnet.',
     dedupUnread: (n) => `${n} bøker kunne ikke leses, så korpuset lages ikke. Prøv et mindre korpus.`,
+    peptidePeriodsName: 'Perioder',
+    peptidePeriodsHint: 'Perioder: dra et korpus hit, eller dra dette over på et korpus. Klikk for å lese hva det gjør.',
+    peptidePeriodsAbout: [
+      'Et peptid som deler et korpus inn i perioder av hele år, og lager ett nytt korpus per periode. Det virker på bøker og aviser.',
+      'Del enten i perioder av like mange år (hvert 10. år: 1950–1959, 1960–1969 …) eller i et antall like store deler, med omtrent like mange dokumenter i hver.',
+      'Dra et korpus hit, eller dra peptidet over på et korpus. Du ser fordelingen over årene og periodene før noe lages. De nye korpusene havner under det gamle på kartet og i «Mine korpus».',
+    ],
+    periodsTitle: (label) => `Del «${label}» i perioder`,
+    periodsReading: 'Teller dokumenter per år …',
+    periodsNoYears: 'Fant ingen år i korpuset.',
+    periodsMode: 'Slik deles det',
+    periodsModeYears: 'Hvert n. år',
+    periodsModeEqual: 'n like store',
+    periodsStep: 'År per periode',
+    periodsParts: 'Antall deler',
+    periodsFrom: 'Fra år',
+    periodsTo: 'Til år',
+    periodsSummary: (n) => (n === 1 ? '1 periode' : `${n} perioder`),
+    periodsUndated: (n) => `${n} dokumenter uten år kommer ikke med.`,
+    periodsTooMany: (n, max) => `${n} perioder er for mange: høyst ${max} om gangen. Velg lengre perioder eller et kortere spenn.`,
+    periodsPushOut: (n) => `«Mine korpus» holder 25 korpus: ${n === 1 ? 'det eldste' : `de ${n} eldste`} faller ut.`,
+    periodsNameLabel: 'Navn foran årene',
+    periodsMake: (n) => (n === 1 ? 'Lag korpuset' : `Lag ${n} korpus`),
+    periodsMaking: (done, total) => `Lager ${done} av ${total} …`,
+    periodsCreated: (n, label) => `${n} korpus laget av «${label}», under det på kartet og i «Mine korpus».`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
     corpusMapView: 'Visning',
@@ -1339,6 +1385,31 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     dedupGroupYears: (years, kept) => `${years} → keeps ${kept}`,
     dedupNone: 'No duplicates found.',
     dedupUnread: (n) => `${n} books could not be read, so the corpus is not made. Try a smaller corpus.`,
+    peptidePeriodsName: 'Periods',
+    peptidePeriodsHint: 'Periods: drag a corpus here, or drag this onto a corpus. Click to read what it does.',
+    peptidePeriodsAbout: [
+      'A peptide that cuts a corpus into periods of whole years and makes one new corpus per period. It works on books and newspapers.',
+      'Cut either into periods of the same number of years (every 10 years: 1950–1959, 1960–1969 …) or into a number of equal parts, with about as many documents in each.',
+      'Drag a corpus here, or drag the peptide onto a corpus. You see the spread over the years and the periods before anything is made. The new corpora go under the old one on the map and into My corpora.',
+    ],
+    periodsTitle: (label) => `Cut “${label}” into periods`,
+    periodsReading: 'Counting documents per year …',
+    periodsNoYears: 'No years found in the corpus.',
+    periodsMode: 'How to cut',
+    periodsModeYears: 'Every n years',
+    periodsModeEqual: 'n equal parts',
+    periodsStep: 'Years per period',
+    periodsParts: 'Number of parts',
+    periodsFrom: 'From year',
+    periodsTo: 'To year',
+    periodsSummary: (n) => (n === 1 ? '1 period' : `${n} periods`),
+    periodsUndated: (n) => `${n} documents without a year are left out.`,
+    periodsTooMany: (n, max) => `${n} periods are too many: at most ${max} at a time. Pick longer periods or a shorter span.`,
+    periodsPushOut: (n) => `My corpora holds 25 corpora: the ${n === 1 ? 'oldest one' : `${n} oldest`} will drop out.`,
+    periodsNameLabel: 'Name before the years',
+    periodsMake: (n) => (n === 1 ? 'Make the corpus' : `Make ${n} corpora`),
+    periodsMaking: (done, total) => `Making ${done} of ${total} …`,
+    periodsCreated: (n, label) => `${n} corpora made from “${label}”, under it on the map and in My corpora.`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',
     corpusMapView: 'View',
@@ -1958,6 +2029,8 @@ const KEEP_KEYS = new Set([
   'dedupReading',
   'dedupSummary',
   'dedupUnread',
+  'peptidePeriodsAbout',
+  'periodsUndated',
   'trendYearsOnly',
   'trendPeriodNote',
   'trendGapsHint',
