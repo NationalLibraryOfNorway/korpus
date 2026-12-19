@@ -66,14 +66,16 @@ export const CorpusFlower: React.FC<{
   onUse: () => void;
   /** Gives the corpus a name of one's own; absent for the whole collections and ready-made corpora. */
   onRename?: (label: string) => void;
+  /** Removes the corpus from My corpora; absent for the whole collections, ready-made corpora and an unsaved one. */
+  onRemove?: () => void;
   /** How the corpus was made, shown under the name field. */
   origin?: string;
   onGhost: (g: Ghost | null) => void;
   onCreate: (g: Ghost) => void;
   onClose: () => void;
-}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, origin, onGhost, onCreate, onClose }) => {
+}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, origin, onGhost, onCreate, onClose }) => {
   const fields = flowerFields(choice.doctype);
-  const [open, setOpen] = useState<FlowerField | 'rename' | null>(null);
+  const [open, setOpen] = useState<FlowerField | 'rename' | 'remove' | null>(null);
   const [newName, setNewName] = useState(choice.label);
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [counting, setCounting] = useState(false);
@@ -81,10 +83,11 @@ export const CorpusFlower: React.FC<{
   const seq = useRef(0);
 
   // Petals on a circle; near the top edge on the lower half only, so none is cut off.
-  const petals: { id: 'use' | 'rename' | FlowerField }[] = [
+  const petals: { id: 'use' | 'rename' | 'remove' | FlowerField }[] = [
     { id: 'use' },
     ...(onRename ? [{ id: 'rename' as const }] : []),
     ...fields.map((f) => ({ id: f })),
+    ...(onRemove ? [{ id: 'remove' as const }] : []),
   ];
   const nearTop = y < 150;
   const nearBottom = y > mapHeight - 150;
@@ -119,7 +122,7 @@ export const CorpusFlower: React.FC<{
     }
   };
 
-  const openField = (f: FlowerField | 'rename') => {
+  const openField = (f: FlowerField | 'rename' | 'remove') => {
     setOpen((cur) => (cur === f ? null : f));
     setGhost(null);
     onGhost(null);
@@ -156,12 +159,18 @@ export const CorpusFlower: React.FC<{
         <button
           key={p.id}
           type="button"
-          className={['corpus-flower-petal', p.id === 'use' ? 'use' : '', open === p.id ? 'open' : ''].join(' ')}
+          className={['corpus-flower-petal', p.id === 'use' ? 'use' : '', p.id === 'remove' ? 'remove' : '', open === p.id ? 'open' : ''].join(' ')}
           style={{ left: petalPos[i].x, top: petalPos[i].y }}
           aria-expanded={p.id === 'use' ? undefined : open === p.id}
           onClick={() => (p.id === 'use' ? onUse() : openField(p.id))}
         >
-          {p.id === 'use' ? t.corpusMapUse : p.id === 'rename' ? t.corpusMapRename : t.corpusMapField[p.id]}
+          {p.id === 'use'
+            ? t.corpusMapUse
+            : p.id === 'rename'
+              ? t.corpusMapRename
+              : p.id === 'remove'
+                ? t.corpusMapRemove
+                : t.corpusMapField[p.id]}
         </button>
       ))}
       {open === 'rename' && fieldPos && onRename && (
@@ -185,7 +194,20 @@ export const CorpusFlower: React.FC<{
           </button>
         </form>
       )}
-      {open && open !== 'rename' && fieldPos && (
+      {open === 'remove' && fieldPos && onRemove && (
+        <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapRemove}>
+          <p className="corpus-flower-ask">{t.corpusMapRemoveAsk(choice.label)}</p>
+          <div className="corpus-flower-actions">
+            <button type="button" className="btn-secondary" autoFocus onClick={() => setOpen(null)}>
+              {t.cancelBtn}
+            </button>
+            <button type="button" className="btn-primary" onClick={onRemove}>
+              {t.corpusMapRemove}
+            </button>
+          </div>
+        </div>
+      )}
+      {open && open !== 'rename' && open !== 'remove' && fieldPos && (
         <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapField[open]}>
           <FieldInput
             key={open}

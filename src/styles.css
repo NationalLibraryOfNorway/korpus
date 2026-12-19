@@ -5196,3 +5196,15 @@ html {
   opacity: 0.4;
   cursor: not-allowed;
 }
+.corpus-flower-petal.remove {
+  color: var(--text-muted);
+}
+.corpus-flower-ask {
+  margin: 0 0 0.6rem;
+  font-size: 0.85rem;
+}
+.corpus-flower-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}

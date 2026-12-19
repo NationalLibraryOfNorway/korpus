@@ -24,6 +24,8 @@ export interface MapNode {
   origin?: string;
   /** A saved corpus (or the one in use) can be given a name of one's own. */
   renamable?: boolean;
+  /** A saved corpus can be removed from My corpora. */
+  removable?: boolean;
 }
 
 /** A named choice of which corpora stand on the map. */
@@ -95,6 +97,7 @@ export const CorpusMap: React.FC<{
   onBack?: () => void;
   /** Gives a corpus a name of one's own. */
   onRename: (node: MapNode, label: string) => void;
+  onRemove: (node: MapNode) => void;
   /** Saves a corpus made on the map; it shows up as a new node. */
   onCreate: (c: {
     label: string;
@@ -104,7 +107,7 @@ export const CorpusMap: React.FC<{
     parents: string[];
     op: MapOp;
   }) => void;
-}> = ({ t, baseUrl, nodes: allNodes, activeId, onActivate, onOpenPanel, onBack, onRename, onCreate }) => {
+}> = ({ t, baseUrl, nodes: allNodes, activeId, onActivate, onOpenPanel, onBack, onRename, onRemove, onCreate }) => {
   const palette = useSeriesPalette();
 
   // ---------- View: which corpora stand on the map ----------
@@ -678,7 +681,7 @@ export const CorpusMap: React.FC<{
               type="button"
               data-map-node={n.id}
               className={cls}
-              style={{ left: p.x, top: p.y, zIndex: front.includes(n.id) ? 2 + front.indexOf(n.id) : undefined }}
+              style={{ left: p.x, top: p.y, zIndex: flowerId !== n.id && front.includes(n.id) ? 2 + front.indexOf(n.id) : undefined }}
               title={`${n.choice.label} · ${fmt(n.choice.corpus.size)}${n.origin ? `\n${n.origin}` : ''}`}
               aria-pressed={n.id === activeId}
               onPointerDown={(e) => onPointerDown(e, n)}
@@ -736,6 +739,16 @@ export const CorpusMap: React.FC<{
                 ? (label) => {
                     onRename(flowerNode, label);
                     setNote(t.corpusMapRenamed(label));
+                  }
+                : undefined
+            }
+            onRemove={
+              flowerNode.removable
+                ? () => {
+                    onRemove(flowerNode);
+                    setNote(t.corpusMapRemoved(flowerNode.choice.label));
+                    setFlowerId(null);
+                    setGhost(null);
                   }
                 : undefined
             }

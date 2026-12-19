@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-18.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-19.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-19.1',
+    date: '2026-12-19',
+    title: { no: 'Fjern korpus fra kartet', nn: 'Fjern korpus frå kartet', en: 'Remove a corpus from the map' },
+    items: {
+      no: [
+        'Blomsten på korpuskartet har fått «Fjern korpus» for egne korpus. Korpus som er laget av det, blir stående.',
+        'Strekene i blomsten går igjen fra kanten av kortet, ikke over det.',
+        'Et bokkorpus søker nå alltid i bøkene, også når appen sist stod på aviser. Før kunne trenden bli tom.',
+      ],
+      nn: [
+        'Blomen på korpuskartet har fått «Fjern korpus» for eigne korpus. Korpus som er laga av det, blir ståande.',
+        'Strekane i blomen går igjen frå kanten av kortet, ikkje over det.',
+        'Eit bokkorpus søkjer no alltid i bøkene, òg når appen sist stod på aviser. Før kunne trenden bli tom.',
+      ],
+      en: [
+        'The flower on the corpus map has «Remove corpus» for your own corpora. Corpora made from it stay.',
+        'The flower\'s lines start at the edge of the card again, not across it.',
+        'A book corpus now always searches the books, also when the app was last set to newspapers. Before, the trend could come out empty.',
+      ],
+    },
+  },
   {
     version: '2026-12-18.5',
     date: '2026-12-18',

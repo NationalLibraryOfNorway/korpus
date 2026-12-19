@@ -110,6 +110,9 @@ export interface UiStrings {
   corpusMapRename: string;
   corpusMapRenameSave: string;
   corpusMapRenamed: (label: string) => string;
+  corpusMapRemove: string;
+  corpusMapRemoveAsk: (label: string) => string;
+  corpusMapRemoved: (label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
   corpusMapView: string;
@@ -630,6 +633,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapRename: 'Endre navn',
     corpusMapRenameSave: 'Lagre navnet',
     corpusMapRenamed: (label) => `Korpuset heter nå «${label}».`,
+    corpusMapRemove: 'Fjern korpus',
+    corpusMapRemoveAsk: (label) => `Fjerne «${label}» fra Mine korpus? Korpus som er laget av det, blir stående.`,
+    corpusMapRemoved: (label) => `«${label}» er fjernet fra Mine korpus.`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
     corpusMapView: 'Visning',
@@ -1266,6 +1272,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapRename: 'Rename',
     corpusMapRenameSave: 'Save the name',
     corpusMapRenamed: (label) => `The corpus is now called «${label}».`,
+    corpusMapRemove: 'Remove corpus',
+    corpusMapRemoveAsk: (label) => `Remove «${label}» from My corpora? Corpora made from it stay.`,
+    corpusMapRemoved: (label) => `«${label}» has been removed from My corpora.`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',
     corpusMapView: 'View',

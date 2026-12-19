@@ -663,6 +663,7 @@ export const App: React.FC = () => {
       // How it was made, when the name is one's own.
       origin: made.get(choice.id)?.origin,
       renamable: made.has(choice.id),
+      removable: made.has(choice.id),
     }));
     // The corpus in use is on the map even when it is neither saved nor a built preset.
     if (corpus.enabled && corpus.corpusToken && !nodes.some((n) => n.choice.corpus.corpusToken === corpus.corpusToken)) {
@@ -1596,17 +1597,28 @@ export const App: React.FC = () => {
   };
 
   /** `tab` switches view as the corpus is taken into use (from the corpus map back to the view one came from). */
-  const handleCorpusUpdate = (nextCorpus: ActiveCorpus, tab?: TabId) => {
-    // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen.
+  // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen
+  // (a book corpus searched as newspapers gives an empty answer). Before /health has said which types
+  // the instance holds, the corpus' own type is trusted; an instance with one type is never switched.
+  const followCorpusDoctype = (c: ActiveCorpus) => {
     if (
-      nextCorpus.enabled &&
-      nextCorpus.doctype &&
-      knownDoctypes.length > 1 &&
-      !fitsDoctype(nextCorpus.doctype, doctype) &&
-      nextCorpus.doctype.every((d) => knownDoctypes.includes(d))
+      c.enabled &&
+      c.doctype &&
+      c.doctype.length > 0 &&
+      !fitsDoctype(c.doctype, getAppDoctype()) &&
+      (knownDoctypes.length === 0 || (knownDoctypes.length > 1 && c.doctype.every((d) => knownDoctypes.includes(d))))
     ) {
-      chooseDoctype(nextCorpus.doctype);
+      chooseDoctype(c.doctype);
     }
+  };
+  // The corpus remembered from last time and the collection are stored apart: bring them in line.
+  useEffect(() => {
+    followCorpusDoctype(corpus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [corpus, knownDoctypes]);
+
+  const handleCorpusUpdate = (nextCorpus: ActiveCorpus, tab?: TabId) => {
+    followCorpusDoctype(nextCorpus);
     setCorpus(nextCorpus);
     setCorpusMenuOpen(false);
     setCorpusUploadError(null);
@@ -1823,6 +1835,9 @@ export const App: React.FC = () => {
 
   const handleDeleteSavedCorpus = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    removeSavedCorpus(id);
+  };
+  const removeSavedCorpus = (id: string) => {
     setSavedCorpora((prev) => {
       const next = prev.filter((c) => c.id !== id);
       try {
@@ -3216,6 +3231,7 @@ export const App: React.FC = () => {
                     }}
                     onOpenPanel={() => setComposerSheet('corpus')}
                     onRename={(n, label) => renameCorpus(n.id, n.choice.corpus.corpusToken ?? null, label)}
+                    onRemove={(n) => removeSavedCorpus(n.id)}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
                     onCreate={(c) =>
                       saveCorpusEntry({
