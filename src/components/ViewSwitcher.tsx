@@ -4,6 +4,8 @@ export interface ViewOption<Id extends string> {
   id: Id;
   label: string;
   icon: string;
+  /** A thin line under this item, setting it apart from those below. */
+  divider?: boolean;
 }
 
 /**
@@ -115,7 +117,7 @@ export function ViewSwitcher<Id extends string>({
               role="menuitemradio"
               aria-checked={v.id === active}
               tabIndex={-1}
-              className="view-switcher-item"
+              className={v.divider ? 'view-switcher-item view-switcher-divider' : 'view-switcher-item'}
               onClick={() => choose(v.id)}
               onKeyDown={(e) => onMenuKey(e, idx)}
             >

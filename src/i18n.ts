@@ -658,7 +658,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     peptideDedupName: 'Dedup',
     peptideDedupHint: 'Dedup: dra et korpus hit, eller dra denne over på et korpus. Klikk for å lese hva den gjør.',
     peptideDedupAbout: [
-      'En peptid er et lite verktøy som gjør noe med et korpus. Dra et korpus hit, eller dra peptiden over på et korpus.',
+      'Et peptid er et lite verktøy som gjør noe med et korpus. Dra et korpus hit, eller dra peptidet over på et korpus.',
       'Dedup tar bort dubletter, så hver bok står én gang. Har samme URN flere dhlabid (boka er skannet eller OCR-et på nytt), beholdes den sist OCR-ede. Har samme forfatter og tittel flere utgaver, beholdes den nyeste, eller den eldste om du vil.',
       'Titlene må være like bortsett fra store og små bokstaver og tegnsetting, så «Amtmandens døttre» og «Amtmannens døtre» regnes ennå som to bøker. Bøker uten forfatter slås aldri sammen.',
       'Du ser hva som slås sammen før du sier ok. Resultatet blir et nytt korpus under det gamle, og det gamle står urørt.',

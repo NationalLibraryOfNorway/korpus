@@ -1877,14 +1877,15 @@ export const App: React.FC = () => {
   };
 
 
-  const tabs: { id: TabId; label: string; icon: string }[] = [
+  // The corpora first (what one has), set apart by a line from the views of words in them.
+  const tabs: { id: TabId; label: string; icon: string; divider?: boolean }[] = [
+    { id: 'corpusmap', label: t.tabCorpusMap, icon: '◈', divider: true },
     { id: 'overview', label: t.tabCounts, icon: '∑' },
     { id: 'trends', label: t.tabTrends, icon: '📈' },
     { id: 'concordance', label: t.tabConcordance, icon: '≡' },
     { id: 'collocations', label: t.tabCollocations, icon: '◎' },
     { id: 'dispersion', label: t.tabDispersion, icon: '〰' },
     { id: 'inspect', label: t.tabDocuments, icon: '▤' },
-    { id: 'corpusmap', label: t.tabCorpusMap, icon: '◈' },
   ];
 
   // The view tile goes into each panel's own top row (ViewTileSlot); while no panel offers one,

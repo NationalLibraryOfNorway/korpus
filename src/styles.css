@@ -5314,3 +5314,15 @@ html {
 .dedup-group-title {
   font-weight: 600;
 }
+.view-switcher-divider {
+  position: relative;
+  margin-bottom: 0.45rem;
+}
+.view-switcher-divider::after {
+  content: '';
+  position: absolute;
+  left: 0.7rem;
+  right: 0.7rem;
+  bottom: -0.25rem;
+  border-bottom: 1px solid var(--border);
+}

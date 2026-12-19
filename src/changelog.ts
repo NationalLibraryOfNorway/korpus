@@ -19,16 +19,26 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-19.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-19.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-19.3',
+    date: '2026-12-19',
+    title: { no: 'Korpuskartet øverst', nn: 'Korpuskartet øvst', en: 'The corpus map first' },
+    items: {
+      no: ['Korpuskart står nå øverst i visningsmenyen, med en strek under: først korpusene, så det du ser på i dem.'],
+      nn: ['Korpuskart står no øvst i visningsmenyen, med ein strek under: først korpusa, så det du ser på i dei.'],
+      en: ['The corpus map now comes first in the view menu, with a line under it: the corpora first, then what you look at in them.'],
+    },
+  },
   {
     version: '2026-12-19.2',
     date: '2026-12-19',
     title: { no: 'Første peptid: dedup', nn: 'Første peptid: dedup', en: 'The first peptide: dedup' },
     items: {
       no: [
-        'Nede til venstre på korpuskartet står en peptid, et lite verktøy som gjør noe med et korpus. Klikk på den for å lese hva den gjør.',
+        'Nede til venstre på korpuskartet står et peptid, et lite verktøy som gjør noe med et korpus. Klikk på det for å lese hva det gjør.',
         'Dra et bokkorpus til dedup (eller dedup til korpuset), så tar den bort dubletter: samme URN flere ganger gir den sist OCR-ede, og samme forfatter og tittel gir den nyeste eller eldste utgaven.',
         'Du ser hvor mange som går, og eksempler, før du lager det nye korpuset. Det gamle står urørt. Foreløpig for korpus med høyst 50 000 bøker.',
       ],
