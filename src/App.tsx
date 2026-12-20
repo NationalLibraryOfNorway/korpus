@@ -72,6 +72,7 @@ import { DispersionView } from './components/DispersionView';
 import { InspectCorpusView } from './components/InspectCorpusView';
 import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
 import { CorpusFamily, loadFamilies, newFamilyId, saveFamilies } from './corpusFamilies';
+import { SAVED_CORPORA_MAX, loadStores, writeAll } from './corpusStore';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
@@ -251,6 +252,14 @@ function loadSavedCorpora(): SavedCorpusEntry[] {
     // ignore storage errors
   }
   return [];
+}
+
+function saveLocalCorpora(list: SavedCorpusEntry[]) {
+  try {
+    localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 const DEFAULT_RECENT_QUERIES: string[] = [
@@ -456,6 +465,40 @@ export const App: React.FC = () => {
   });
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
   const [savedCorpora, setSavedCorpora] = useState<SavedCorpusEntry[]>(loadSavedCorpora);
+  const [families, setFamilies] = useState<CorpusFamily[]>(loadFamilies);
+  // My corpora and the families live in IndexedDB; until it has answered, nothing is written.
+  // Where IndexedDB cannot be used, they stay in localStorage as before.
+  const [storeMode, setStoreMode] = useState<'pending' | 'idb' | 'local'>('pending');
+  useEffect(() => {
+    let cancelled = false;
+    void loadStores({ corpora: loadSavedCorpora(), families: loadFamilies() }).then((r) => {
+      if (cancelled) return;
+      if (r) {
+        setSavedCorpora(r.corpora);
+        setFamilies(r.families);
+        setStoreMode('idb');
+      } else {
+        setStoreMode('local');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (storeMode === 'idb') {
+      void writeAll('corpora', savedCorpora).catch(() => saveLocalCorpora(savedCorpora));
+    } else if (storeMode === 'local') {
+      saveLocalCorpora(savedCorpora);
+    }
+  }, [savedCorpora, storeMode]);
+  useEffect(() => {
+    if (storeMode === 'idb') {
+      void writeAll('families', families).catch(() => saveFamilies(families));
+    } else if (storeMode === 'local') {
+      saveFamilies(families);
+    }
+  }, [families, storeMode]);
   const [corpusMenuOpen, setCorpusMenuOpen] = useState<boolean>(false);
   // Ready-made corpora: which one is being built, and a tick that redraws once tokens arrive.
   const [presetBuilding, setPresetBuilding] = useState<string | null>(null);
@@ -642,11 +685,6 @@ export const App: React.FC = () => {
       if (cancelled || found.size === 0) return;
       setSavedCorpora((prev) => {
         const next = prev.map((x) => (found.has(x.id) ? { ...x, doctype: found.get(x.id) } : x));
-        try {
-          localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
-        } catch {
-          // ignore storage errors
-        }
         return next;
       });
     })();
@@ -1564,12 +1602,7 @@ export const App: React.FC = () => {
         savedAt: new Date().toLocaleDateString('nb-NO'),
       };
       const filtered = prev.filter((x) => x.corpusToken !== entry.corpusToken && x.label !== entry.label);
-      const next = [entry, ...filtered].slice(0, 25);
-      try {
-        localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
+      const next = [entry, ...filtered].slice(0, SAVED_CORPORA_MAX);
       return next;
     });
     return id;
@@ -1816,11 +1849,6 @@ export const App: React.FC = () => {
       const next = prev.map((c) =>
         c.id === id ? { ...c, label: name, origin: c.origin ?? c.label } : c
       );
-      try {
-        localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
       return next;
     });
     if (!token) return;
@@ -1841,13 +1869,7 @@ export const App: React.FC = () => {
     removeSavedCorpus(id);
   };
   // ---------- Corpus families ----------
-  const [families, setFamilies] = useState<CorpusFamily[]>(loadFamilies);
-  const updateFamilies = (f: (prev: CorpusFamily[]) => CorpusFamily[]) =>
-    setFamilies((prev) => {
-      const next = f(prev);
-      saveFamilies(next);
-      return next;
-    });
+  const updateFamilies = (f: (prev: CorpusFamily[]) => CorpusFamily[]) => setFamilies(f);
   const createFamily = (f: Omit<CorpusFamily, 'id' | 'createdAt'>): string => {
     const id = newFamilyId();
     updateFamilies((prev) => [{ ...f, id, createdAt: new Date().toISOString() }, ...prev]);
@@ -1873,11 +1895,6 @@ export const App: React.FC = () => {
   const removeSavedCorpus = (id: string) => {
     setSavedCorpora((prev) => {
       const next = prev.filter((c) => c.id !== id);
-      try {
-        localStorage.setItem(SAVED_CORPORA_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
       return next;
     });
   };
@@ -3267,6 +3284,7 @@ export const App: React.FC = () => {
                     onRename={(n, label) => renameCorpus(n.id, n.choice.corpus.corpusToken ?? null, label)}
                     onRemove={(n) => removeSavedCorpus(n.id)}
                     savedCount={savedCorpora.length}
+                    savedMax={SAVED_CORPORA_MAX}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
                     families={families}
                     onFamilyCreate={createFamily}

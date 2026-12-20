@@ -156,7 +156,7 @@ export const NN_STRINGS: UiStrings = {
   periodsSummary: (n) => (n === 1 ? '1 periode' : `${n} periodar`),
   periodsUndated: (n) => `${n} dokument utan år kjem ikkje med.`,
   periodsTooMany: (n, max) => `${n} periodar er for mange: høgst ${max} om gongen. Vel lengre periodar eller eit kortare spenn.`,
-  periodsPushOut: (n) => `«Mine korpus» held 25 korpus: ${n === 1 ? 'det eldste' : `dei ${n} eldste`} fell ut.`,
+  periodsPushOut: (n, max) => `«Mine korpus» held ${max} korpus: ${n === 1 ? 'det eldste' : `dei ${n} eldste`} fell ut.`,
   periodsNameLabel: 'Namn framfor åra',
   periodsMake: (n) => (n === 1 ? 'Lag korpuset' : `Lag ${n} korpus`),
   periodsMaking: (done, total) => `Lagar ${done} av ${total} …`,

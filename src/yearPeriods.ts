@@ -6,8 +6,8 @@ import { buildCorpusRequest, fetchCorpusFacets } from './api';
  * century prefix); the periods are counted in the browser, and only «make» calls /corpus.
  */
 
-/** At most this many corpora from one split: My corpora holds 25, and the map gets crowded. */
-export const PERIODS_MAX = 12;
+/** At most this many corpora from one split: the map gets crowded, and each is one /corpus call. */
+export const PERIODS_MAX = 50;
 export const PERIOD_STEPS = [1, 5, 10, 25, 50, 100] as const;
 /** Suggestions for «n equal parts». */
 export const PERIOD_PARTS = [2, 3, 4, 5, 6, 8, 10] as const;

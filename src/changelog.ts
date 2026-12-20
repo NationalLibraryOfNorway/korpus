@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-20.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-20.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-20.2',
+    date: '2026-12-20',
+    title: { no: 'Plass til flere korpus', nn: 'Plass til fleire korpus', en: 'Room for more corpora' },
+    items: {
+      no: [
+        '«Mine korpus» og korpusfamiliene lagres nå i nettleserens database (IndexedDB) i stedet for i den lille lokallagringen. Det er plass til 500 korpus, og «Perioder» kan lage opptil 50 om gangen.',
+        'Korpusene du hadde, er flyttet over av seg selv.',
+      ],
+      nn: [
+        '«Mine korpus» og korpusfamiliane vert no lagra i databasen til nettlesaren (IndexedDB) i staden for i den vesle lokallagringa. Det er plass til 500 korpus, og «Periodar» kan lage opp til 50 om gongen.',
+        'Korpusa du hadde, er flytta over av seg sjølve.',
+      ],
+      en: [
+        'My corpora and the corpus families are now kept in the browser’s database (IndexedDB) instead of its small local storage. There is room for 500 corpora, and «Periods» can make up to 50 at once.',
+        'The corpora you had have been moved over by themselves.',
+      ],
+    },
+  },
   {
     version: '2026-12-20.1',
     date: '2026-12-20',

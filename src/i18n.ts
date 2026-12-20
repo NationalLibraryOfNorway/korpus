@@ -147,7 +147,7 @@ export interface UiStrings {
   periodsSummary: (n: number) => string;
   periodsUndated: (n: string) => string;
   periodsTooMany: (n: number, max: number) => string;
-  periodsPushOut: (n: number) => string;
+  periodsPushOut: (n: number, max: number) => string;
   periodsNameLabel: string;
   periodsMake: (n: number) => string;
   periodsMaking: (done: number, total: number) => string;
@@ -731,7 +731,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsSummary: (n) => (n === 1 ? '1 periode' : `${n} perioder`),
     periodsUndated: (n) => `${n} dokumenter uten år kommer ikke med.`,
     periodsTooMany: (n, max) => `${n} perioder er for mange: høyst ${max} om gangen. Velg lengre perioder eller et kortere spenn.`,
-    periodsPushOut: (n) => `«Mine korpus» holder 25 korpus: ${n === 1 ? 'det eldste' : `de ${n} eldste`} faller ut.`,
+    periodsPushOut: (n, max) => `«Mine korpus» holder ${max} korpus: ${n === 1 ? 'det eldste' : `de ${n} eldste`} faller ut.`,
     periodsNameLabel: 'Navn foran årene',
     periodsMake: (n) => (n === 1 ? 'Lag korpuset' : `Lag ${n} korpus`),
     periodsMaking: (done, total) => `Lager ${done} av ${total} …`,
@@ -1431,7 +1431,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsSummary: (n) => (n === 1 ? '1 period' : `${n} periods`),
     periodsUndated: (n) => `${n} documents without a year are left out.`,
     periodsTooMany: (n, max) => `${n} periods are too many: at most ${max} at a time. Pick longer periods or a shorter span.`,
-    periodsPushOut: (n) => `My corpora holds 25 corpora: the ${n === 1 ? 'oldest one' : `${n} oldest`} will drop out.`,
+    periodsPushOut: (n, max) => `My corpora holds ${max} corpora: the ${n === 1 ? 'oldest one' : `${n} oldest`} will drop out.`,
     periodsNameLabel: 'Name before the years',
     periodsMake: (n) => (n === 1 ? 'Make the corpus' : `Make ${n} corpora`),
     periodsMaking: (done, total) => `Making ${done} of ${total} …`,

@@ -266,9 +266,11 @@ export const PeriodBox: React.FC<{
   node: MapNode;
   /** How many saved corpora would fall out of My corpora for each new one (its 25 places). */
   room: number;
+  /** How many corpora My corpora keeps. */
+  savedMax: number;
   onCreate: (made: { label: string; corpusToken: string; size: number }[]) => void;
   onClose: () => void;
-}> = ({ t, baseUrl, node, room, onCreate, onClose }) => {
+}> = ({ t, baseUrl, node, room, savedMax, onCreate, onClose }) => {
   const corpus = node.choice.corpus;
   const query = useMemo(() => corpusNode(node.choice), [node.choice]);
   const [counts, setCounts] = useState<YearCounts | null>(null);
@@ -433,7 +435,7 @@ export const PeriodBox: React.FC<{
                   if (made === null) void make();
                 }}
               >
-                {pushOut > 0 && <p className="muted">{t.periodsPushOut(pushOut)}</p>}
+                {pushOut > 0 && <p className="muted">{t.periodsPushOut(pushOut, savedMax)}</p>}
                 <label>
                   {t.periodsNameLabel}
                   <input value={name} onChange={(e) => setName(e.target.value)} />

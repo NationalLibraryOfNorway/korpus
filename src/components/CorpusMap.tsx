@@ -82,8 +82,6 @@ const OP_SYMBOL: Record<MapOp, string> = { or: '∪', and: '∩', minus: '∖', 
 const PEPTIDE_PREFIX = 'peptide:';
 const peptideOf = (target: string | null | undefined): PeptideId | null =>
   target?.startsWith(PEPTIDE_PREFIX) ? (target.slice(PEPTIDE_PREFIX.length) as PeptideId) : null;
-/** My corpora keeps this many; more push the oldest out. */
-const SAVED_MAX = 25;
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
@@ -107,8 +105,9 @@ export const CorpusMap: React.FC<{
   /** Gives a corpus a name of one's own. */
   onRename: (node: MapNode, label: string) => void;
   onRemove: (node: MapNode) => void;
-  /** How many corpora My corpora holds now (it keeps 25). */
+  /** How many corpora My corpora holds now, and how many it keeps. */
   savedCount: number;
+  savedMax: number;
   /** Collections of corpora, drawn as angular cards above their members. */
   families: CorpusFamily[];
   onFamilyCreate: (f: Omit<CorpusFamily, 'id' | 'createdAt'>) => string;
@@ -136,6 +135,7 @@ export const CorpusMap: React.FC<{
   onRename,
   onRemove,
   savedCount,
+  savedMax,
   families,
   onFamilyCreate,
   onFamilyChange,
@@ -1133,7 +1133,8 @@ export const CorpusMap: React.FC<{
             t={t}
             baseUrl={baseUrl}
             node={byId.get(pepBox.id)!}
-            room={SAVED_MAX - savedCount}
+            room={savedMax - savedCount}
+            savedMax={savedMax}
             onClose={() => setPepBox(null)}
             onCreate={(made) => {
               const parent = byId.get(pepBox.id)!;
