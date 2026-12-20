@@ -561,6 +561,7 @@ export const NN_STRINGS: UiStrings = {
   zoomShowing: 'Viser',
   zoomResetBtn: (from, to) => `Heile perioden (${from}–${to})`,
   trendNoPapers: 'ingen aviser i korpuset',
+  trendOutsideCorpus: 'utanfor åra til korpuset',
   trendResolution: 'Oppløysing',
   trendAuto: 'auto',
   trendViewLabel: 'Vising',

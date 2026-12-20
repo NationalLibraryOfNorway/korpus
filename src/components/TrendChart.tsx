@@ -334,32 +334,27 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   }, [metric, smoothing, lineWidth, lineAlpha, fillArea, fillAuto, view, rowSort, rowScale, showCentre, circleSize, breadthNorm, breadthBin, breadthLine, breadthPoint, breadthFont]);
   const [hoverIndexRaw, setHoverIndex] = useState<number | null>(null);
 
-  const dataBounds = useMemo(() => {
-    if (seriesList.length === 0) return { min: 1473, max: 2026 };
-    const baseRows = seriesList[0].rows;
-    const firstWithBooks = baseRows.findIndex((r) => r.books > 0);
-    if (firstWithBooks === -1) return { min: 1473, max: 2026 };
-    let lastWithBooks = baseRows.length - 1;
-    while (lastWithBooks > firstWithBooks && baseRows[lastWithBooks].books === 0) {
-      lastWithBooks--;
-    }
-    return {
-      min: baseRows[firstWithBooks].year,
-      max: baseRows[lastWithBooks].year,
-    };
+  // The axis spans every line, not just the first: in a comparison grouped by word each line is a corpus,
+  // and corpora such as periods may each cover only part of the axis.
+  const allYears = useMemo(() => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const s of seriesList)
+      for (const r of s.rows)
+        if (r.books > 0) {
+          if (r.year < lo) lo = r.year;
+          if (r.year > hi) hi = r.year;
+        }
+    if (lo > hi) return [];
+    const ys = new Set<number>();
+    for (const s of seriesList) for (const r of s.rows) if (r.year >= lo && r.year <= hi) ys.add(r.year);
+    return [...ys].sort((a, b) => a - b);
   }, [seriesList]);
 
-  const allYears = useMemo(() => {
-    if (seriesList.length === 0) return [];
-    const baseRows = seriesList[0].rows;
-    const firstWithBooks = baseRows.findIndex((r) => r.books > 0);
-    if (firstWithBooks === -1) return [];
-    let lastWithBooks = baseRows.length - 1;
-    while (lastWithBooks > firstWithBooks && baseRows[lastWithBooks].books === 0) {
-      lastWithBooks--;
-    }
-    return baseRows.slice(firstWithBooks, lastWithBooks + 1).map((r) => r.year);
-  }, [seriesList]);
+  const dataBounds = useMemo(
+    () => (allYears.length > 0 ? { min: allYears[0], max: allYears[allYears.length - 1] } : { min: 1473, max: 2026 }),
+    [allYears]
+  );
 
   const years = useMemo(() => {
     if (!zoom) return allYears;
@@ -473,7 +468,16 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
       // Periods without papers (dated trends only) are absent, not zero: they break the line,
       // and a smoothing window averages over the periods in it that have papers.
-      const present = alignedRows.map((r) => !gapAware || r.tokens > 0);
+      // A line also stands only over its own span (first to last year with documents): with several corpora on one
+      // axis, such as periods, the years before and after a corpus are not zero. Single lines span the whole axis.
+      let own0 = Infinity;
+      let own1 = -Infinity;
+      for (const r of item.rows)
+        if (r.books > 0) {
+          if (r.year < own0) own0 = r.year;
+          if (r.year > own1) own1 = r.year;
+        }
+      const present = alignedRows.map((r) => (gapAware ? r.tokens > 0 : r.year >= own0 && r.year <= own1));
       const win = (idx: number): number[] => {
         const out: number[] = [];
         const lo = Math.max(0, idx - half);
@@ -2141,7 +2145,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                             <strong>{formatMetric(v)}</strong> ({r.total.toLocaleString('nb-NO')} · {r.docs} {t.booksUnit})
                           </>
                         ) : (
-                          <span className="muted">{t.trendNoPapers}</span>
+                          <span className="muted">{gapAware ? t.trendNoPapers : t.trendOutsideCorpus}</span>
                         )}
                       </span>
                     );

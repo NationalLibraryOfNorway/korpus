@@ -479,6 +479,7 @@ export interface UiStrings {
   zoomShowing: string;
   zoomResetBtn: (from: number | string, to: number | string) => string;
   trendNoPapers: string;
+  trendOutsideCorpus: string;
   trendResolution: string;
   trendAuto: string;
   trendViewLabel: string;
@@ -1151,6 +1152,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomShowing: 'Viser',
     zoomResetBtn: (from, to) => `Hele perioden (${from}–${to})`,
     trendNoPapers: 'ingen aviser i korpuset',
+    trendOutsideCorpus: 'utenfor korpusets år',
     trendResolution: 'Oppløsning',
     trendAuto: 'auto',
     trendViewLabel: 'Visning',
@@ -1862,6 +1864,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomShowing: 'Showing',
     zoomResetBtn: (from, to) => `Full period (${from}–${to})`,
     trendNoPapers: 'no papers in the corpus',
+    trendOutsideCorpus: 'outside the corpus\' years',
     trendResolution: 'Resolution',
     trendAuto: 'auto',
     trendViewLabel: 'View',
