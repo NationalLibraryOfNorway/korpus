@@ -5379,3 +5379,64 @@ html {
   bottom: -0.25rem;
   border-bottom: 1px solid var(--border);
 }
+
+/* Corpus families: an angular card, a small deck, above its members. */
+.corpus-map-node.family {
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow:
+    3px 3px 0 -1.5px var(--surface),
+    3px 3px 0 0 color-mix(in srgb, var(--accent) 40%, var(--border)),
+    6px 6px 0 -1.5px var(--surface),
+    6px 6px 0 0 color-mix(in srgb, var(--accent) 25%, var(--border));
+}
+.corpus-map-node.family .corpus-map-op {
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.corpus-map-node.family.chosen {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.corpus-map-node.picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.corpus-map-edge.family {
+  stroke: var(--accent);
+  stroke-opacity: 0.7;
+  stroke-width: 2.5;
+  stroke-dasharray: 0.5 5;
+  stroke-linecap: round;
+}
+.corpus-map-edge.family.lit {
+  stroke-opacity: 1;
+}
+.corpus-map-selbar {
+  position: absolute;
+  left: 50%;
+  top: 0.6rem;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  width: max-content;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  font-size: 0.85rem;
+}
+.corpus-map-selbar-name input {
+  width: 14rem;
+  font: inherit;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+}

@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-19.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-20.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-20.1',
+    date: '2026-12-20',
+    title: { no: 'Korpusfamilier', nn: 'Korpusfamiliar', en: 'Corpus families' },
+    items: {
+      no: [
+        'En korpusfamilie er en samling korpus. Den står på korpuskartet som et kantet kort, med prikkede streker ned til medlemmene.',
+        'Shift-klikk velger flere korpus, som kan bli en familie eller sammenlignes. Klikk på familiekortet velger hele familien; dra et korpus oppå familien for å ta det med.',
+        'Peptidet «Perioder» lager en familie av periodene.',
+      ],
+      nn: [
+        'Ein korpusfamilie er ei samling korpus. Han står på korpuskartet som eit kanta kort, med prikka strekar ned til medlemmene.',
+        'Shift-klikk vel fleire korpus, som kan bli ein familie eller samanliknast. Klikk på familiekortet vel heile familien; dra eit korpus oppå familien for å ta det med.',
+        'Peptidet «Periodar» lagar ein familie av periodane.',
+      ],
+      en: [
+        'A corpus family is a collection of corpora. It stands on the corpus map as an angular card, with dotted lines down to its members.',
+        'Shift-click picks several corpora, which can become a family or be compared. Clicking the family card picks the whole family; drag a corpus onto the family to add it.',
+        'The «Periods» peptide makes a family of the periods.',
+      ],
+    },
+  },
   {
     version: '2026-12-19.5',
     date: '2026-12-19',

@@ -71,6 +71,7 @@ import { CorpusBuilder } from './components/CorpusBuilder';
 import { DispersionView } from './components/DispersionView';
 import { InspectCorpusView } from './components/InspectCorpusView';
 import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
+import { CorpusFamily, loadFamilies, newFamilyId, saveFamilies } from './corpusFamilies';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
@@ -1839,6 +1840,36 @@ export const App: React.FC = () => {
     e.stopPropagation();
     removeSavedCorpus(id);
   };
+  // ---------- Corpus families ----------
+  const [families, setFamilies] = useState<CorpusFamily[]>(loadFamilies);
+  const updateFamilies = (f: (prev: CorpusFamily[]) => CorpusFamily[]) =>
+    setFamilies((prev) => {
+      const next = f(prev);
+      saveFamilies(next);
+      return next;
+    });
+  const createFamily = (f: Omit<CorpusFamily, 'id' | 'createdAt'>): string => {
+    const id = newFamilyId();
+    updateFamilies((prev) => [{ ...f, id, createdAt: new Date().toISOString() }, ...prev]);
+    return id;
+  };
+  /** Compares the members of a family (at most MAX_COMPARE), in the trend view. */
+  const compareFamily = (memberIds: string[]) => {
+    const corpora: CompareCorpus[] = memberIds
+      .map((id) => compareChoices.find((c) => c.id === id))
+      .filter((c): c is CompareCorpus => Boolean(c))
+      .slice(0, MAX_COMPARE)
+      .map((c, j) => ({ ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] }));
+    if (corpora.length < 2) return;
+    setCompareIds(corpora.map((c) => c.id));
+    setMapReturn(null);
+    setActiveTab('trends');
+    if (parsedList.length > 0) {
+      setHasSearched(true);
+      void executeCompare('trend', parsedList, corpora);
+    }
+  };
+
   const removeSavedCorpus = (id: string) => {
     setSavedCorpora((prev) => {
       const next = prev.filter((c) => c.id !== id);
@@ -3237,6 +3268,13 @@ export const App: React.FC = () => {
                     onRemove={(n) => removeSavedCorpus(n.id)}
                     savedCount={savedCorpora.length}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
+                    families={families}
+                    onFamilyCreate={createFamily}
+                    onFamilyChange={(id, patch) =>
+                      updateFamilies((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)))
+                    }
+                    onFamilyDissolve={(id) => updateFamilies((prev) => prev.filter((f) => f.id !== id))}
+                    onFamilyCompare={compareFamily}
                     onCreate={(c) =>
                       saveCorpusEntry({
                         label: c.label,

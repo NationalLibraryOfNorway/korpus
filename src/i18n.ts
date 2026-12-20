@@ -152,6 +152,19 @@ export interface UiStrings {
   periodsMake: (n: number) => string;
   periodsMaking: (done: number, total: number) => string;
   periodsCreated: (n: number, label: string) => string;
+  periodsFamilyName: (label: string) => string;
+  familyLabel: string;
+  familyNameLabel: string;
+  familyMembers: (n: number) => string;
+  familyPicked: (n: number) => string;
+  familyDefaultName: (n: number) => string;
+  familyMake: string;
+  familyCreated: (label: string) => string;
+  familyCompare: string;
+  familyCompareFirst: (n: number) => string;
+  familyDissolve: string;
+  familyDissolved: (label: string) => string;
+  familyJoined: (corpus: string, family: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
   corpusMapView: string;
@@ -723,6 +736,19 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsMake: (n) => (n === 1 ? 'Lag korpuset' : `Lag ${n} korpus`),
     periodsMaking: (done, total) => `Lager ${done} av ${total} …`,
     periodsCreated: (n, label) => `${n} korpus laget av «${label}», under det på kartet og i «Mine korpus».`,
+    periodsFamilyName: (label) => `${label} · perioder`,
+    familyLabel: 'Korpusfamilie',
+    familyNameLabel: 'Familiens navn',
+    familyMembers: (n) => `${n} korpus`,
+    familyPicked: (n) => `${n} korpus valgt`,
+    familyDefaultName: (n) => `Familie på ${n}`,
+    familyMake: 'Lag familie',
+    familyCreated: (label) => `Familien «${label}» er laget.`,
+    familyCompare: 'Sammenlign',
+    familyCompareFirst: (n) => `Sammenligner de ${n} første`,
+    familyDissolve: 'Oppløs familien',
+    familyDissolved: (label) => `Familien «${label}» er oppløst; korpusene står igjen.`,
+    familyJoined: (corpus, family) => `«${corpus}» er med i «${family}».`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
     corpusMapView: 'Visning',
@@ -745,7 +771,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapTypeHint: 'Skriv for forslag …',
     corpusMapMillions: (n) => `${n} mill.`,
     corpusMapIntro:
-      'Hvert korpus er en mengde dokumenter: de store øverst, de små nederst. Klikk på et korpus for å lage delkorpus av det, dra det oppå et annet for å kombinere dem, og dobbeltklikk for å søke i det.',
+      'Hvert korpus er en mengde dokumenter: de store øverst, de små nederst. Klikk på et korpus for å lage delkorpus av det, dra det oppå et annet for å kombinere dem, og dobbeltklikk for å søke i det. Shift-klikk velger flere, som kan bli en familie.',
     corpusMapCombineTitle: 'Kombiner korpus',
     corpusMapCounting: 'Teller felles dokumenter …',
     corpusMapOpName: { or: 'Begge sammen', and: 'Bare felles', minus: (a, b) => `${short(a)} uten ${short(b)}` },
@@ -1410,6 +1436,19 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsMake: (n) => (n === 1 ? 'Make the corpus' : `Make ${n} corpora`),
     periodsMaking: (done, total) => `Making ${done} of ${total} …`,
     periodsCreated: (n, label) => `${n} corpora made from “${label}”, under it on the map and in My corpora.`,
+    periodsFamilyName: (label) => `${label} · periods`,
+    familyLabel: 'Corpus family',
+    familyNameLabel: 'Family name',
+    familyMembers: (n) => `${n} corpora`,
+    familyPicked: (n) => `${n} corpora picked`,
+    familyDefaultName: (n) => `Family of ${n}`,
+    familyMake: 'Make family',
+    familyCreated: (label) => `The family “${label}” is made.`,
+    familyCompare: 'Compare',
+    familyCompareFirst: (n) => `Compares the first ${n}`,
+    familyDissolve: 'Dissolve family',
+    familyDissolved: (label) => `The family “${label}” is dissolved; the corpora remain.`,
+    familyJoined: (corpus, family) => `“${corpus}” is in “${family}”.`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',
     corpusMapView: 'View',
@@ -1432,7 +1471,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapTypeHint: 'Type for suggestions …',
     corpusMapMillions: (n) => `${n} M`,
     corpusMapIntro:
-      'Each corpus is a set of documents: large ones at the top, small ones at the bottom. Click a corpus to make subcorpora of it, drag it onto another to combine them, and double-click to search in it.',
+      'Each corpus is a set of documents: large ones at the top, small ones at the bottom. Click a corpus to make subcorpora of it, drag it onto another to combine them, and double-click to search in it. Shift-click picks several, which can become a family.',
     corpusMapCombineTitle: 'Combine corpora',
     corpusMapCounting: 'Counting shared documents …',
     corpusMapOpName: { or: 'Both together', and: 'Shared only', minus: (a, b) => `${short(a)} without ${short(b)}` },

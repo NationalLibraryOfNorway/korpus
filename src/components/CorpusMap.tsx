@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildCorpusRequest } from '../api';
 import { useSeriesPalette } from '../chartTheme';
-import { CompareCorpus, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoctype, mergeQuery } from '../compare';
+import { CompareCorpus, MAX_COMPARE, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoctype, mergeQuery } from '../compare';
+import { CorpusFamily, FAMILY_PREFIX } from '../corpusFamilies';
 import { UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
 import { DedupBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox } from './Peptides';
@@ -108,7 +109,14 @@ export const CorpusMap: React.FC<{
   onRemove: (node: MapNode) => void;
   /** How many corpora My corpora holds now (it keeps 25). */
   savedCount: number;
-  /** Saves a corpus made on the map; it shows up as a new node. */
+  /** Collections of corpora, drawn as angular cards above their members. */
+  families: CorpusFamily[];
+  onFamilyCreate: (f: Omit<CorpusFamily, 'id' | 'createdAt'>) => string;
+  onFamilyChange: (id: string, patch: Partial<Pick<CorpusFamily, 'label' | 'members'>>) => void;
+  onFamilyDissolve: (id: string) => void;
+  /** Compares the given corpora (a family or a pick) in the trend view. */
+  onFamilyCompare: (ids: string[]) => void;
+  /** Saves a corpus made on the map; it shows up as a new node. Returns its id. */
   onCreate: (c: {
     label: string;
     corpusToken: string;
@@ -116,8 +124,25 @@ export const CorpusMap: React.FC<{
     doctype: string[];
     parents: string[];
     op: MapOp;
-  }) => void;
-}> = ({ t, baseUrl, nodes: allNodes, activeId, onActivate, onOpenPanel, onBack, onRename, onRemove, savedCount, onCreate }) => {
+  }) => string;
+}> = ({
+  t,
+  baseUrl,
+  nodes: allNodes,
+  activeId,
+  onActivate,
+  onOpenPanel,
+  onBack,
+  onRename,
+  onRemove,
+  savedCount,
+  families,
+  onFamilyCreate,
+  onFamilyChange,
+  onFamilyDissolve,
+  onFamilyCompare,
+  onCreate,
+}) => {
   const palette = useSeriesPalette();
 
   // ---------- View: which corpora stand on the map ----------
@@ -209,9 +234,25 @@ export const CorpusMap: React.FC<{
   };
 
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const allById = useMemo(() => new Map(allNodes.map((n) => [n.id, n])), [allNodes]);
+
+  // Families with at least one member on the map; the size is the sum of the members' sizes.
+  const famNodes = useMemo(
+    () =>
+      families
+        .map((f) => {
+          const members = f.members.filter((id) => allById.has(id));
+          const size = members.reduce((a, id) => a + allById.get(id)!.choice.corpus.size, 0);
+          return { family: f, members, shownMembers: members.filter((id) => byId.has(id)), size };
+        })
+        .filter((x) => x.shownMembers.length > 0),
+    [families, allById, byId]
+  );
+  type FamNode = (typeof famNodes)[number];
+  const famById = useMemo(() => new Map(famNodes.map((x) => [x.family.id, x])), [famNodes]);
 
   // Vertical scale: log10 of the size, from the largest corpus down to the smallest.
-  const sizes = nodes.map((n) => Math.max(1, n.choice.corpus.size));
+  const sizes = [...nodes.map((n) => Math.max(1, n.choice.corpus.size)), ...famNodes.map((x) => Math.max(1, x.size))];
   const logMax = Math.ceil(Math.log10(Math.max(10, ...sizes)) * 2) / 2;
   const logMin = Math.min(Math.floor(Math.log10(Math.min(...sizes, 1e9))), logMax - 1);
   // The scale is made of bands, one per power of ten; a band can be stretched for a while by
@@ -287,6 +328,9 @@ export const CorpusMap: React.FC<{
       return ws.length ? ws.reduce((a, b) => a + b, 0) / ws.length : 0.5;
     };
     const spread = new Map<string, number>();
+    // The parts of a corpus split into a family sit under the family card, which stands beside the corpus.
+    const splitFrom = new Map<string, string>();
+    for (const x of famNodes) if (x.family.parent) for (const id of x.shownMembers) splitFrom.set(id, x.family.parent);
     const pending = nodes.filter((n) => !out.has(n.id));
     // Parents first, so children can sit under them.
     for (let pass = 0; pass < 4 && pending.length; pass++) {
@@ -296,9 +340,13 @@ export const CorpusMap: React.FC<{
         if (ps.some((p) => !out.has(p)) && pass < 3) continue;
         let x = stored[n.id];
         if (x == null) {
-          const base = ps.length
-            ? ps.reduce((a, p) => a + (out.get(p) ?? 0.5), 0) / ps.length
-            : home(n);
+          const via = splitFrom.get(n.id);
+          const base =
+            via && out.has(via)
+              ? Math.min(0.95, out.get(via)! + 0.1)
+              : ps.length
+                ? ps.reduce((a, p) => a + (out.get(p) ?? 0.5), 0) / ps.length
+                : home(n);
           const key = ps.length ? ps.join('+') : n.choice.doctype.join('+');
           const k = spread.get(key) ?? 0;
           spread.set(key, k + 1);
@@ -309,8 +357,15 @@ export const CorpusMap: React.FC<{
         pending.splice(i, 1);
       }
     }
+    // A family split from a corpus stands beside it (they are the same size); else above the middle of its members.
+    for (const x of famNodes) {
+      const parent = x.family.parent ? out.get(x.family.parent) : undefined;
+      const xs = x.shownMembers.map((id) => out.get(id) ?? 0.5);
+      const seed = parent != null ? Math.min(0.95, parent + 0.1) : xs.reduce((a, b) => a + b, 0) / xs.length;
+      out.set(x.family.id, stored[x.family.id] ?? seed);
+    }
     return out;
-  }, [nodes, stored, byId]);
+  }, [nodes, stored, byId, famNodes]);
 
   const plotW = width - PAD_LEFT - 16;
   const xOf = (frac: number) => PAD_LEFT + frac * plotW;
@@ -318,12 +373,16 @@ export const CorpusMap: React.FC<{
   // Cards at about the same height push each other sideways until they no longer overlap.
   // Cards the user has placed move least.
   const xPx = useMemo(() => {
-    const items = nodes.map((n) => ({
+    const items = [
+      ...nodes.map((n) => ({ id: n.id, size: n.choice.corpus.size, label: n.choice.label })),
+      ...famNodes.map((x) => ({ id: x.family.id, size: x.size, label: x.family.label, firm: true })),
+    ].map((n) => ({
       id: n.id,
       x: xOf(xFrac.get(n.id) ?? 0.5),
-      y: yOf(n.choice.corpus.size),
-      w: Math.min(176, Math.max(n.choice.label.length, 9) * 6.6 + 30),
-      give: stored[n.id] != null ? 0.15 : 1,
+      y: yOf(n.size),
+      w: Math.min(176, Math.max(n.label.length, 9) * 6.6 + 30),
+      // Families keep their place beside their corpus; the cards around them make room.
+      give: stored[n.id] != null || ('firm' in n && n.firm) ? 0.15 : 1,
     }));
     for (let iter = 0; iter < 60; iter++) {
       let moved = false;
@@ -346,7 +405,7 @@ export const CorpusMap: React.FC<{
     }
     return new Map(items.map((it) => [it.id, it.x]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, xFrac, stored, width, logMin, logMax]);
+  }, [nodes, famNodes, xFrac, stored, width, logMin, logMax]);
 
   // ---------- Drag ----------
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; target: string | null } | null>(null);
@@ -355,17 +414,17 @@ export const CorpusMap: React.FC<{
   /** Cards last pressed lie on top of the others, the latest highest. */
   const [front, setFront] = useState<string[]>([]);
   const raise = (id: string) => setFront((prev) => [...prev.filter((x) => x !== id), id].slice(-4));
-  const onPointerDown = (e: React.PointerEvent, n: MapNode) => {
+  const onPointerDown = (e: React.PointerEvent, id: string, size: number) => {
     if (e.button !== 0) return;
-    raise(n.id);
+    raise(id);
     const rect = wrapRef.current!.getBoundingClientRect();
     dragRef.current = {
-      id: n.id,
+      id,
       sx: e.clientX,
       sy: e.clientY,
       moved: false,
-      ox: (xPx.get(n.id) ?? 0) - (e.clientX - rect.left),
-      oy: yOf(n.choice.corpus.size) - (e.clientY - rect.top),
+      ox: (xPx.get(id) ?? 0) - (e.clientX - rect.left),
+      oy: yOf(size) - (e.clientY - rect.top),
     };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -388,13 +447,30 @@ export const CorpusMap: React.FC<{
     (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
     if (!d) return;
     if (!d.moved) {
+      if (e.shiftKey || e.metaKey || e.ctrlKey) {
+        // Picks the corpus along with the others, instead of opening it.
+        setFlowerId(null);
+        setGhost(null);
+        setFamSel(null);
+        setPicked((prev) => (prev.includes(n.id) ? prev.filter((x) => x !== n.id) : [...prev, n.id]));
+        return;
+      }
+      setPicked([]);
+      setFamSel(null);
       setFlowerId((cur) => (cur === n.id ? null : n.id));
       setGhost(null);
       return;
     }
     const cur = drag;
     setDrag(null);
-    if (peptideOf(cur?.target)) {
+    if (cur?.target?.startsWith(FAMILY_PREFIX)) {
+      // A corpus dropped on a family joins it.
+      const f = famById.get(cur.target);
+      if (f && !f.family.members.includes(n.id)) {
+        onFamilyChange(f.family.id, { members: [...f.family.members, n.id] });
+        setNote(t.familyJoined(n.choice.label, f.family.label));
+      }
+    } else if (peptideOf(cur?.target)) {
       openPeptide(peptideOf(cur?.target)!, n);
     } else if (cur?.target) {
       const b = byId.get(cur.target);
@@ -403,6 +479,54 @@ export const CorpusMap: React.FC<{
       savePos(n.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
     }
   };
+
+  /** A family card: a click picks the whole family, a drag moves it. */
+  const onFamilyUp = (e: React.PointerEvent, x: FamNode) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    if (!d) return;
+    const cur = drag;
+    setDrag(null);
+    if (!d.moved) {
+      selectFamily(x);
+      return;
+    }
+    if (cur && !cur.target) savePos(x.family.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
+  };
+
+  // ---------- Selection: single corpora (shift/cmd-click) or a whole family ----------
+  const [picked, setPicked] = useState<string[]>([]);
+  const [famSel, setFamSel] = useState<string | null>(null);
+  const [famName, setFamName] = useState('');
+  const selectFamily = (x: FamNode) => {
+    setFlowerId(null);
+    setGhost(null);
+    if (famSel === x.family.id) {
+      setFamSel(null);
+      setPicked([]);
+      return;
+    }
+    setFamSel(x.family.id);
+    setFamName(x.family.label);
+    setPicked(x.shownMembers);
+  };
+  const clearSelection = () => {
+    setPicked([]);
+    setFamSel(null);
+  };
+  const makeFamily = () => {
+    const members = picked.filter((id) => byId.has(id));
+    if (members.length < 2) return;
+    const label = t.familyDefaultName(members.length);
+    const id = onFamilyCreate({ label, members, op: 'picked' });
+    setFamSel(id);
+    setFamName(label);
+    setNote(t.familyCreated(label));
+  };
+  const selFamily = famSel ? famById.get(famSel) ?? null : null;
+  const selIds = selFamily ? selFamily.members : picked;
+  const selSize = selIds.reduce((a, id) => a + (allById.get(id)?.choice.corpus.size ?? 0), 0);
 
   // ---------- Combine ----------
   const [pending, setPending] = useState<Pending | null>(null);
@@ -514,19 +638,34 @@ export const CorpusMap: React.FC<{
   }, [pending]);
 
   // ---------- Drawing ----------
-  const posOf = (n: MapNode) =>
-    drag?.id === n.id ? { x: drag.x, y: drag.y } : { x: xPx.get(n.id) ?? 0, y: yOf(n.choice.corpus.size) };
+  const posAt = (id: string, size: number) =>
+    drag?.id === id ? { x: drag.x, y: drag.y } : { x: xPx.get(id) ?? 0, y: yOf(size) };
+  const posOf = (n: MapNode) => posAt(n.id, n.choice.corpus.size);
+  const famPos = (x: FamNode) => posAt(x.family.id, x.size);
 
-  const edges: { from: MapNode; to: MapNode; made: boolean; op?: MapOp }[] = [];
+  type End = { x: number; y: number };
+  const edges: { from: End; to: End; kind: 'made' | 'inside' | 'family'; lit?: boolean }[] = [];
+  // A family split from a corpus stands between it and its parts: corpus → family → members.
+  const viaFamily = new Set<string>();
+  for (const x of famNodes) {
+    const parent = x.family.parent ? byId.get(x.family.parent) : undefined;
+    if (parent) {
+      edges.push({ from: posOf(parent), to: famPos(x), kind: 'made' });
+      for (const id of x.shownMembers) viaFamily.add(`${parent.id}>${id}`);
+    }
+    for (const id of x.shownMembers) {
+      edges.push({ from: famPos(x), to: posOf(byId.get(id)!), kind: 'family', lit: famSel === x.family.id });
+    }
+  }
   for (const n of nodes) {
     const ps = (n.parents ?? []).map((p) => byId.get(p)).filter((p): p is MapNode => !!p);
     if (ps.length) {
-      ps.forEach((p) => edges.push({ from: p, to: n, made: true, op: n.op }));
+      ps.forEach((p) => !viaFamily.has(`${p.id}>${n.id}`) && edges.push({ from: posOf(p), to: posOf(n), kind: 'made' }));
     } else if (!n.id.startsWith(WHOLE_COLLECTION_PREFIX)) {
       // Everything else lies inside its whole collection.
       for (const d of n.choice.doctype) {
         const w = byId.get(`${WHOLE_COLLECTION_PREFIX}${d}`);
-        if (w) edges.push({ from: w, to: n, made: false });
+        if (w) edges.push({ from: posOf(w), to: posOf(n), kind: 'inside' });
       }
     }
   }
@@ -713,8 +852,9 @@ export const CorpusMap: React.FC<{
         style={{ height: HEIGHT }}
         onPointerDown={(e) => {
           // A press on the empty map closes the flower.
-          if (!(e.target as HTMLElement).closest('[data-map-node], .corpus-flower, .corpus-map-combine, .corpus-map-peptides, .corpus-map-peptide-story')) {
+          if (!(e.target as HTMLElement).closest('[data-map-node], .corpus-flower, .corpus-map-combine, .corpus-map-peptides, .corpus-map-peptide-story, .corpus-map-selbar')) {
             setStory(null);
+            clearSelection();
             setFlowerId(null);
             setGhost(null);
           }
@@ -745,14 +885,14 @@ export const CorpusMap: React.FC<{
             </g>
           ))}
           {edges.map((ed, i) => {
-            const a = posOf(ed.from);
-            const b = posOf(ed.to);
+            const a = ed.from;
+            const b = ed.to;
             const my = (a.y + b.y) / 2;
             return (
               <path
                 key={i}
                 d={`M${a.x},${a.y} C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`}
-                className={ed.made ? 'corpus-map-edge made' : 'corpus-map-edge'}
+                className={['corpus-map-edge', ed.kind === 'inside' ? '' : ed.kind, ed.lit ? 'lit' : ''].join(' ')}
               />
             );
           })}
@@ -767,6 +907,7 @@ export const CorpusMap: React.FC<{
             drag?.id === n.id ? 'dragging' : '',
             drag?.target === n.id || pepDrag?.target === n.id ? 'drop-target' : '',
             flowerId === n.id ? 'in-flower' : '',
+            selIds.includes(n.id) ? 'picked' : '',
           ].join(' ');
           return (
             <button
@@ -777,7 +918,7 @@ export const CorpusMap: React.FC<{
               style={{ left: p.x, top: p.y, zIndex: flowerId !== n.id && front.includes(n.id) ? 2 + front.indexOf(n.id) : undefined }}
               title={`${n.choice.label} · ${fmt(n.choice.corpus.size)}${n.origin ? `\n${n.origin}` : ''}`}
               aria-pressed={n.id === activeId}
-              onPointerDown={(e) => onPointerDown(e, n)}
+              onPointerDown={(e) => onPointerDown(e, n.id, n.choice.corpus.size)}
               onPointerMove={onPointerMove}
               onPointerUp={(e) => onPointerUp(e, n)}
               onPointerCancel={() => {
@@ -802,6 +943,105 @@ export const CorpusMap: React.FC<{
             </button>
           );
         })}
+
+        {famNodes.map((x) => {
+          const p = famPos(x);
+          const f = x.family;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              data-map-node={f.id}
+              className={[
+                'corpus-map-node family',
+                famSel === f.id ? 'chosen' : '',
+                drag?.id === f.id ? 'dragging' : '',
+                drag?.target === f.id ? 'drop-target' : '',
+              ].join(' ')}
+              style={{ left: p.x, top: p.y, zIndex: front.includes(f.id) ? 2 + front.indexOf(f.id) : undefined }}
+              title={`${f.label} · ${t.familyMembers(x.members.length)} · ${fmt(x.size)}`}
+              aria-pressed={famSel === f.id}
+              onPointerDown={(e) => onPointerDown(e, f.id, x.size)}
+              onPointerMove={onPointerMove}
+              onPointerUp={(e) => onFamilyUp(e, x)}
+              onPointerCancel={() => {
+                dragRef.current = null;
+                setDrag(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  selectFamily(x);
+                }
+              }}
+            >
+              <span className="corpus-map-op">{x.members.length}</span>
+              <span className="corpus-map-label">{f.label}</span>
+              <span className="corpus-map-size">{fmt(x.size)}</span>
+            </button>
+          );
+        })}
+
+        {(selFamily || picked.length > 0) && (
+          <div className="corpus-map-selbar" role="group" aria-label={selFamily ? t.familyLabel : t.familyPicked(picked.length)}>
+            {selFamily ? (
+              <form
+                className="corpus-map-selbar-name"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const v = famName.trim();
+                  if (v && v !== selFamily.family.label) onFamilyChange(selFamily.family.id, { label: v });
+                }}
+              >
+                <input
+                  value={famName}
+                  aria-label={t.familyNameLabel}
+                  onChange={(e) => setFamName(e.target.value)}
+                  onBlur={(e) => {
+                    const v = e.target.value.trim();
+                    if (v && v !== selFamily.family.label) onFamilyChange(selFamily.family.id, { label: v });
+                  }}
+                />
+              </form>
+            ) : (
+              <strong>{t.familyPicked(picked.length)}</strong>
+            )}
+            <span className="muted">
+              {selFamily ? `${t.familyMembers(selFamily.members.length)} · ` : ''}
+              {fmt(selSize)}
+            </span>
+            {!selFamily && (
+              <button type="button" className="btn-tiny" disabled={picked.length < 2} onClick={makeFamily}>
+                {t.familyMake}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-tiny"
+              disabled={selIds.length < 2}
+              title={selIds.length > MAX_COMPARE ? t.familyCompareFirst(MAX_COMPARE) : undefined}
+              onClick={() => onFamilyCompare(selIds)}
+            >
+              {t.familyCompare}
+            </button>
+            {selFamily && (
+              <button
+                type="button"
+                className="btn-tiny"
+                onClick={() => {
+                  onFamilyDissolve(selFamily.family.id);
+                  setNote(t.familyDissolved(selFamily.family.label));
+                  clearSelection();
+                }}
+              >
+                {t.familyDissolve}
+              </button>
+            )}
+            <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={clearSelection}>
+              ×
+            </button>
+          </div>
+        )}
 
         {flowerNode && flowerPos && ghost && (
           <div
@@ -897,7 +1137,9 @@ export const CorpusMap: React.FC<{
             onClose={() => setPepBox(null)}
             onCreate={(made) => {
               const parent = byId.get(pepBox.id)!;
-              for (const c of made) onCreate({ ...c, doctype: parent.choice.doctype, parents: [parent.id], op: 'period' });
+              const ids = made.map((c) => onCreate({ ...c, doctype: parent.choice.doctype, parents: [parent.id], op: 'period' }));
+              // The periods are one family, standing between the corpus and its parts.
+              onFamilyCreate({ label: t.periodsFamilyName(parent.choice.label), members: ids, op: 'period', parent: parent.id });
               setNote(t.periodsCreated(made.length, parent.choice.label));
               setPepBox(null);
             }}
