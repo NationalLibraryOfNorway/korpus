@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-20.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-20.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-20.3',
+    date: '2026-12-20',
+    title: { no: 'Familien er én flis, og korpus kan skjules', nn: 'Familien er éi flis, og korpus kan skjulast', en: 'A family is one tile, and corpora can be hidden' },
+    items: {
+      no: [
+        'En korpusfamilie står nå som én firkantet flis på kartet, med en stripe som viser delene. Klikk på den for blomsten: bruk den i søket, se delene, vis dem på kartet, endre navn, skjul eller slett.',
+        '«Skjul» i blomsten tar et korpus og alt laget av det bort fra kartet. Det legges på en hylle øverst, og et klikk der henter det fram igjen.',
+      ],
+      nn: [
+        'Ein korpusfamilie står no som éi firkanta flis på kartet, med ei stripe som viser delane. Klikk på ho for blomen: bruk ho i søket, sjå delane, vis dei på kartet, endre namn, skjul eller slett.',
+        '«Skjul» i blomen tek eit korpus og alt laga av det bort frå kartet. Det vert lagt på ei hylle øvst, og eit klikk der hentar det fram att.',
+      ],
+      en: [
+        'A corpus family now stands as one square tile on the map, with a strip showing its parts. Click it for its flower: use it in the search, look at the parts, show them on the map, rename, hide or delete it.',
+        '«Hide» in the flower takes a corpus and everything made from it off the map. It goes onto a shelf at the top, and a click there brings it back.',
+      ],
+    },
+  },
   {
     version: '2026-12-20.2',
     date: '2026-12-20',

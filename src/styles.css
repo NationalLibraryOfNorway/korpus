@@ -5380,24 +5380,6 @@ html {
   border-bottom: 1px solid var(--border);
 }
 
-/* Corpus families: an angular card, a small deck, above its members. */
-.corpus-map-node.family {
-  border-radius: 4px;
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow:
-    3px 3px 0 -1.5px var(--surface),
-    3px 3px 0 0 color-mix(in srgb, var(--accent) 40%, var(--border)),
-    6px 6px 0 -1.5px var(--surface),
-    6px 6px 0 0 color-mix(in srgb, var(--accent) 25%, var(--border));
-}
-.corpus-map-node.family .corpus-map-op {
-  border-radius: 3px;
-  font-variant-numeric: tabular-nums;
-}
-.corpus-map-node.family.chosen {
-  border-color: var(--accent);
-  border-width: 2px;
-}
 .corpus-map-node.picked {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
@@ -5439,4 +5421,109 @@ html {
   border-radius: 4px;
   background: var(--surface);
   color: var(--text);
+}
+
+/* A family is one square tile; a strip along its foot shows the parts in proportion to their sizes. */
+.corpus-map-node.family {
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  padding-bottom: 0.55rem;
+  overflow: hidden;
+}
+.corpus-map-node.family.expanded {
+  border-style: double;
+  border-width: 3px;
+}
+.family-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  display: flex;
+  gap: 1px;
+  background: var(--surface);
+}
+.family-strip > span {
+  flex-basis: 0;
+  min-width: 2px;
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+.family-strip > span:nth-child(even) {
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+}
+.corpus-map-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+}
+.corpus-map-shelf-item {
+  padding: 0.15rem 0.6rem;
+  border: 1.5px dashed var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.corpus-map-shelf-item.family {
+  border-radius: 3px;
+}
+.corpus-map-shelf-item:hover {
+  border-color: var(--accent);
+}
+.family-parts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.family-parts-hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+}
+.family-parts li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+.family-parts li button:hover {
+  background: var(--surface-subtle);
+}
+.family-parts-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.family-parts-bar {
+  height: 6px;
+  background: var(--surface-subtle);
+  border-radius: 3px;
+}
+.family-parts-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.family-parts-size {
+  font-variant-numeric: tabular-nums;
+}
+.family-delete-actions {
+  flex-wrap: wrap;
 }

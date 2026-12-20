@@ -154,17 +154,27 @@ export interface UiStrings {
   periodsCreated: (n: number, label: string) => string;
   periodsFamilyName: (label: string) => string;
   familyLabel: string;
-  familyNameLabel: string;
-  familyMembers: (n: number) => string;
   familyPicked: (n: number) => string;
   familyDefaultName: (n: number) => string;
   familyMake: string;
   familyCreated: (label: string) => string;
   familyCompare: string;
   familyCompareFirst: (n: number) => string;
-  familyDissolve: string;
   familyDissolved: (label: string) => string;
   familyJoined: (corpus: string, family: string) => string;
+  familyParts: (n: number) => string;
+  familyPartsHint: string;
+  familyExplode: string;
+  familyCollapse: string;
+  familyDelete: string;
+  familyDeleteAsk: (label: string, n: number) => string;
+  familyDeleteOnly: string;
+  familyDeleteAll: string;
+  familyDeletedAll: (label: string, n: number) => string;
+  corpusMapHide: string;
+  corpusMapHiddenNote: (label: string) => string;
+  corpusMapShelf: string;
+  corpusMapUnhide: (label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
   corpusMapView: string;
@@ -738,17 +748,27 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsCreated: (n, label) => `${n} korpus laget av «${label}», under det på kartet og i «Mine korpus».`,
     periodsFamilyName: (label) => `${label} · perioder`,
     familyLabel: 'Korpusfamilie',
-    familyNameLabel: 'Familiens navn',
-    familyMembers: (n) => `${n} korpus`,
     familyPicked: (n) => `${n} korpus valgt`,
     familyDefaultName: (n) => `Familie på ${n}`,
     familyMake: 'Lag familie',
     familyCreated: (label) => `Familien «${label}» er laget.`,
     familyCompare: 'Sammenlign',
     familyCompareFirst: (n) => `Sammenligner de ${n} første`,
-    familyDissolve: 'Oppløs familien',
     familyDissolved: (label) => `Familien «${label}» er oppløst; korpusene står igjen.`,
     familyJoined: (corpus, family) => `«${corpus}» er med i «${family}».`,
+    familyParts: (n) => `${n} ${n === 1 ? 'del' : 'deler'}`,
+    familyPartsHint: 'Klikk på en del for å søke i den alene.',
+    familyExplode: 'Vis delene',
+    familyCollapse: 'Samle delene',
+    familyDelete: 'Slett',
+    familyDeleteAsk: (label, n) => `Slette familien «${label}»? Delene (${n}) kan bli stående i «Mine korpus», eller slettes med den.`,
+    familyDeleteOnly: 'Bare familien',
+    familyDeleteAll: 'Familien og delene',
+    familyDeletedAll: (label, n) => `Familien «${label}» og de ${n} delene er slettet.`,
+    corpusMapHide: 'Skjul',
+    corpusMapHiddenNote: (label) => `«${label}» og alt laget av det er lagt på hylla over kartet.`,
+    corpusMapShelf: 'Skjult:',
+    corpusMapUnhide: (label) => `Vis «${label}» igjen`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
     corpusMapView: 'Visning',
@@ -1438,17 +1458,27 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsCreated: (n, label) => `${n} corpora made from “${label}”, under it on the map and in My corpora.`,
     periodsFamilyName: (label) => `${label} · periods`,
     familyLabel: 'Corpus family',
-    familyNameLabel: 'Family name',
-    familyMembers: (n) => `${n} corpora`,
     familyPicked: (n) => `${n} corpora picked`,
     familyDefaultName: (n) => `Family of ${n}`,
     familyMake: 'Make family',
     familyCreated: (label) => `The family “${label}” is made.`,
     familyCompare: 'Compare',
     familyCompareFirst: (n) => `Compares the first ${n}`,
-    familyDissolve: 'Dissolve family',
     familyDissolved: (label) => `The family “${label}” is dissolved; the corpora remain.`,
     familyJoined: (corpus, family) => `“${corpus}” is in “${family}”.`,
+    familyParts: (n) => `${n} ${n === 1 ? 'part' : 'parts'}`,
+    familyPartsHint: 'Click a part to search it on its own.',
+    familyExplode: 'Show the parts',
+    familyCollapse: 'Gather the parts',
+    familyDelete: 'Delete',
+    familyDeleteAsk: (label, n) => `Delete the family “${label}”? Its ${n} parts can stay in My corpora, or go with it.`,
+    familyDeleteOnly: 'Only the family',
+    familyDeleteAll: 'Family and parts',
+    familyDeletedAll: (label, n) => `The family “${label}” and its ${n} parts are deleted.`,
+    corpusMapHide: 'Hide',
+    corpusMapHiddenNote: (label) => `“${label}” and everything made from it are on the shelf above the map.`,
+    corpusMapShelf: 'Hidden:',
+    corpusMapUnhide: (label) => `Show “${label}” again`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',
     corpusMapView: 'View',

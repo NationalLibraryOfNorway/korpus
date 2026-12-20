@@ -16,6 +16,8 @@ export interface CorpusFamily {
   op?: 'period' | 'picked';
   /** The corpus a peptide split into this family. */
   parent?: string;
+  /** Whether the parts stand on the map; else the family is one card. */
+  expanded?: boolean;
   createdAt: string;
 }
 

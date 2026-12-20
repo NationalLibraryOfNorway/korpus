@@ -51,6 +51,33 @@ export interface Ghost {
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
+/** Petals on a circle around a card; near the top or bottom edge on one half only, so none is cut off. */
+export function petalLayout(n: number, x: number, y: number, mapWidth: number, mapHeight: number) {
+  const nearTop = y < 150;
+  const nearBottom = y > mapHeight - 150;
+  const r = nearTop || nearBottom ? 150 : 128;
+  const [a0, a1] = nearTop ? [12, 168] : nearBottom ? [192, 348] : [-90, 270];
+  const full = !nearTop && !nearBottom;
+  const step = (a1 - a0) / (full ? n : Math.max(1, n - 1));
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((a0 + i * step) * Math.PI) / 180;
+    return {
+      x: Math.min(mapWidth - 60, Math.max(60, x + Math.cos(a) * r * 1.35)),
+      y: Math.min(mapHeight - 20, Math.max(20, y + Math.sin(a) * r * 0.8)),
+    };
+  });
+}
+
+/** Where the small card of an open petal stands: beside its petal, inside the map. */
+export function petalCard(pos: { x: number; y: number } | null, mapWidth: number, mapHeight: number, cardW = 260) {
+  if (!pos) return { left: 0, top: 0, width: cardW };
+  return {
+    left: Math.min(mapWidth - cardW - 8, Math.max(8, pos.x - cardW / 2)),
+    top: pos.y > mapHeight / 2 ? Math.max(8, pos.y - 230) : pos.y + 24,
+    width: cardW,
+  };
+}
+
 /** Capitalises the first letter, as the metadata index stores names and subjects. */
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -68,12 +95,14 @@ export const CorpusFlower: React.FC<{
   onRename?: (label: string) => void;
   /** Removes the corpus from My corpora; absent for the whole collections, ready-made corpora and an unsaved one. */
   onRemove?: () => void;
+  /** Takes the corpus, and all made from it, off the map (onto the shelf). */
+  onHide?: () => void;
   /** How the corpus was made, shown under the name field. */
   origin?: string;
   onGhost: (g: Ghost | null) => void;
   onCreate: (g: Ghost) => void;
   onClose: () => void;
-}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, origin, onGhost, onCreate, onClose }) => {
+}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, onHide, origin, onGhost, onCreate, onClose }) => {
   const fields = flowerFields(choice.doctype);
   const [open, setOpen] = useState<FlowerField | 'rename' | 'remove' | null>(null);
   const [newName, setNewName] = useState(choice.label);
@@ -83,25 +112,14 @@ export const CorpusFlower: React.FC<{
   const seq = useRef(0);
 
   // Petals on a circle; near the top edge on the lower half only, so none is cut off.
-  const petals: { id: 'use' | 'rename' | 'remove' | FlowerField }[] = [
+  const petals: { id: 'use' | 'rename' | 'remove' | 'hide' | FlowerField }[] = [
     { id: 'use' },
     ...(onRename ? [{ id: 'rename' as const }] : []),
     ...fields.map((f) => ({ id: f })),
+    ...(onHide ? [{ id: 'hide' as const }] : []),
     ...(onRemove ? [{ id: 'remove' as const }] : []),
   ];
-  const nearTop = y < 150;
-  const nearBottom = y > mapHeight - 150;
-  const r = nearTop || nearBottom ? 150 : 128;
-  const [a0, a1] = nearTop ? [12, 168] : nearBottom ? [192, 348] : [-90, 270];
-  const full = !nearTop && !nearBottom;
-  const step = (a1 - a0) / (full ? petals.length : Math.max(1, petals.length - 1));
-  const petalPos = petals.map((_, i) => {
-    const a = ((a0 + i * step) * Math.PI) / 180;
-    return {
-      x: Math.min(mapWidth - 60, Math.max(60, x + Math.cos(a) * r * 1.35)),
-      y: Math.min(mapHeight - 20, Math.max(20, y + Math.sin(a) * r * 0.8)),
-    };
-  });
+  const petalPos = petalLayout(petals.length, x, y, mapWidth, mapHeight);
 
   const count = async (c: FlowerChoice) => {
     const my = ++seq.current;
@@ -144,9 +162,7 @@ export const CorpusFlower: React.FC<{
   const openIdx = open ? petals.findIndex((p) => p.id === open) : -1;
   const fieldPos = openIdx >= 0 ? petalPos[openIdx] : null;
   // The field card stands beside its petal, inside the map.
-  const cardW = 260;
-  const cardLeft = fieldPos ? Math.min(mapWidth - cardW - 8, Math.max(8, fieldPos.x - cardW / 2)) : 0;
-  const cardTop = fieldPos ? (fieldPos.y > mapHeight / 2 ? Math.max(8, fieldPos.y - 230) : fieldPos.y + 24) : 0;
+  const { left: cardLeft, top: cardTop, width: cardW } = petalCard(fieldPos, mapWidth, mapHeight);
 
   return (
     <div className="corpus-flower" onPointerDown={(e) => e.stopPropagation()}>
@@ -161,16 +177,18 @@ export const CorpusFlower: React.FC<{
           type="button"
           className={['corpus-flower-petal', p.id === 'use' ? 'use' : '', p.id === 'remove' ? 'remove' : '', open === p.id ? 'open' : ''].join(' ')}
           style={{ left: petalPos[i].x, top: petalPos[i].y }}
-          aria-expanded={p.id === 'use' ? undefined : open === p.id}
-          onClick={() => (p.id === 'use' ? onUse() : openField(p.id))}
+          aria-expanded={p.id === 'use' || p.id === 'hide' ? undefined : open === p.id}
+          onClick={() => (p.id === 'use' ? onUse() : p.id === 'hide' ? onHide?.() : openField(p.id))}
         >
           {p.id === 'use'
             ? t.corpusMapUse
-            : p.id === 'rename'
-              ? t.corpusMapRename
-              : p.id === 'remove'
-                ? t.corpusMapRemove
-                : t.corpusMapField[p.id]}
+            : p.id === 'hide'
+              ? t.corpusMapHide
+              : p.id === 'rename'
+                ? t.corpusMapRename
+                : p.id === 'remove'
+                  ? t.corpusMapRemove
+                  : t.corpusMapField[p.id]}
         </button>
       ))}
       {open === 'rename' && fieldPos && onRename && (

@@ -5,6 +5,7 @@ import { CompareCorpus, MAX_COMPARE, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoct
 import { CorpusFamily, FAMILY_PREFIX } from '../corpusFamilies';
 import { UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
+import { FamilyFlower } from './FamilyFlower';
 import { DedupBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox } from './Peptides';
 import { ViewTileSlot } from '../ViewTileSlot';
 import { DialogPanel } from './DialogPanel';
@@ -45,6 +46,8 @@ const POS_KEY = 'neo-dhlab-corpus-map-x';
 /** The corpora on the map now (null: all), and the named views. */
 const SHOWN_KEY = 'neo-dhlab-corpus-map-shown';
 const VIEWS_KEY = 'neo-dhlab-corpus-map-views';
+/** Corpora and families taken off the map with all made from them (they wait on the shelf). */
+const HIDDEN_KEY = 'neo-dhlab-corpus-map-hidden';
 /** The least height a band of the scale can be squeezed to, in pixels. */
 const MIN_BAND = 18;
 
@@ -111,7 +114,7 @@ export const CorpusMap: React.FC<{
   /** Collections of corpora, drawn as angular cards above their members. */
   families: CorpusFamily[];
   onFamilyCreate: (f: Omit<CorpusFamily, 'id' | 'createdAt'>) => string;
-  onFamilyChange: (id: string, patch: Partial<Pick<CorpusFamily, 'label' | 'members'>>) => void;
+  onFamilyChange: (id: string, patch: Partial<Pick<CorpusFamily, 'label' | 'members' | 'expanded'>>) => void;
   onFamilyDissolve: (id: string) => void;
   /** Compares the given corpora (a family or a pick) in the trend view. */
   onFamilyCompare: (ids: string[]) => void;
@@ -204,12 +207,58 @@ export const CorpusMap: React.FC<{
   }, [allNodes]);
   // The whole collections and the corpus in use always stand on the map.
   const alwaysShown = (n: MapNode) => n.id.startsWith(WHOLE_COLLECTION_PREFIX) || n.id === activeId;
-  const nodes = useMemo(
-    () => (shown ? allNodes.filter((n) => alwaysShown(n) || shown.includes(n.id)) : allNodes),
+
+  // ---------- Hidden: a corpus or family on the shelf, with everything made from it ----------
+  const [hiddenRoots, setHiddenRoots] = useState<string[]>(() => loadJson<string[]>(HIDDEN_KEY, []));
+  const setHidden = (next: string[]) => {
+    setHiddenRoots(next);
+    saveJson(HIDDEN_KEY, next);
+  };
+  /** What hangs under what: corpora under their parents, a family under the corpus it split, parts under their family. */
+  const children = useMemo(() => {
+    const out = new Map<string, string[]>();
+    const add = (from: string, to: string) => out.set(from, [...(out.get(from) ?? []), to]);
+    for (const n of allNodes) for (const p of n.parents ?? []) add(p, n.id);
+    for (const f of families) {
+      if (f.parent) add(f.parent, f.id);
+      for (const m of f.members) add(f.id, m);
+    }
+    return out;
+  }, [allNodes, families]);
+  const below = (roots: string[]) => {
+    const seen = new Set<string>();
+    const stack = [...roots];
+    while (stack.length) {
+      const id = stack.pop()!;
+      for (const c of children.get(id) ?? []) if (!seen.has(c)) {
+        seen.add(c);
+        stack.push(c);
+      }
+    }
+    return seen;
+  };
+  // Off the map: the hidden roots and all under them, and the parts of a family that is gathered.
+  const offMap = useMemo(() => {
+    const out = below(hiddenRoots);
+    for (const r of hiddenRoots) out.add(r);
+    const gathered = families.filter((f) => !f.expanded && !out.has(f.id)).map((f) => f.id);
+    for (const id of below(gathered)) out.add(id);
+    return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allNodes, shown, activeId]
+  }, [hiddenRoots, families, children]);
+  const hide = (id: string) => {
+    if (!hiddenRoots.includes(id)) setHidden([...hiddenRoots.filter((r) => !below([id]).has(r)), id]);
+  };
+
+  const nodes = useMemo(
+    () =>
+      allNodes.filter(
+        (n) => alwaysShown(n) || (!offMap.has(n.id) && (!shown || shown.includes(n.id)))
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allNodes, shown, activeId, offMap]
   );
-  const hiddenCount = allNodes.length - nodes.length;
+  const hiddenCount = shown ? allNodes.filter((n) => !alwaysShown(n) && !shown.includes(n.id)).length : 0;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
   useLayoutEffect(() => {
@@ -243,10 +292,10 @@ export const CorpusMap: React.FC<{
         .map((f) => {
           const members = f.members.filter((id) => allById.has(id));
           const size = members.reduce((a, id) => a + allById.get(id)!.choice.corpus.size, 0);
-          return { family: f, members, shownMembers: members.filter((id) => byId.has(id)), size };
+          return { family: f, members, shownMembers: f.expanded ? members.filter((id) => byId.has(id)) : [], size };
         })
-        .filter((x) => x.shownMembers.length > 0),
-    [families, allById, byId]
+        .filter((x) => x.members.length > 0 && !offMap.has(x.family.id) && (!x.family.parent || !offMap.has(x.family.parent))),
+    [families, allById, byId, offMap]
   );
   type FamNode = (typeof famNodes)[number];
   const famById = useMemo(() => new Map(famNodes.map((x) => [x.family.id, x])), [famNodes]);
@@ -361,7 +410,7 @@ export const CorpusMap: React.FC<{
     for (const x of famNodes) {
       const parent = x.family.parent ? out.get(x.family.parent) : undefined;
       const xs = x.shownMembers.map((id) => out.get(id) ?? 0.5);
-      const seed = parent != null ? Math.min(0.95, parent + 0.1) : xs.reduce((a, b) => a + b, 0) / xs.length;
+      const seed = parent != null ? Math.min(0.95, parent + 0.1) : xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0.5;
       out.set(x.family.id, stored[x.family.id] ?? seed);
     }
     return out;
@@ -451,12 +500,10 @@ export const CorpusMap: React.FC<{
         // Picks the corpus along with the others, instead of opening it.
         setFlowerId(null);
         setGhost(null);
-        setFamSel(null);
         setPicked((prev) => (prev.includes(n.id) ? prev.filter((x) => x !== n.id) : [...prev, n.id]));
         return;
       }
       setPicked([]);
-      setFamSel(null);
       setFlowerId((cur) => (cur === n.id ? null : n.id));
       setGhost(null);
       return;
@@ -480,7 +527,7 @@ export const CorpusMap: React.FC<{
     }
   };
 
-  /** A family card: a click picks the whole family, a drag moves it. */
+  /** A family card: a click opens its flower, a drag moves it. */
   const onFamilyUp = (e: React.PointerEvent, x: FamNode) => {
     const d = dragRef.current;
     dragRef.current = null;
@@ -489,44 +536,26 @@ export const CorpusMap: React.FC<{
     const cur = drag;
     setDrag(null);
     if (!d.moved) {
-      selectFamily(x);
+      setPicked([]);
+      setFlowerId((v) => (v === x.family.id ? null : x.family.id));
+      setGhost(null);
       return;
     }
     if (cur && !cur.target) savePos(x.family.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
   };
 
-  // ---------- Selection: single corpora (shift/cmd-click) or a whole family ----------
+  // ---------- Selection: single corpora, picked with shift/cmd-click ----------
   const [picked, setPicked] = useState<string[]>([]);
-  const [famSel, setFamSel] = useState<string | null>(null);
-  const [famName, setFamName] = useState('');
-  const selectFamily = (x: FamNode) => {
-    setFlowerId(null);
-    setGhost(null);
-    if (famSel === x.family.id) {
-      setFamSel(null);
-      setPicked([]);
-      return;
-    }
-    setFamSel(x.family.id);
-    setFamName(x.family.label);
-    setPicked(x.shownMembers);
-  };
-  const clearSelection = () => {
-    setPicked([]);
-    setFamSel(null);
-  };
+  const clearSelection = () => setPicked([]);
   const makeFamily = () => {
     const members = picked.filter((id) => byId.has(id));
     if (members.length < 2) return;
     const label = t.familyDefaultName(members.length);
-    const id = onFamilyCreate({ label, members, op: 'picked' });
-    setFamSel(id);
-    setFamName(label);
+    onFamilyCreate({ label, members, op: 'picked' });
+    setPicked([]);
     setNote(t.familyCreated(label));
   };
-  const selFamily = famSel ? famById.get(famSel) ?? null : null;
-  const selIds = selFamily ? selFamily.members : picked;
-  const selSize = selIds.reduce((a, id) => a + (allById.get(id)?.choice.corpus.size ?? 0), 0);
+  const selSize = picked.reduce((a, id) => a + (allById.get(id)?.choice.corpus.size ?? 0), 0);
 
   // ---------- Combine ----------
   const [pending, setPending] = useState<Pending | null>(null);
@@ -654,7 +683,7 @@ export const CorpusMap: React.FC<{
       for (const id of x.shownMembers) viaFamily.add(`${parent.id}>${id}`);
     }
     for (const id of x.shownMembers) {
-      edges.push({ from: famPos(x), to: posOf(byId.get(id)!), kind: 'family', lit: famSel === x.family.id });
+      edges.push({ from: famPos(x), to: posOf(byId.get(id)!), kind: 'family', lit: flowerId === x.family.id });
     }
   }
   for (const n of nodes) {
@@ -671,6 +700,7 @@ export const CorpusMap: React.FC<{
   }
 
   const flowerNode = flowerId ? byId.get(flowerId) ?? null : null;
+  const flowerFam = flowerId ? famById.get(flowerId) ?? null : null;
   const flowerPos = flowerNode ? posOf(flowerNode) : null;
 
   const ticks: number[] = [];
@@ -741,6 +771,30 @@ export const CorpusMap: React.FC<{
           )}
         </div>
       </div>
+      {hiddenRoots.length > 0 && (
+        <div className="corpus-map-shelf" role="group" aria-label={t.corpusMapShelf}>
+          <span className="muted">{t.corpusMapShelf}</span>
+          {hiddenRoots.map((id) => {
+            const n = allById.get(id);
+            const f = families.find((x) => x.id === id);
+            const label = n?.choice.label ?? f?.label;
+            if (!label) return null;
+            const under = below([id]).size;
+            return (
+              <button
+                key={id}
+                type="button"
+                className={f ? 'corpus-map-shelf-item family' : 'corpus-map-shelf-item'}
+                title={t.corpusMapUnhide(label)}
+                onClick={() => setHidden(hiddenRoots.filter((r) => r !== id))}
+              >
+                {label}
+                {under > 0 && <span className="muted"> +{under}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {viewOpen && (
         <DialogPanel
           title={t.corpusMapView}
@@ -907,7 +961,7 @@ export const CorpusMap: React.FC<{
             drag?.id === n.id ? 'dragging' : '',
             drag?.target === n.id || pepDrag?.target === n.id ? 'drop-target' : '',
             flowerId === n.id ? 'in-flower' : '',
-            selIds.includes(n.id) ? 'picked' : '',
+            picked.includes(n.id) ? 'picked' : '',
           ].join(' ');
           return (
             <button
@@ -947,6 +1001,7 @@ export const CorpusMap: React.FC<{
         {famNodes.map((x) => {
           const p = famPos(x);
           const f = x.family;
+          const sizes = x.members.map((id) => allById.get(id)!.choice.corpus.size);
           return (
             <button
               key={f.id}
@@ -954,13 +1009,14 @@ export const CorpusMap: React.FC<{
               data-map-node={f.id}
               className={[
                 'corpus-map-node family',
-                famSel === f.id ? 'chosen' : '',
+                f.expanded ? 'expanded' : '',
+                flowerId === f.id ? 'in-flower' : '',
                 drag?.id === f.id ? 'dragging' : '',
                 drag?.target === f.id ? 'drop-target' : '',
               ].join(' ')}
-              style={{ left: p.x, top: p.y, zIndex: front.includes(f.id) ? 2 + front.indexOf(f.id) : undefined }}
-              title={`${f.label} · ${t.familyMembers(x.members.length)} · ${fmt(x.size)}`}
-              aria-pressed={famSel === f.id}
+              style={{ left: p.x, top: p.y, zIndex: flowerId !== f.id && front.includes(f.id) ? 2 + front.indexOf(f.id) : undefined }}
+              title={`${f.label} · ${t.familyParts(x.members.length)} · ${fmt(x.size)}`}
+              aria-expanded={flowerId === f.id}
               onPointerDown={(e) => onPointerDown(e, f.id, x.size)}
               onPointerMove={onPointerMove}
               onPointerUp={(e) => onFamilyUp(e, x)}
@@ -971,76 +1027,94 @@ export const CorpusMap: React.FC<{
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  selectFamily(x);
+                  setFlowerId((v) => (v === f.id ? null : f.id));
                 }
               }}
+              onDoubleClick={() => {
+                setFlowerId(null);
+                onFamilyCompare(x.members);
+              }}
             >
-              <span className="corpus-map-op">{x.members.length}</span>
               <span className="corpus-map-label">{f.label}</span>
-              <span className="corpus-map-size">{fmt(x.size)}</span>
+              <span className="corpus-map-size">
+                {fmt(x.size)} · {t.familyParts(x.members.length)}
+              </span>
+              {/* The parts, side by side in proportion to their sizes. */}
+              <span className="family-strip" aria-hidden="true">
+                {sizes.slice(0, 40).map((n, i) => (
+                  <span key={i} style={{ flexGrow: Math.max(n, 1) }} />
+                ))}
+              </span>
             </button>
           );
         })}
 
-        {(selFamily || picked.length > 0) && (
-          <div className="corpus-map-selbar" role="group" aria-label={selFamily ? t.familyLabel : t.familyPicked(picked.length)}>
-            {selFamily ? (
-              <form
-                className="corpus-map-selbar-name"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const v = famName.trim();
-                  if (v && v !== selFamily.family.label) onFamilyChange(selFamily.family.id, { label: v });
-                }}
-              >
-                <input
-                  value={famName}
-                  aria-label={t.familyNameLabel}
-                  onChange={(e) => setFamName(e.target.value)}
-                  onBlur={(e) => {
-                    const v = e.target.value.trim();
-                    if (v && v !== selFamily.family.label) onFamilyChange(selFamily.family.id, { label: v });
-                  }}
-                />
-              </form>
-            ) : (
-              <strong>{t.familyPicked(picked.length)}</strong>
-            )}
-            <span className="muted">
-              {selFamily ? `${t.familyMembers(selFamily.members.length)} · ` : ''}
-              {fmt(selSize)}
-            </span>
-            {!selFamily && (
-              <button type="button" className="btn-tiny" disabled={picked.length < 2} onClick={makeFamily}>
-                {t.familyMake}
-              </button>
-            )}
+        {picked.length > 0 && (
+          <div className="corpus-map-selbar" role="group" aria-label={t.familyPicked(picked.length)}>
+            <strong>{t.familyPicked(picked.length)}</strong>
+            <span className="muted">{fmt(selSize)}</span>
+            <button type="button" className="btn-tiny" disabled={picked.length < 2} onClick={makeFamily}>
+              {t.familyMake}
+            </button>
             <button
               type="button"
               className="btn-tiny"
-              disabled={selIds.length < 2}
-              title={selIds.length > MAX_COMPARE ? t.familyCompareFirst(MAX_COMPARE) : undefined}
-              onClick={() => onFamilyCompare(selIds)}
+              disabled={picked.length < 2}
+              title={picked.length > MAX_COMPARE ? t.familyCompareFirst(MAX_COMPARE) : undefined}
+              onClick={() => onFamilyCompare(picked)}
             >
               {t.familyCompare}
             </button>
-            {selFamily && (
-              <button
-                type="button"
-                className="btn-tiny"
-                onClick={() => {
-                  onFamilyDissolve(selFamily.family.id);
-                  setNote(t.familyDissolved(selFamily.family.label));
-                  clearSelection();
-                }}
-              >
-                {t.familyDissolve}
-              </button>
-            )}
             <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={clearSelection}>
               ×
             </button>
           </div>
+        )}
+
+        {flowerFam && (
+          <FamilyFlower
+            key={flowerFam.family.id}
+            t={t}
+            label={flowerFam.family.label}
+            parts={flowerFam.members.map((id) => {
+              const n = allById.get(id)!;
+              return { id, label: n.choice.label, size: n.choice.corpus.size };
+            })}
+            expanded={!!flowerFam.family.expanded}
+            {...famPos(flowerFam)}
+            mapWidth={width}
+            mapHeight={HEIGHT}
+            onUse={() => {
+              setFlowerId(null);
+              onFamilyCompare(flowerFam.members);
+            }}
+            onUsePart={(id) => {
+              setFlowerId(null);
+              onActivate(allById.get(id)!);
+            }}
+            onToggle={() => {
+              onFamilyChange(flowerFam.family.id, { expanded: !flowerFam.family.expanded });
+              setFlowerId(null);
+            }}
+            onRename={(label) => {
+              onFamilyChange(flowerFam.family.id, { label });
+              setNote(t.corpusMapRenamed(label));
+            }}
+            onHide={() => {
+              hide(flowerFam.family.id);
+              setFlowerId(null);
+              setNote(t.corpusMapHiddenNote(flowerFam.family.label));
+            }}
+            onDelete={(parts) => {
+              const f = flowerFam.family;
+              if (parts) for (const id of flowerFam.members) onRemove(allById.get(id)!);
+              onFamilyDissolve(f.id);
+              setHidden(hiddenRoots.filter((r) => r !== f.id));
+              setNote(parts ? t.familyDeletedAll(f.label, flowerFam.members.length) : t.familyDissolved(f.label));
+              setFlowerId(null);
+            }}
+            onClose={() => setFlowerId(null)}
+          />
         )}
 
         {flowerNode && flowerPos && ghost && (
@@ -1086,6 +1160,16 @@ export const CorpusMap: React.FC<{
                 : undefined
             }
             origin={flowerNode.origin}
+            onHide={
+              flowerNode.id.startsWith(WHOLE_COLLECTION_PREFIX) || flowerNode.id === activeId
+                ? undefined
+                : () => {
+                    hide(flowerNode.id);
+                    setNote(t.corpusMapHiddenNote(flowerNode.choice.label));
+                    setFlowerId(null);
+                    setGhost(null);
+                  }
+            }
             onGhost={setGhost}
             onCreate={(g) => {
               onCreate({
