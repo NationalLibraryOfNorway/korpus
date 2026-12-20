@@ -35,7 +35,7 @@ export const NN_STRINGS: UiStrings = {
   uploadNoIds: (file) => `Fann ingen gyldige dhlabid eller URN i «${file}».`,
   groupUploadTitle: (file) => `Del opp «${file}»`,
   groupUploadHint:
-    'Heile fila er no korpuset ditt. Vil du heller samanlikne grupper i ho, vel du ein kolonne: kvar verdi blir eit eige korpus, lagra under Mine korpus, og dei blir samanlikna i Teljing og Trendar.',
+    'Heile fila er no korpuset ditt. Vil du heller samanlikne grupper i ho, vel du ein kolonne: kvar verdi blir eit eige korpus, lagra under Mine korpus og samla i ein korpusfamilie på kartet, og dei blir samanlikna i Teljing og Trendar.',
   groupUploadColumn: 'Grupper etter kolonne',
   groupUploadValues: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'verdi' : 'verdiar'}`,
   groupUploadOther: 'anna',

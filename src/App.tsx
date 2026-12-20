@@ -1748,6 +1748,8 @@ export const App: React.FC = () => {
           color: SERIES_COLORS[j % SERIES_COLORS.length],
         };
       });
+      // The groups are one family, to be edited, hidden or used whole on the map.
+      createFamily({ label: `${base} · ${column}`, members: corpora.map((c) => c.id), op: 'upload' });
       setCompareIds(corpora.map((c) => c.id));
       setGroupUpload(null);
       // Leave the start page so the comparison shows (when there are words to search).

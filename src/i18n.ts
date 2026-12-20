@@ -629,7 +629,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     uploadNoIds: (file) => `Fant ingen gyldige dhlabid eller URN i «${file}».`,
     groupUploadTitle: (file) => `Del opp «${file}»`,
     groupUploadHint:
-      'Hele filen er nå korpuset ditt. Vil du heller sammenligne grupper i den, velger du en kolonne: hver verdi blir et eget korpus, lagret under Mine korpus, og de sammenlignes i Telling og Trender.',
+      'Hele filen er nå korpuset ditt. Vil du heller sammenligne grupper i den, velger du en kolonne: hver verdi blir et eget korpus, lagret under Mine korpus og samlet i en korpusfamilie på kartet, og de sammenlignes i Telling og Trender.',
     groupUploadColumn: 'Grupper etter kolonne',
     groupUploadValues: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'verdi' : 'verdier'}`,
     groupUploadOther: 'annet',
@@ -1351,7 +1351,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     uploadNoIds: (file) => `No valid dhlabid or URN found in "${file}".`,
     groupUploadTitle: (file) => `Split «${file}»`,
     groupUploadHint:
-      'The whole file is now your corpus. To compare groups in it instead, pick a column: each value becomes a corpus of its own, saved under My corpora, and they are compared in Counts and Trends.',
+      'The whole file is now your corpus. To compare groups in it instead, pick a column: each value becomes a corpus of its own, saved under My corpora and gathered in a corpus family on the map, and they are compared in Counts and Trends.',
     groupUploadColumn: 'Group by column',
     groupUploadValues: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'value' : 'values'}`,
     groupUploadOther: 'other',

@@ -19,11 +19,11 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-20.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-20.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
-    version: '2026-12-20.4',
+    version: '2026-12-20.5',
     date: '2026-12-20',
     title: { no: 'Samle-peptidet', nn: 'Samle-peptidet', en: 'The gather peptide' },
     items: {
@@ -31,16 +31,19 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         'Et nytt peptid, «Samle», lager en familie av flere korpus: dra det til ett korpus etter et annet (eller korpusene til det). Det viser hvor mange det holder. Klikk på det for å lage familien eller bruke korpusene i søket med en gang.',
         'Shift-klikk og valglinja på kartet er borte: alt som gjøres med korpus på kartet, gjøres nå ved å dra et peptid og et korpus til hverandre.',
         'Trender: når korpus sammenlignes gruppert på ord, spenner aksen over alle korpusene, så perioder står etter hverandre.',
+        'En fil som deles opp etter en kolonne, blir nå også en korpusfamilie på kartet, som kan endres, skjules eller brukes samlet.',
       ],
       nn: [
         'Eit nytt peptid, «Samle», lagar ein familie av fleire korpus: dra det til eitt korpus etter eit anna (eller korpusa til det). Det viser kor mange det held. Klikk på det for å lage familien eller bruke korpusa i søket med ein gong.',
         'Shift-klikk og vallinja på kartet er borte: alt som vert gjort med korpus på kartet, vert no gjort ved å dra eit peptid og eit korpus til kvarandre.',
         'Trendar: når korpus vert samanlikna gruppert på ord, spenner aksen over alle korpusa, så periodar står etter kvarandre.',
+        'Ei fil som vert delt opp etter ein kolonne, vert no òg ein korpusfamilie på kartet, som kan endrast, skjulast eller brukast samla.',
       ],
       en: [
         'A new peptide, «Gather», makes a family of several corpora: drag it to one corpus after another (or the corpora to it). It shows how many it holds. Click it to make the family or use the corpora in the search at once.',
         'Shift-click and the selection bar on the map are gone: everything done to corpora on the map is now done by dragging a peptide and a corpus to each other.',
         'Trends: when corpora are compared grouped by word, the axis spans all of them, so periods stand one after another.',
+        'A file split by a column now also becomes a corpus family on the map, which can be edited, hidden or used whole.',
       ],
     },
   },
