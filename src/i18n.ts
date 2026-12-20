@@ -134,6 +134,16 @@ export interface UiStrings {
   peptidePeriodsName: string;
   peptidePeriodsHint: string;
   peptidePeriodsAbout: string[];
+  peptideGatherName: string;
+  peptideGatherHint: string;
+  peptideGatherAbout: string[];
+  gatherIn: (label: string, n: number) => string;
+  gatherOut: (label: string) => string;
+  gatherRemove: string;
+  gatherTotal: (size: string) => string;
+  gatherNeedsTwo: string;
+  gatherNameLabel: string;
+  gatherOff: string;
   periodsTitle: (label: string) => string;
   periodsReading: string;
   periodsNoYears: string;
@@ -158,7 +168,6 @@ export interface UiStrings {
   familyDefaultName: (n: number) => string;
   familyMake: string;
   familyCreated: (label: string) => string;
-  familyCompare: string;
   familyCompareFirst: (n: number) => string;
   familyDissolved: (label: string) => string;
   familyJoined: (corpus: string, family: string) => string;
@@ -196,7 +205,6 @@ export interface UiStrings {
   corpusMapCount: string;
   corpusMapTypeHint: string;
   corpusMapMillions: (n: string) => string;
-  corpusMapIntro: string;
   corpusMapCombineTitle: string;
   corpusMapCounting: string;
   corpusMapOpName: { or: string; and: string; minus: (first: string, second: string) => string };
@@ -729,6 +737,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Del enten i perioder av like mange år (hvert 10. år: 1950–1959, 1960–1969 …) eller i et antall like store deler, med omtrent like mange dokumenter i hver.',
       'Dra et korpus hit, eller dra peptidet over på et korpus. Du ser fordelingen over årene og periodene før noe lages. De nye korpusene havner under det gamle på kartet og i «Mine korpus».',
     ],
+    peptideGatherName: 'Samle',
+    peptideGatherHint: 'Samle: dra det til ett korpus etter et annet, og klikk på det for å lage en familie av dem.',
+    peptideGatherAbout: [
+      'Et peptid som samler flere korpus til en familie, i stedet for å dele ett.',
+      'Dra det til et korpus, så til det neste, og så videre (eller dra korpusene hit). Et korpus det møter igjen, går ut. Mens det holder korpus, står tallet på det.',
+      'Klikk på peptidet for å avslutte: lag en familie av korpusene, eller bruk dem i søket med en gang og sammenlign dem. «Slukk» slipper dem uten å lage noe.',
+    ],
+    gatherIn: (label, n) => `«${label}» er samlet (${n}).`,
+    gatherOut: (label) => `«${label}» er tatt ut.`,
+    gatherRemove: 'Ta ut',
+    gatherTotal: (size) => `${size} dokumenter til sammen`,
+    gatherNeedsTwo: 'Samle minst to korpus.',
+    gatherNameLabel: 'Navn på familien',
+    gatherOff: 'Slukk',
     periodsTitle: (label) => `Del «${label}» i perioder`,
     periodsReading: 'Teller dokumenter per år …',
     periodsNoYears: 'Fant ingen år i korpuset.',
@@ -749,11 +771,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsCreated: (n, label) => `${n} korpus laget av «${label}», under det på kartet og i «Mine korpus».`,
     periodsFamilyName: (label) => `${label} · perioder`,
     familyLabel: 'Korpusfamilie',
-    familyPicked: (n) => `${n} korpus valgt`,
+    familyPicked: (n) => `${n} korpus samlet`,
     familyDefaultName: (n) => `Familie på ${n}`,
     familyMake: 'Lag familie',
     familyCreated: (label) => `Familien «${label}» er laget.`,
-    familyCompare: 'Sammenlign',
     familyCompareFirst: (n) => `Sammenligner de ${n} første`,
     familyDissolved: (label) => `Familien «${label}» er oppløst; korpusene står igjen.`,
     familyJoined: (corpus, family) => `«${corpus}» er med i «${family}».`,
@@ -791,8 +812,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapCount: 'Tell',
     corpusMapTypeHint: 'Skriv for forslag …',
     corpusMapMillions: (n) => `${n} mill.`,
-    corpusMapIntro:
-      'Hvert korpus er en mengde dokumenter: de store øverst, de små nederst. Klikk på et korpus for å lage delkorpus av det, dra det oppå et annet for å kombinere dem, og dobbeltklikk for å søke i det. Shift-klikk velger flere, som kan bli en familie.',
     corpusMapCombineTitle: 'Kombiner korpus',
     corpusMapCounting: 'Teller felles dokumenter …',
     corpusMapOpName: { or: 'Begge sammen', and: 'Bare felles', minus: (a, b) => `${short(a)} uten ${short(b)}` },
@@ -1440,6 +1459,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
       'Cut either into periods of the same number of years (every 10 years: 1950–1959, 1960–1969 …) or into a number of equal parts, with about as many documents in each.',
       'Drag a corpus here, or drag the peptide onto a corpus. You see the spread over the years and the periods before anything is made. The new corpora go under the old one on the map and into My corpora.',
     ],
+    peptideGatherName: 'Gather',
+    peptideGatherHint: 'Gather: drag it to one corpus after another, then click it to make a family of them.',
+    peptideGatherAbout: [
+      'A peptide that gathers several corpora into a family, instead of splitting one.',
+      'Drag it to a corpus, then to the next, and so on (or drag the corpora here). A corpus it meets again goes out. While it holds corpora, it shows how many.',
+      'Click the peptide to finish: make a family of the corpora, or use them in the search at once and compare them. “Put out” lets them go without making anything.',
+    ],
+    gatherIn: (label, n) => `“${label}” is gathered (${n}).`,
+    gatherOut: (label) => `“${label}” is taken out.`,
+    gatherRemove: 'Take out',
+    gatherTotal: (size) => `${size} documents in all`,
+    gatherNeedsTwo: 'Gather at least two corpora.',
+    gatherNameLabel: 'Name of the family',
+    gatherOff: 'Put out',
     periodsTitle: (label) => `Cut “${label}” into periods`,
     periodsReading: 'Counting documents per year …',
     periodsNoYears: 'No years found in the corpus.',
@@ -1460,11 +1493,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsCreated: (n, label) => `${n} corpora made from “${label}”, under it on the map and in My corpora.`,
     periodsFamilyName: (label) => `${label} · periods`,
     familyLabel: 'Corpus family',
-    familyPicked: (n) => `${n} corpora picked`,
+    familyPicked: (n) => `${n} corpora gathered`,
     familyDefaultName: (n) => `Family of ${n}`,
     familyMake: 'Make family',
     familyCreated: (label) => `The family “${label}” is made.`,
-    familyCompare: 'Compare',
     familyCompareFirst: (n) => `Compares the first ${n}`,
     familyDissolved: (label) => `The family “${label}” is dissolved; the corpora remain.`,
     familyJoined: (corpus, family) => `“${corpus}” is in “${family}”.`,
@@ -1502,8 +1534,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapCount: 'Count',
     corpusMapTypeHint: 'Type for suggestions …',
     corpusMapMillions: (n) => `${n} M`,
-    corpusMapIntro:
-      'Each corpus is a set of documents: large ones at the top, small ones at the bottom. Click a corpus to make subcorpora of it, drag it onto another to combine them, and double-click to search in it. Shift-click picks several, which can become a family.',
     corpusMapCombineTitle: 'Combine corpora',
     corpusMapCounting: 'Counting shared documents …',
     corpusMapOpName: { or: 'Both together', and: 'Shared only', minus: (a, b) => `${short(a)} without ${short(b)}` },

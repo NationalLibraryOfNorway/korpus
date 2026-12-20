@@ -6,7 +6,7 @@ import { CorpusFamily, FAMILY_PREFIX } from '../corpusFamilies';
 import { UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
 import { FamilyFlower } from './FamilyFlower';
-import { DedupBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox } from './Peptides';
+import { DedupBox, GatherBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox, peptideHint, peptideName } from './Peptides';
 import { ViewTileSlot } from '../ViewTileSlot';
 import { DialogPanel } from './DialogPanel';
 
@@ -496,14 +496,6 @@ export const CorpusMap: React.FC<{
     (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
     if (!d) return;
     if (!d.moved) {
-      if (e.shiftKey || e.metaKey || e.ctrlKey) {
-        // Picks the corpus along with the others, instead of opening it.
-        setFlowerId(null);
-        setGhost(null);
-        setPicked((prev) => (prev.includes(n.id) ? prev.filter((x) => x !== n.id) : [...prev, n.id]));
-        return;
-      }
-      setPicked([]);
       setFlowerId((cur) => (cur === n.id ? null : n.id));
       setGhost(null);
       return;
@@ -536,7 +528,6 @@ export const CorpusMap: React.FC<{
     const cur = drag;
     setDrag(null);
     if (!d.moved) {
-      setPicked([]);
       setFlowerId((v) => (v === x.family.id ? null : x.family.id));
       setGhost(null);
       return;
@@ -544,18 +535,24 @@ export const CorpusMap: React.FC<{
     if (cur && !cur.target) savePos(x.family.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
   };
 
-  // ---------- Selection: single corpora, picked with shift/cmd-click ----------
-  const [picked, setPicked] = useState<string[]>([]);
-  const clearSelection = () => setPicked([]);
-  const makeFamily = () => {
-    const members = picked.filter((id) => byId.has(id));
-    if (members.length < 2) return;
-    const label = t.familyDefaultName(members.length);
-    onFamilyCreate({ label, members, op: 'picked' });
-    setPicked([]);
-    setNote(t.familyCreated(label));
+  // ---------- Gather: the peptide that meets several corpora in turn and makes them a family ----------
+  /** The corpora the gather peptide holds; null while it is out. */
+  const [gather, setGather] = useState<string[] | null>(null);
+  const [gatherOpen, setGatherOpen] = useState(false);
+  const gathered = (gather ?? []).filter((id) => byId.has(id));
+  /** A meeting with a corpus: in if it was out, out if it was in. */
+  const toggleGather = (n: MapNode) => {
+    const had = gather?.includes(n.id) ?? false;
+    setGather((prev) => {
+      const l = prev ?? [];
+      return l.includes(n.id) ? l.filter((x) => x !== n.id) : [...l, n.id];
+    });
+    setNote(had ? t.gatherOut(n.choice.label) : t.gatherIn(n.choice.label, gathered.length + 1));
   };
-  const selSize = picked.reduce((a, id) => a + (allById.get(id)?.choice.corpus.size ?? 0), 0);
+  const gatherOff = () => {
+    setGather(null);
+    setGatherOpen(false);
+  };
 
   // ---------- Combine ----------
   const [pending, setPending] = useState<Pending | null>(null);
@@ -571,6 +568,10 @@ export const CorpusMap: React.FC<{
   const [pepBox, setPepBox] = useState<{ kind: PeptideId; id: string } | null>(null);
   const [story, setStory] = useState<PeptideId | null>(null);
   const openPeptide = (kind: PeptideId, n: MapNode) => {
+    if (kind === 'gather') {
+      toggleGather(n);
+      return;
+    }
     setFlowerId(null);
     setGhost(null);
     setPending(null);
@@ -607,7 +608,11 @@ export const CorpusMap: React.FC<{
     setPepDrag(null);
     if (!d) return;
     if (!d.moved) {
-      setStory((v) => (v === d.kind ? null : d.kind));
+      // A gather peptide that holds corpora opens its own box; otherwise a click tells what the peptide does.
+      if (d.kind === 'gather' && gathered.length > 0) {
+        setStory(null);
+        setGatherOpen((v) => !v);
+      } else setStory((v) => (v === d.kind ? null : d.kind));
       return;
     }
     const n = cur?.target ? byId.get(cur.target) : null;
@@ -713,7 +718,6 @@ export const CorpusMap: React.FC<{
     <div className="corpus-map-panel">
       <div className="panel-head corpus-map-head">
         <ViewTileSlot />
-        <p className="muted corpus-map-intro">{t.corpusMapIntro}</p>
         <div className="corpus-map-peptides" role="group" aria-label={t.peptidesLabel}>
           {PEPTIDES.map((kind) => (
             <button
@@ -722,11 +726,12 @@ export const CorpusMap: React.FC<{
               data-map-node={PEPTIDE_PREFIX + kind}
               className={[
                 'corpus-map-peptide',
+                kind === 'gather' && gathered.length > 0 ? 'charged' : '',
                 drag?.target === PEPTIDE_PREFIX + kind ? 'drop-target' : '',
                 pepDrag?.kind === kind ? 'lifted' : '',
               ].join(' ')}
-              title={kind === 'periods' ? t.peptidePeriodsHint : t.peptideDedupHint}
-              aria-expanded={story === kind}
+              title={peptideHint(t, kind)}
+              aria-expanded={story === kind || (kind === 'gather' && gatherOpen)}
               onPointerDown={(e) => onPepDown(e, kind)}
               onPointerMove={onPepMove}
               onPointerUp={onPepUp}
@@ -737,12 +742,14 @@ export const CorpusMap: React.FC<{
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  setStory((v) => (v === kind ? null : kind));
+                  if (kind === 'gather' && gathered.length > 0) setGatherOpen((v) => !v);
+                  else setStory((v) => (v === kind ? null : kind));
                 }
               }}
             >
               <PeptideIcon kind={kind} size={26} />
-              <span className="corpus-map-peptide-name">{kind === 'periods' ? t.peptidePeriodsName : t.peptideDedupName}</span>
+              <span className="corpus-map-peptide-name">{peptideName(t, kind)}</span>
+              {kind === 'gather' && gathered.length > 0 && <span className="corpus-map-peptide-count">{gathered.length}</span>}
             </button>
           ))}
         </div>
@@ -906,9 +913,9 @@ export const CorpusMap: React.FC<{
         style={{ height: HEIGHT }}
         onPointerDown={(e) => {
           // A press on the empty map closes the flower.
-          if (!(e.target as HTMLElement).closest('[data-map-node], .corpus-flower, .corpus-map-combine, .corpus-map-peptides, .corpus-map-peptide-story, .corpus-map-selbar')) {
+          if (!(e.target as HTMLElement).closest('[data-map-node], .corpus-flower, .corpus-map-combine, .corpus-map-peptides, .corpus-map-peptide-story, .corpus-map-gather')) {
             setStory(null);
-            clearSelection();
+            setGatherOpen(false);
             setFlowerId(null);
             setGhost(null);
           }
@@ -961,7 +968,7 @@ export const CorpusMap: React.FC<{
             drag?.id === n.id ? 'dragging' : '',
             drag?.target === n.id || pepDrag?.target === n.id ? 'drop-target' : '',
             flowerId === n.id ? 'in-flower' : '',
-            picked.includes(n.id) ? 'picked' : '',
+            gathered.includes(n.id) ? 'gathered' : '',
           ].join(' ');
           return (
             <button
@@ -1048,28 +1055,6 @@ export const CorpusMap: React.FC<{
             </button>
           );
         })}
-
-        {picked.length > 0 && (
-          <div className="corpus-map-selbar" role="group" aria-label={t.familyPicked(picked.length)}>
-            <strong>{t.familyPicked(picked.length)}</strong>
-            <span className="muted">{fmt(selSize)}</span>
-            <button type="button" className="btn-tiny" disabled={picked.length < 2} onClick={makeFamily}>
-              {t.familyMake}
-            </button>
-            <button
-              type="button"
-              className="btn-tiny"
-              disabled={picked.length < 2}
-              title={picked.length > MAX_COMPARE ? t.familyCompareFirst(MAX_COMPARE) : undefined}
-              onClick={() => onFamilyCompare(picked)}
-            >
-              {t.familyCompare}
-            </button>
-            <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={clearSelection}>
-              ×
-            </button>
-          </div>
-        )}
 
         {flowerFam && (
           <FamilyFlower
@@ -1196,6 +1181,28 @@ export const CorpusMap: React.FC<{
           </div>
         )}
         {story && <PeptideStory t={t} kind={story} onClose={() => setStory(null)} />}
+        {gatherOpen && gathered.length > 0 && (
+          <GatherBox
+            t={t}
+            members={gathered.map((id) => byId.get(id)!)}
+            maxCompare={MAX_COMPARE}
+            onRemove={(id) => {
+              setGather((prev) => (prev ?? []).filter((x) => x !== id));
+              setNote(t.gatherOut(byId.get(id)!.choice.label));
+            }}
+            onMake={(label) => {
+              onFamilyCreate({ label, members: gathered, op: 'picked' });
+              setNote(t.familyCreated(label));
+              gatherOff();
+            }}
+            onUse={() => {
+              onFamilyCompare(gathered);
+              gatherOff();
+            }}
+            onOff={gatherOff}
+            onClose={() => setGatherOpen(false)}
+          />
+        )}
         {pepBox?.kind === 'dedup' && byId.get(pepBox.id) && (
           <DedupBox
             key={pepBox.id}

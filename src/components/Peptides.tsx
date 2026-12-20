@@ -22,20 +22,28 @@ import type { MapNode } from './CorpusMap';
  * Peptides: small tools that do something to a corpus. They stand in a dock on the corpus map;
  * a corpus is dragged onto one (or one onto a corpus), a small dialog shows what it will do,
  * and OK makes new corpora under the old one: dedup (one of each book) and periods (one corpus per span of years).
+ * Gather goes the other way: it meets several corpora one after another and makes them a family (or compares them).
  */
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
 /** The peptides there are; each is a drop target on the map (`peptide:<id>`). */
-export type PeptideId = 'dedup' | 'periods';
-export const PEPTIDES: PeptideId[] = ['dedup', 'periods'];
+export type PeptideId = 'dedup' | 'periods' | 'gather';
+export const PEPTIDES: PeptideId[] = ['dedup', 'periods', 'gather'];
+
+export const peptideName = (t: UiStrings, kind: PeptideId) =>
+  kind === 'periods' ? t.peptidePeriodsName : kind === 'gather' ? t.peptideGatherName : t.peptideDedupName;
+export const peptideHint = (t: UiStrings, kind: PeptideId) =>
+  kind === 'periods' ? t.peptidePeriodsHint : kind === 'gather' ? t.peptideGatherHint : t.peptideDedupHint;
+const peptideAbout = (t: UiStrings, kind: PeptideId) =>
+  kind === 'periods' ? t.peptidePeriodsAbout : kind === 'gather' ? t.peptideGatherAbout : t.peptideDedupAbout;
 
 /**
  * An urchin: a round body with spikes, a little angular, so it does not read as a corpus card.
- * Dedup has a full centre (one of each); periods have a ring of bars (time cut in pieces).
+ * Dedup has a full centre (one of each); periods have a row of bars (time cut in pieces); gather holds three dots (several in one).
  */
 export const PeptideIcon: React.FC<{ size?: number; kind?: PeptideId }> = ({ size = 30, kind = 'dedup' }) => {
-  const spikes = kind === 'periods' ? 9 : 12;
+  const spikes = kind === 'periods' ? 9 : kind === 'gather' ? 10 : 12;
   const c = 20;
   const pts: string[] = [];
   for (let i = 0; i < spikes * 2; i++) {
@@ -48,6 +56,12 @@ export const PeptideIcon: React.FC<{ size?: number; kind?: PeptideId }> = ({ siz
       <polygon points={pts.join(' ')} />
       {kind === 'periods' ? (
         [-5, 0, 5].map((dx) => <rect key={dx} x={c + dx - 1.5} y={c - 6} width={3} height={12} rx={1} />)
+      ) : kind === 'gather' ? (
+        [
+          [0, -4.5],
+          [-4.5, 3],
+          [4.5, 3],
+        ].map(([dx, dy]) => <circle key={`${dx},${dy}`} cx={c + dx} cy={c + dy} r={3} />)
       ) : (
         <circle cx={c} cy={c} r={7} />
       )}
@@ -57,8 +71,8 @@ export const PeptideIcon: React.FC<{ size?: number; kind?: PeptideId }> = ({ siz
 
 /** What a peptide is and does, shown on a click on it. */
 export const PeptideStory: React.FC<{ t: UiStrings; kind: PeptideId; onClose: () => void }> = ({ t, kind, onClose }) => {
-  const name = kind === 'periods' ? t.peptidePeriodsName : t.peptideDedupName;
-  const about = kind === 'periods' ? t.peptidePeriodsAbout : t.peptideDedupAbout;
+  const name = peptideName(t, kind);
+  const about = peptideAbout(t, kind);
   return (
     <div className="corpus-map-peptide-story" role="dialog" aria-label={name}>
       <div className="corpus-map-combine-head">
@@ -448,6 +462,81 @@ export const PeriodBox: React.FC<{
           )}
         </>
       )}
+    </div>
+  );
+};
+
+/**
+ * The gather peptide's own box, opened by a click on it while it holds corpora: what it has gathered,
+ * a name, and the two ways to end: make a family of them, or compare them at once. Either puts the peptide out.
+ */
+export const GatherBox: React.FC<{
+  t: UiStrings;
+  members: MapNode[];
+  maxCompare: number;
+  onRemove: (id: string) => void;
+  onMake: (label: string) => void;
+  onUse: () => void;
+  onOff: () => void;
+  onClose: () => void;
+}> = ({ t, members, maxCompare, onRemove, onMake, onUse, onOff, onClose }) => {
+  const [name, setName] = useState('');
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const total = members.reduce((a, m) => a + m.choice.corpus.size, 0);
+  const max = Math.max(1, ...members.map((m) => m.choice.corpus.size));
+  const enough = members.length >= 2;
+  return (
+    <div className="corpus-map-peptide-story corpus-map-gather" role="dialog" aria-label={t.peptideGatherName}>
+      <div className="corpus-map-combine-head">
+        <strong>
+          <PeptideIcon size={18} kind="gather" /> {t.familyPicked(members.length)}
+        </strong>
+        <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={onClose}>
+          ×
+        </button>
+      </div>
+      <div className="family-parts">
+        <ul>
+          {members.map((m) => (
+            <li key={m.id}>
+              <button type="button" title={t.gatherRemove} aria-label={`${t.gatherRemove}: ${m.choice.label}`} onClick={() => onRemove(m.id)}>
+                <span className="family-parts-label">{m.choice.label}</span>
+                <span className="family-parts-bar" aria-hidden="true">
+                  <span style={{ width: `${(100 * m.choice.corpus.size) / max}%` }} />
+                </span>
+                <span className="muted family-parts-size">{fmt(m.choice.corpus.size)}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="muted">{enough ? t.gatherTotal(fmt(total)) : t.gatherNeedsTwo}</p>
+      <label className="corpus-map-selbar-name">
+        {t.gatherNameLabel}{' '}
+        <input value={name} placeholder={t.familyDefaultName(members.length)} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <div className="corpus-flower-actions family-delete-actions">
+        <button type="button" className="btn-secondary" onClick={onOff}>
+          {t.gatherOff}
+        </button>
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={!enough}
+          title={members.length > maxCompare ? t.familyCompareFirst(maxCompare) : undefined}
+          onClick={onUse}
+        >
+          {t.corpusMapUse}
+        </button>
+        <button type="button" className="btn-primary" disabled={!enough} onClick={() => onMake(name.trim() || t.familyDefaultName(members.length))}>
+          {t.familyMake}
+        </button>
+      </div>
     </div>
   );
 };

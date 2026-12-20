@@ -4590,10 +4590,9 @@ html {
   flex-wrap: wrap;
   margin-bottom: 0.5rem;
 }
-.corpus-map-intro {
-  margin: 0;
-  flex: 1 1 20rem;
-  font-size: 0.9rem;
+/* The peptides take the free room in the head, so the buttons stand at the right end. */
+.corpus-map-head .corpus-map-peptides {
+  flex: 1 1 auto;
 }
 .corpus-map {
   position: relative;
@@ -5238,6 +5237,31 @@ html {
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   transform: scale(1.12);
 }
+.corpus-map-peptide.charged {
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.corpus-map-peptide-count {
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+.corpus-map-gather .family-parts {
+  margin: 0.5rem 0;
+}
+.corpus-map-gather .family-parts li button {
+  grid-template-columns: minmax(0, 1fr) 4rem auto auto;
+}
+.corpus-map-gather .corpus-map-selbar-name {
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+}
 .corpus-map-peptide.lifted {
   opacity: 0.35;
   cursor: grabbing;
@@ -5380,7 +5404,7 @@ html {
   border-bottom: 1px solid var(--border);
 }
 
-.corpus-map-node.picked {
+.corpus-map-node.gathered {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
@@ -5393,25 +5417,6 @@ html {
 }
 .corpus-map-edge.family.lit {
   stroke-opacity: 1;
-}
-.corpus-map-selbar {
-  position: absolute;
-  left: 50%;
-  top: 0.6rem;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  width: max-content;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: calc(100% - 1.5rem);
-  padding: 0.4rem 0.5rem 0.4rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
-  font-size: 0.85rem;
 }
 .corpus-map-selbar-name input {
   width: 14rem;
