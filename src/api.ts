@@ -2599,15 +2599,14 @@ export async function corpusFromHits(
   baseUrl: string,
   parsed: ParsedQuery,
   corpus: ActiveCorpus,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** The collection to search, when it is not the app's own (a whole collection on the corpus map). */
+  doctype?: string[]
 ): Promise<{ corpusToken: string; size: number; ms: number }> {
   const t0 = performance.now();
   const { corpus: eff } = await resolveEffectiveCorpus(baseUrl, parsed, corpus, signal);
-  const { data } = await fetchNearCount(
-    baseUrl,
-    buildNearQueryPayload(parsed, eff, { returnCorpus: true, maxCorpusDocs: HITS_CORPUS_MAX }),
-    signal
-  );
+  const payload = buildNearQueryPayload(parsed, eff, { returnCorpus: true, maxCorpusDocs: HITS_CORPUS_MAX });
+  const { data } = await fetchNearCount(baseUrl, doctype ? { ...payload, doctype } : payload, signal);
   if (!data.corpusToken || data.docs === 0) throw new Error('No documents with hits.');
   return {
     corpusToken: data.corpusToken,

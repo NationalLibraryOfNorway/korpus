@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-21.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-21.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-21.2',
+    date: '2026-12-21',
+    title: { no: 'Bygg i blomsten, og valg på kartet', nn: 'Bygg i blomen, og val på kartet', en: 'Build in the flower, and options on the map' },
+    items: {
+      no: [
+        'Blomsten har fått en gren, «Bygg», som sprer seg ut til feltene (år, forfatter, emne …) og til «Innhold»: skriv et søkeuttrykk, og det nye korpuset blir dokumentene som har treff på det.',
+        '«Bruk i søket», «Endre navn», «Del», «Skjul» og «Fjern» står rett på blomsten som før.',
+        'Korpuskartet har fått valgknappen ved siden av visningsflisen, som de andre visningene. Der ligger «Visning», «Bygg korpus …», «Tilbake» og de skjulte korpusene.',
+      ],
+      nn: [
+        'Blomen har fått ei grein, «Bygg», som spreier seg ut til felta (år, forfattar, emne …) og til «Innhald»: skriv eit søkjeuttrykk, og det nye korpuset blir dokumenta som har treff på det.',
+        '«Bruk i søket», «Endre namn», «Del», «Skjul» og «Fjern» står rett på blomen som før.',
+        'Korpuskartet har fått valknappen ved sida av visningsflisa, som dei andre visingane. Der ligg «Vising», «Bygg korpus …», «Tilbake» og dei skjulte korpusa.',
+      ],
+      en: [
+        'The flower has a branch, «Build», that spreads into the fields (year, author, subject …) and «Content»: type a search expression, and the new corpus is the documents with hits for it.',
+        '«Use in search», «Rename», «Share», «Hide» and «Remove» stand on the flower as before.',
+        'The corpus map has the options button beside the view tile, like the other views. It holds «View», «Build corpus …», «Back» and the hidden corpora.',
+      ],
+    },
+  },
   {
     version: '2026-12-21.1',
     date: '2026-12-21',

@@ -98,6 +98,10 @@ export interface UiStrings {
   bookReaderAddTitle: string;
   corpusMapBuild: string;
   corpusMapShare: string;
+  corpusMapBuildPetal: string;
+  corpusMapContent: string;
+  corpusMapContentHint: string;
+  corpusMapContentNote: string;
   corpusMapShareHint: string;
   corpusMapBack: string;
   corpusMapUse: string;
@@ -177,6 +181,7 @@ export interface UiStrings {
   corpusMapHide: string;
   corpusMapHiddenNote: (label: string) => string;
   corpusMapShelf: string;
+  corpusMapShelfEmpty: string;
   corpusMapUnhide: (label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
@@ -656,6 +661,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     bookReaderAddTitle: 'Legger boka i leselista i Tilereflow (åpnes i egen fane)',
     corpusMapBuild: 'Bygg korpus …',
     corpusMapShare: 'Del',
+    corpusMapBuildPetal: 'Bygg',
+    corpusMapContent: 'Innhold',
+    corpusMapContentHint: 'krig, NEAR(skib storm, 10) …',
+    corpusMapContentNote: 'Dokumentene som har treff på søkeuttrykket (vindu ±5).',
     corpusMapShareHint: 'Korpuset deles som en liten fil med tokenet, som kan lastes inn igjen med + i søkefeltet.',
     corpusMapBack: 'Tilbake uten å bytte',
     corpusMapUse: 'Bruk i søket',
@@ -748,6 +757,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapHide: 'Skjul',
     corpusMapHiddenNote: (label) => `«${label}» og alt laget av det er lagt på hylla over kartet.`,
     corpusMapShelf: 'Skjult:',
+    corpusMapShelfEmpty: 'ingen korpus er skjult',
     corpusMapUnhide: (label) => `Vis «${label}» igjen`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
@@ -1337,6 +1347,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     bookReaderAddTitle: 'Adds the book to the reading list in Tilereflow (opens in a new tab)',
     corpusMapBuild: 'Build corpus …',
     corpusMapShare: 'Share',
+    corpusMapBuildPetal: 'Build',
+    corpusMapContent: 'Content',
+    corpusMapContentHint: 'war, NEAR(ship storm, 10) …',
+    corpusMapContentNote: 'The documents with hits for the search expression (window ±5).',
     corpusMapShareHint: 'The corpus is shared as a small file with its token, which can be loaded again with + in the search field.',
     corpusMapBack: 'Back without changing',
     corpusMapUse: 'Use in search',
@@ -1429,6 +1443,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapHide: 'Hide',
     corpusMapHiddenNote: (label) => `“${label}” and everything made from it are on the shelf above the map.`,
     corpusMapShelf: 'Hidden:',
+    corpusMapShelfEmpty: 'no corpora are hidden',
     corpusMapUnhide: (label) => `Show “${label}” again`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',

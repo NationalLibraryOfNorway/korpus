@@ -4848,6 +4848,34 @@ html {
   color: var(--surface);
   font-weight: 600;
 }
+/* «Bygg» is a branch: its own petals fan out from it, and the others step back while it is open. */
+.corpus-flower-petal.build {
+  font-weight: 600;
+}
+.corpus-flower-petal.build::after {
+  content: ' ›';
+  color: var(--accent);
+}
+.corpus-flower-petal.build.open::after {
+  content: ' ‹';
+}
+.corpus-flower-petal.dim {
+  opacity: 0.45;
+}
+.corpus-flower-petal.sub {
+  min-height: 30px;
+  padding: 0.2rem 0.65rem;
+  border-style: dashed;
+  font-size: 0.76rem;
+  z-index: 9;
+}
+.corpus-flower-petal.sub.content {
+  border-style: solid;
+}
+.corpus-flower-stems line.branch {
+  stroke-opacity: 0.6;
+  stroke-dasharray: 3 3;
+}
 @keyframes corpus-flower-in {
   from {
     opacity: 0;

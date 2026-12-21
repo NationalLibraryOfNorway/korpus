@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { buildCorpusRequest, fetchCorpusFacets } from '../api';
+import { buildCorpusRequest, corpusFromHits, fetchCorpusFacets, parseSearchQuery } from '../api';
 import { CompareCorpus, WHOLE_COLLECTION_PREFIX, corpusNode } from '../compare';
 import { UiStrings } from '../i18n';
 
 /**
- * The metadata flower: petals around a corpus card, one per field that fits its collection.
- * A petal opens a small field beside it; each choice is counted inside the corpus at once
- * (one /corpus call) and shown as a ghost card, and Enter makes it a new corpus under this one.
+ * The corpus flower: petals around a corpus card. «Bygg» is a branch that spreads into the fields
+ * that fit its collection, plus «Innhold» (a search expression the documents must have hits for);
+ * the other petals (use, rename, share, hide, remove) act at once or open a small card.
+ * A field opens a small card beside its petal; each choice is counted inside the corpus at once
+ * (one /corpus call, or /near_query with returnCorpus for content) and shown as a ghost card,
+ * and «Lag korpuset» makes it a new corpus under this one.
  */
 
 export type FlowerField =
@@ -78,6 +81,53 @@ export function petalCard(pos: { x: number; y: number } | null, mapWidth: number
   };
 }
 
+/** The small cards a petal can open. */
+type OpenCard = FlowerField | 'content' | 'rename' | 'remove' | 'share';
+
+/** The «Bygg» branch: its petals fan out from the build petal, away from the card, inside the map. */
+function branchLayout(
+  n: number,
+  from: { x: number; y: number },
+  cx: number,
+  cy: number,
+  mapWidth: number,
+  mapHeight: number
+) {
+  // Direction from the card to the build petal, in the flattened circle the petals stand on.
+  const dir = Math.atan2((from.y - cy) / 0.8, (from.x - cx) / 1.35);
+  const spread = Math.min(200, 32 * (n - 1));
+  return Array.from({ length: n }, (_, i) => {
+    const a = dir + (((n > 1 ? i / (n - 1) : 0.5) - 0.5) * spread * Math.PI) / 180;
+    return {
+      x: Math.min(mapWidth - 60, Math.max(60, from.x + Math.cos(a) * 120)),
+      y: Math.min(mapHeight - 20, Math.max(20, from.y + Math.sin(a) * 78)),
+    };
+  });
+}
+
+/** «Innhold»: a search expression; the new corpus is the documents with hits for it. */
+const ContentInput: React.FC<{ t: UiStrings; onCount: (expr: string) => void }> = ({ t, onCount }) => {
+  const [expr, setExpr] = useState('');
+  return (
+    <form
+      className="field-stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (expr.trim()) onCount(expr.trim());
+      }}
+    >
+      <label>
+        {t.corpusMapContent}
+        <input autoFocus value={expr} placeholder={t.corpusMapContentHint} onChange={(e) => setExpr(e.target.value)} />
+      </label>
+      <span className="muted corpus-flower-origin">{t.corpusMapContentNote}</span>
+      <button type="submit" className="btn-secondary" disabled={!expr.trim()}>
+        {t.corpusMapCount}
+      </button>
+    </form>
+  );
+};
+
 /** Capitalises the first letter, as the metadata index stores names and subjects. */
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -107,7 +157,9 @@ export const CorpusFlower: React.FC<{
   onClose: () => void;
 }> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, onHide, onShare, onDownload, origin, onGhost, onCreate, onClose }) => {
   const fields = flowerFields(choice.doctype);
-  const [open, setOpen] = useState<FlowerField | 'rename' | 'remove' | 'share' | null>(null);
+  const [open, setOpen] = useState<OpenCard | null>(null);
+  /** Whether the «Bygg» branch is spread out. */
+  const [branch, setBranch] = useState(false);
   const [newName, setNewName] = useState(choice.label);
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [counting, setCounting] = useState(false);
@@ -115,15 +167,19 @@ export const CorpusFlower: React.FC<{
   const seq = useRef(0);
 
   // Petals on a circle; near the top edge on the lower half only, so none is cut off.
-  const petals: { id: 'use' | 'rename' | 'remove' | 'hide' | 'share' | FlowerField }[] = [
+  const petals: { id: 'use' | 'build' | 'rename' | 'remove' | 'hide' | 'share' }[] = [
     { id: 'use' },
+    { id: 'build' },
     ...(onRename ? [{ id: 'rename' as const }] : []),
     ...(onShare ? [{ id: 'share' as const }] : []),
-    ...fields.map((f) => ({ id: f })),
     ...(onHide ? [{ id: 'hide' as const }] : []),
     ...(onRemove ? [{ id: 'remove' as const }] : []),
   ];
   const petalPos = petalLayout(petals.length, x, y, mapWidth, mapHeight);
+  // The branch: the fields and «Innhold» fan out from «Bygg», away from the card.
+  const subs: (FlowerField | 'content')[] = [...fields, 'content'];
+  const buildPos = petalPos[petals.findIndex((p) => p.id === 'build')];
+  const subPos = branchLayout(subs.length, buildPos, x, y, mapWidth, mapHeight);
 
   const count = async (c: FlowerChoice) => {
     const my = ++seq.current;
@@ -144,7 +200,33 @@ export const CorpusFlower: React.FC<{
     }
   };
 
-  const openField = (f: FlowerField | 'rename' | 'remove' | 'share') => {
+  const countContent = async (expr: string) => {
+    const my = ++seq.current;
+    setCounting(true);
+    setError(null);
+    const base = choice.id.startsWith(WHOLE_COLLECTION_PREFIX) ? t.doctypeName(choice.doctype[0]) : choice.label;
+    const label = `${base} · «${expr}»`;
+    try {
+      const parsed = parseSearchQuery(expr, 5, true);
+      const r = await corpusFromHits(baseUrl, parsed, choice.corpus, undefined, choice.doctype);
+      if (my !== seq.current) return;
+      const g = { label, size: r.size, corpusToken: r.corpusToken };
+      setGhost(g);
+      onGhost(g);
+    } catch (err) {
+      if (my !== seq.current) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      // No document with a hit is an answer, not a failure.
+      if (msg.startsWith('No documents')) {
+        setGhost({ label, size: 0, corpusToken: '' });
+        onGhost(null);
+      } else setError(msg);
+    } finally {
+      if (my === seq.current) setCounting(false);
+    }
+  };
+
+  const openField = (f: OpenCard) => {
     setOpen((cur) => (cur === f ? null : f));
     setGhost(null);
     onGhost(null);
@@ -156,15 +238,17 @@ export const CorpusFlower: React.FC<{
         if (open) {
           setOpen(null);
           onGhost(null);
-        } else onClose();
+        } else if (branch) setBranch(false);
+        else onClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, onGhost]);
+  }, [open, branch, onClose, onGhost]);
 
   const openIdx = open ? petals.findIndex((p) => p.id === open) : -1;
-  const fieldPos = openIdx >= 0 ? petalPos[openIdx] : null;
+  const subIdx = open ? subs.indexOf(open as FlowerField | 'content') : -1;
+  const fieldPos = openIdx >= 0 ? petalPos[openIdx] : subIdx >= 0 && branch ? subPos[subIdx] : null;
   // The field card stands beside its petal, inside the map.
   const { left: cardLeft, top: cardTop, width: cardW } = petalCard(fieldPos, mapWidth, mapHeight);
 
@@ -174,29 +258,60 @@ export const CorpusFlower: React.FC<{
         {petalPos.map((p, i) => (
           <line key={i} x1={x} y1={y} x2={p.x} y2={p.y} />
         ))}
+        {branch && subPos.map((p, i) => <line key={`b${i}`} className="branch" x1={buildPos.x} y1={buildPos.y} x2={p.x} y2={p.y} />)}
       </svg>
       {petals.map((p, i) => (
         <button
           key={p.id}
           type="button"
-          className={['corpus-flower-petal', p.id === 'use' ? 'use' : '', p.id === 'remove' ? 'remove' : '', open === p.id ? 'open' : ''].join(' ')}
+          className={[
+            'corpus-flower-petal',
+            p.id === 'use' ? 'use' : '',
+            p.id === 'build' ? 'build' : '',
+            p.id === 'remove' ? 'remove' : '',
+            open === p.id || (p.id === 'build' && branch) ? 'open' : '',
+            branch && p.id !== 'build' ? 'dim' : '',
+          ].join(' ')}
           style={{ left: petalPos[i].x, top: petalPos[i].y }}
-          aria-expanded={p.id === 'use' || p.id === 'hide' ? undefined : open === p.id}
-          onClick={() => (p.id === 'use' ? onUse() : p.id === 'hide' ? onHide?.() : openField(p.id))}
+          aria-expanded={p.id === 'use' || p.id === 'hide' ? undefined : p.id === 'build' ? branch : open === p.id}
+          onClick={() => {
+            if (p.id === 'use') onUse();
+            else if (p.id === 'hide') onHide?.();
+            else if (p.id === 'build') {
+              setBranch((v) => !v);
+              if (open) openField(open);
+            } else {
+              setBranch(false);
+              openField(p.id);
+            }
+          }}
         >
           {p.id === 'use'
             ? t.corpusMapUse
-            : p.id === 'hide'
-              ? t.corpusMapHide
-              : p.id === 'rename'
-                ? t.corpusMapRename
-                : p.id === 'share'
-                  ? t.corpusMapShare
-                : p.id === 'remove'
-                  ? t.corpusMapRemove
-                  : t.corpusMapField[p.id]}
+            : p.id === 'build'
+              ? t.corpusMapBuildPetal
+              : p.id === 'hide'
+                ? t.corpusMapHide
+                : p.id === 'rename'
+                  ? t.corpusMapRename
+                  : p.id === 'share'
+                    ? t.corpusMapShare
+                    : t.corpusMapRemove}
         </button>
       ))}
+      {branch &&
+        subs.map((f, i) => (
+          <button
+            key={f}
+            type="button"
+            className={['corpus-flower-petal', 'sub', f === 'content' ? 'content' : '', open === f ? 'open' : ''].join(' ')}
+            style={{ left: subPos[i].x, top: subPos[i].y }}
+            aria-expanded={open === f}
+            onClick={() => openField(f)}
+          >
+            {f === 'content' ? t.corpusMapContent : t.corpusMapField[f]}
+          </button>
+        ))}
       {open === 'rename' && fieldPos && onRename && (
         <form
           className="corpus-flower-card field-stack"
@@ -246,7 +361,22 @@ export const CorpusFlower: React.FC<{
           </div>
         </div>
       )}
-      {open && open !== 'rename' && open !== 'remove' && open !== 'share' && fieldPos && (
+      {open === 'content' && fieldPos && (
+        <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapContent}>
+          <ContentInput t={t} onCount={(expr) => void countContent(expr)} />
+          <div className="corpus-flower-result" role="status">
+            {counting && <span className="muted">{t.corpusMapCountingShort}</span>}
+            {!counting && error && <span className="error-text">{error}</span>}
+            {!counting && !error && ghost && ghost.size === 0 && <span className="muted">{t.corpusMapNoDocs}</span>}
+            {!counting && !error && ghost && ghost.size > 0 && (
+              <button type="button" className="btn-primary corpus-flower-make" onClick={() => onCreate(ghost)}>
+                {t.corpusMapMake(fmt(ghost.size))}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {open && open !== 'rename' && open !== 'remove' && open !== 'share' && open !== 'content' && fieldPos && (
         <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapField[open]}>
           <FieldInput
             key={open}

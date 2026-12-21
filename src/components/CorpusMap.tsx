@@ -8,6 +8,7 @@ import { CorpusFlower, Ghost } from './CorpusFlower';
 import { FamilyFlower } from './FamilyFlower';
 import { DedupBox, GatherBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox, peptideHint, peptideName } from './Peptides';
 import { ViewTileSlot } from '../ViewTileSlot';
+import { ToolPill } from '../PillMode';
 import { DialogPanel } from './DialogPanel';
 
 /**
@@ -724,6 +725,9 @@ export const CorpusMap: React.FC<{
     <div className="corpus-map-panel">
       <div className="panel-head corpus-map-head">
         <ViewTileSlot />
+      </div>
+      {/* The map's options: the commands one needs now and then, and the hidden corpora. */}
+      <ToolPill id="corpus-map-options" label={t.pillOptions}>
         <div className="corpus-map-actions">
           <button
             type="button"
@@ -748,10 +752,9 @@ export const CorpusMap: React.FC<{
             </button>
           )}
         </div>
-      </div>
-      {hiddenRoots.length > 0 && (
         <div className="corpus-map-shelf" role="group" aria-label={t.corpusMapShelf}>
           <span className="muted">{t.corpusMapShelf}</span>
+          {hiddenRoots.length === 0 && <span className="muted">{t.corpusMapShelfEmpty}</span>}
           {hiddenRoots.map((id) => {
             const n = allById.get(id);
             const f = families.find((x) => x.id === id);
@@ -772,7 +775,7 @@ export const CorpusMap: React.FC<{
             );
           })}
         </div>
-      )}
+      </ToolPill>
       {viewOpen && (
         <DialogPanel
           title={t.corpusMapView}
