@@ -67,7 +67,9 @@ import { DispersionView } from './components/DispersionView';
 import { InspectCorpusView } from './components/InspectCorpusView';
 import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
 import { CorpusFamily, loadFamilies, newFamilyId, saveFamilies } from './corpusFamilies';
-import { SAVED_CORPORA_MAX, loadStores, writeAll } from './corpusStore';
+import { SAVED_CORPORA_MAX, loadStores, loadWordListStore, writeAll } from './corpusStore';
+import { WordList, expandWordLists, loadLocalWordLists, saveLocalWordLists } from './wordLists';
+import { WordListsView } from './components/WordListsView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
@@ -103,8 +105,10 @@ function resolveBucket(choice: TrendBucketChoice, dates: { from: string; to: str
   return dates.from && dates.to ? autoBucket(dates.from, dates.to) : 'year';
 }
 
-type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect' | 'corpusmap';
-const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect', 'corpusmap'];
+type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect' | 'corpusmap' | 'wordlists';
+const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect', 'corpusmap', 'wordlists'];
+/** Views of things one keeps (corpora, word lists), not of search results: a search from them runs in the last view of results. */
+const isKeepTab = (id: TabId) => id === 'corpusmap' || id === 'wordlists';
 
 /** The last view and corpus are remembered, so the next visit's first search lands where the last one left off. */
 const LAST_TAB_KEY = 'neo-dhlab-last-tab';
@@ -488,6 +492,31 @@ export const App: React.FC = () => {
       saveFamilies(families);
     }
   }, [families, storeMode]);
+  // Word lists: their own store, loaded once the corpora have answered.
+  const [wordLists, setWordLists] = useState<WordList[]>(loadLocalWordLists);
+  const [wordListMode, setWordListMode] = useState<'pending' | 'idb' | 'local'>('pending');
+  useEffect(() => {
+    if (storeMode === 'pending' || wordListMode !== 'pending') return;
+    if (storeMode === 'local') {
+      setWordListMode('local');
+      return;
+    }
+    void loadWordListStore(loadLocalWordLists()).then((r) => {
+      if (r) {
+        setWordLists(r);
+        setWordListMode('idb');
+      } else {
+        setWordListMode('local');
+      }
+    });
+  }, [storeMode, wordListMode]);
+  useEffect(() => {
+    if (wordListMode === 'idb') {
+      void writeAll('wordlists', wordLists).catch(() => saveLocalWordLists(wordLists));
+    } else if (wordListMode === 'local') {
+      saveLocalWordLists(wordLists);
+    }
+  }, [wordLists, wordListMode]);
   // Ready-made corpora: a tick that redraws once tokens arrive.
   const [presetTick, setPresetTick] = useState(0);
   // With no recent corpora yet, build the starter presets for the quick picker in the background.
@@ -510,6 +539,12 @@ export const App: React.FC = () => {
 
   // Active option tab ABOVE the search input
   const [activeTab, setActiveTab] = useState<TabId>(loadLastTab);
+  // The last view of search results, where a search from the corpus map or the word lists runs.
+  const lastResultTab = useRef<TabId>(isKeepTab(loadLastTab()) ? 'trends' : loadLastTab());
+  useEffect(() => {
+    if (!isKeepTab(activeTab)) lastResultTab.current = activeTab;
+  }, [activeTab]);
+  const resultTab = (): TabId => (mapReturn && !isKeepTab(mapReturn.tab) ? mapReturn.tab : lastResultTab.current);
   useEffect(() => {
     try {
       localStorage.setItem(LAST_TAB_KEY, activeTab);
@@ -771,8 +806,9 @@ export const App: React.FC = () => {
   }, []);
 
   const allParsedList = useMemo(
-    () => withCaseSensitive(parseMultiSearchQuery(queryText, windowSize, symmetric), caseSensitive),
-    [queryText, windowSize, symmetric, caseSensitive]
+    () =>
+      withCaseSensitive(parseMultiSearchQuery(expandWordLists(queryText, wordLists), windowSize, symmetric), caseSensitive),
+    [queryText, windowSize, symmetric, caseSensitive, wordLists]
   );
 
   const anyParseError = useMemo(
@@ -1502,7 +1538,7 @@ export const App: React.FC = () => {
     setSelectedConcQuery(null);
     setSelectedCollQuery(null);
     // A search from the corpus map runs in the view the map was opened from.
-    const tab = activeTab === 'corpusmap' ? (mapReturn?.tab ?? 'trends') : activeTab;
+    const tab = isKeepTab(activeTab) ? resultTab() : activeTab;
     if (tab !== activeTab) {
       setActiveTab(tab);
       setMapReturn(null);
@@ -1520,10 +1556,10 @@ export const App: React.FC = () => {
     rememberQuery(q);
     setSelectedConcQuery(null);
     setSelectedCollQuery(null);
-    const nextList = withCaseSensitive(parseMultiSearchQuery(q, windowSize, symmetric), caseSensitive).filter(
+    const nextList = withCaseSensitive(parseMultiSearchQuery(expandWordLists(q, wordLists), windowSize, symmetric), caseSensitive).filter(
       (p) => p.terms.length > 0
     );
-    const tab = activeTab === 'corpusmap' ? (mapReturn?.tab ?? 'trends') : activeTab;
+    const tab = isKeepTab(activeTab) ? resultTab() : activeTab;
     if (tab !== activeTab) {
       setActiveTab(tab);
       setMapReturn(null);
@@ -1618,7 +1654,7 @@ export const App: React.FC = () => {
     for (const p of PRESET_CORPORA) {
       if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
     }
-    if (activeTab !== 'corpusmap') setMapReturn({ tab: activeTab, searched: hasSearched });
+    if (!isKeepTab(activeTab)) setMapReturn({ tab: activeTab, searched: hasSearched });
     setComposerSheet(null);
     setHasSearched(true);
     setActiveTab('corpusmap');
@@ -1799,7 +1835,8 @@ export const App: React.FC = () => {
 
   // The corpora first (what one has), set apart by a line from the views of words in them.
   const tabs: { id: TabId; label: string; icon: string; divider?: boolean }[] = [
-    { id: 'corpusmap', label: t.tabCorpusMap, icon: '◈', divider: true },
+    { id: 'corpusmap', label: t.tabCorpusMap, icon: '◈' },
+    { id: 'wordlists', label: t.tabWordLists, icon: '❝', divider: true },
     { id: 'overview', label: t.tabCounts, icon: '∑' },
     { id: 'trends', label: t.tabTrends, icon: '📈' },
     { id: 'concordance', label: t.tabConcordance, icon: '≡' },
@@ -2661,6 +2698,12 @@ export const App: React.FC = () => {
                         : []
                     }
                   />
+                </div>
+              )}
+
+              {activeTab === 'wordlists' && (
+                <div role="region" aria-label={viewLabel('wordlists')}>
+                  <WordListsView t={t} lists={wordLists} onChange={setWordLists} onSearch={(q) => handleSelectQuery(q)} />
                 </div>
               )}
 

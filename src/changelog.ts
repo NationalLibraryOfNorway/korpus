@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-21.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-21.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-21.4',
+    date: '2026-12-21',
+    title: { no: 'Ordlister', nn: 'Ordlister', en: 'Word lists' },
+    items: {
+      no: [
+        'Ny visning, «Ordlister», rett etter Korpuskart. En ordliste har et navn og én post per linje: et ord, en frase, et ord med former («sove: sover, sov, sovet»), en vekt («krig ; 12.4») eller et søkeuttrykk («fredsavtale = NEAR(fred avtale, 5)»).',
+        'Bruk lista i søkefeltet: @navn søker hver post for seg, @@navn søker hele lista som én gruppe, og @navn inne i et uttrykk, som NEAR(@navn natt, 3), blir én gruppe der.',
+        'Ordlistene lagres i nettleseren sammen med korpusene, og kan lastes opp og ned som tabeller (TSV).',
+      ],
+      nn: [
+        'Ny vising, «Ordlister», rett etter Korpuskart. Ei ordliste har eit namn og éin post per linje: eit ord, ei frase, eit ord med former («sove: søv, sov»), ei vekt («krig ; 12.4») eller eit søkjeuttrykk («fredsavtale = NEAR(fred avtale, 5)»).',
+        'Bruk lista i søkjefeltet: @namn søkjer kvar post for seg, @@namn søkjer heile lista som éi gruppe, og @namn inne i eit uttrykk, som NEAR(@namn natt, 3), blir éi gruppe der.',
+        'Ordlistene blir lagra i nettlesaren saman med korpusa, og kan lastast opp og ned som tabellar (TSV).',
+      ],
+      en: [
+        'A new view, «Word lists», right after the corpus map. A word list has a name and one entry per line: a word, a phrase, a word with forms («sleep: sleeps, slept»), a weight («war ; 12.4») or a search expression («peace deal = NEAR(peace deal, 5)»).',
+        'Use the list in the search field: @name searches each entry on its own, @@name searches the whole list as one group, and @name inside an expression, such as NEAR(@name night, 3), becomes one group there.',
+        'Word lists are kept in the browser with the corpora, and can be uploaded and downloaded as tables (TSV).',
+      ],
+    },
+  },
   {
     version: '2026-12-21.3',
     date: '2026-12-21',

@@ -80,6 +80,28 @@ export interface UiStrings {
   tabDispersion: string;
   tabDocuments: string;
   tabCorpusMap: string;
+  tabWordLists: string;
+  wordListCount: (n: number) => string;
+  wordListNew: string;
+  wordListNewName: string;
+  wordListUpload: string;
+  wordListEmpty: string;
+  wordListFormatTitle: string;
+  wordListFormat: string;
+  wordListEntries: (n: number) => string;
+  wordListKind: (k: 'words' | 'forms' | 'weighted' | 'expressions') => string;
+  wordListName: string;
+  wordListHandleNote: (h: string) => string;
+  wordListClash: (h: string) => string;
+  wordListEntriesLabel: string;
+  wordListSource: (kind: string, corpus?: string, query?: string, measure?: string) => string;
+  wordListPreview: string;
+  wordListSearchEach: string;
+  wordListSearchGroup: string;
+  wordListDownload: string;
+  wordListDelete: string;
+  wordListDeleteConfirm: string;
+  wordListCancel: string;
   concPageBtn: string;
   concPageBtnTitle: string;
   concPageFinding: string;
@@ -644,6 +666,31 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabDispersion: 'Narrative buer',
     tabDocuments: 'Dokumenter',
     tabCorpusMap: 'Korpuskart',
+    tabWordLists: 'Ordlister',
+    wordListCount: (n) => (n === 1 ? '1 ordliste' : `${n.toLocaleString('nb-NO')} ordlister`),
+    wordListNew: 'Ny ordliste',
+    wordListNewName: 'ordliste',
+    wordListUpload: 'Last opp …',
+    wordListEmpty: 'Ingen ordlister ennå. En ordliste har et navn og brukes i søkefeltet som @navn. Skriv én post per linje:',
+    wordListFormatTitle: 'Slik skrives en ordliste',
+    wordListFormat: 'sove\ngod morgen\nsove: sover, sov, sovet\nkrig ; 12.4\nfredsavtale = NEAR(fred avtale, 5)\n# linjer med # hoppes over',
+    wordListEntries: (n) => (n === 1 ? '1 post' : `${n.toLocaleString('nb-NO')} poster`),
+    wordListKind: (k) => ({ words: 'ord', forms: 'med former', weighted: 'vektet', expressions: 'søkeuttrykk' })[k],
+    wordListName: 'Navn',
+    wordListHandleNote: (h) => `I søkefeltet: @${h} (hver post for seg) eller @@${h} (alle som én gruppe)`,
+    wordListClash: (h) => `En annen ordliste heter også @${h}. Gi denne et annet navn.`,
+    wordListEntriesLabel: 'Poster',
+    wordListSource: (kind, corpus, query, measure) =>
+      [{ upload: 'Lastet opp', collocations: 'Fra kollokasjoner', cluster: 'Fra en klynge' }[kind] ?? kind, corpus && `korpus: ${corpus}`, query && `søk: ${query}`, measure && `vekt: ${measure}`]
+        .filter(Boolean)
+        .join(' · '),
+    wordListPreview: 'Blir søkt som',
+    wordListSearchEach: 'Søk, hver post for seg',
+    wordListSearchGroup: 'Søk som én gruppe',
+    wordListDownload: 'Last ned (TSV)',
+    wordListDelete: 'Slett …',
+    wordListDeleteConfirm: 'Slett ordlista',
+    wordListCancel: 'Avbryt',
     concPageBtn: 'Side',
     concPageBtnTitle: 'Vis treffet på originalsiden',
     concPageFinding: 'Leter etter treffet på siden …',
@@ -1331,6 +1378,31 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     tabDispersion: 'Narrative arcs',
     tabDocuments: 'Documents',
     tabCorpusMap: 'Corpus map',
+    tabWordLists: 'Word lists',
+    wordListCount: (n) => (n === 1 ? '1 word list' : `${n.toLocaleString('en-GB')} word lists`),
+    wordListNew: 'New word list',
+    wordListNewName: 'word list',
+    wordListUpload: 'Upload …',
+    wordListEmpty: 'No word lists yet. A word list has a name and is used in the search field as @name. Write one entry per line:',
+    wordListFormatTitle: 'How to write a word list',
+    wordListFormat: 'sleep\ngood morning\nsleep: sleeps, slept, sleeping\nwar ; 12.4\npeace deal = NEAR(peace deal, 5)\n# lines starting with # are skipped',
+    wordListEntries: (n) => (n === 1 ? '1 entry' : `${n.toLocaleString('en-GB')} entries`),
+    wordListKind: (k) => ({ words: 'words', forms: 'with forms', weighted: 'weighted', expressions: 'expressions' })[k],
+    wordListName: 'Name',
+    wordListHandleNote: (h) => `In the search field: @${h} (each entry on its own) or @@${h} (all as one group)`,
+    wordListClash: (h) => `Another word list is also called @${h}. Give this one another name.`,
+    wordListEntriesLabel: 'Entries',
+    wordListSource: (kind, corpus, query, measure) =>
+      [{ upload: 'Uploaded', collocations: 'From collocations', cluster: 'From a cluster' }[kind] ?? kind, corpus && `corpus: ${corpus}`, query && `search: ${query}`, measure && `weight: ${measure}`]
+        .filter(Boolean)
+        .join(' · '),
+    wordListPreview: 'Searched as',
+    wordListSearchEach: 'Search, each entry on its own',
+    wordListSearchGroup: 'Search as one group',
+    wordListDownload: 'Download (TSV)',
+    wordListDelete: 'Delete …',
+    wordListDeleteConfirm: 'Delete the word list',
+    wordListCancel: 'Cancel',
     concPageBtn: 'Page',
     concPageBtnTitle: 'Show the hit on the original page',
     concPageFinding: 'Looking for the hit on the page …',

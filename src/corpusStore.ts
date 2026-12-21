@@ -1,5 +1,5 @@
 /**
- * My corpora and corpus families in IndexedDB: one record per corpus and per family, so the
+ * My corpora, corpus families and word lists in IndexedDB: one record per corpus and per family, so the
  * collection is not bound by localStorage's few megabytes. The app keeps the lists in React state;
  * each change is written back whole (a cleared store, then every record) in one transaction.
  *
@@ -9,8 +9,8 @@
  */
 
 const DB_NAME = 'neo-dhlab';
-const DB_VERSION = 1;
-export type StoreName = 'corpora' | 'families';
+const DB_VERSION = 2;
+export type StoreName = 'corpora' | 'families' | 'wordlists';
 const MIGRATED_KEY = 'neo-dhlab-idb-migrated';
 
 /** How many corpora My corpora keeps; more push the oldest out. */
@@ -30,10 +30,22 @@ function openDb(): Promise<IDBDatabase> {
         const db = req.result;
         if (!db.objectStoreNames.contains('corpora')) db.createObjectStore('corpora', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('families')) db.createObjectStore('families', { keyPath: 'id' });
+        // Version 2: word lists.
+        if (!db.objectStoreNames.contains('wordlists')) db.createObjectStore('wordlists', { keyPath: 'id' });
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // A newer version opened in another tab: let it upgrade, and open again next time.
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
-      req.onblocked = () => reject(new Error('IndexedDB is blocked by another tab'));
+      // Blocked by another tab on an older version: wait until it closes. Falling back to
+      // localStorage here would show the old copy of My corpora, so nothing is written meanwhile.
+      req.onblocked = () => undefined;
     });
     dbPromise.catch(() => {
       dbPromise = null;
@@ -103,6 +115,20 @@ export async function loadStores<C extends { id: string }, F extends { id: strin
     // Ask the browser not to clear the data when space runs short.
     void navigator.storage?.persist?.().catch(() => false);
     return { corpora: withoutOrder(corpora), families: withoutOrder(families) };
+  } catch {
+    return null;
+  }
+}
+
+/** The word lists: what IndexedDB holds, or, the first time, the copy in localStorage. Null without IndexedDB. */
+export async function loadWordListStore<W extends { id: string }>(fromLocal: W[]): Promise<W[] | null> {
+  try {
+    let rows = await readAll<W>('wordlists');
+    if (rows.length === 0 && fromLocal.length > 0) {
+      await writeAll('wordlists', fromLocal);
+      rows = await readAll<W>('wordlists');
+    }
+    return withoutOrder(rows);
   } catch {
     return null;
   }

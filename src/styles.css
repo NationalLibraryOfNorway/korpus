@@ -5595,3 +5595,111 @@ html {
 .family-delete-actions {
   flex-wrap: wrap;
 }
+
+/* ---------- Word lists ---------- */
+.wordlists-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.wordlists-head-actions {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 0.4rem;
+}
+.wordlists-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .wordlists-body {
+    grid-template-columns: 1fr;
+  }
+}
+.wordlists .card-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  padding: 1rem;
+}
+.wordlists-index {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem !important;
+  max-height: 70vh;
+  overflow: auto;
+}
+.wordlists-index button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wordlists-index button:hover {
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.wordlists-index button.active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.wordlists-index .muted {
+  font-size: 0.76rem;
+}
+.wordlists-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.wordlists-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.wordlists-format {
+  margin: 0.4rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--surface-subtle);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+.wordlists-help summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+.wordlists-clash {
+  color: var(--danger, #b3261e);
+  font-size: 0.8rem;
+}
+.wordlists-editor .field-stack > span {
+  font-size: 0.78rem;
+}
+.wordlists-preview,
+.wordlists-source {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.wordlists-preview code {
+  word-break: break-word;
+}
+.wordlists-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.wordlists-empty {
+  max-width: 40rem;
+}
