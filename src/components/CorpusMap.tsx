@@ -102,7 +102,11 @@ export const CorpusMap: React.FC<{
   activeId: string | null;
   onActivate: (node: MapNode) => void;
   /** Opens the corpus panel (builder, upload, saved corpora, comparison). */
-  onOpenPanel: () => void;
+  /** Opens the corpus builder (a /corpus query from metadata). */
+  onBuild: () => void;
+  /** Shares a corpus' token file; resolves to what to tell, if anything. */
+  onShare: (n: MapNode) => Promise<string | null>;
+  onDownload: (n: MapNode) => void;
   /** Back to the view the map was opened from, without picking a corpus. */
   onBack?: () => void;
   /** Gives a corpus a name of one's own. */
@@ -133,7 +137,9 @@ export const CorpusMap: React.FC<{
   nodes: allNodes,
   activeId,
   onActivate,
-  onOpenPanel,
+  onBuild,
+  onShare,
+  onDownload,
   onBack,
   onRename,
   onRemove,
@@ -718,41 +724,6 @@ export const CorpusMap: React.FC<{
     <div className="corpus-map-panel">
       <div className="panel-head corpus-map-head">
         <ViewTileSlot />
-        <div className="corpus-map-peptides" role="group" aria-label={t.peptidesLabel}>
-          {PEPTIDES.map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              data-map-node={PEPTIDE_PREFIX + kind}
-              className={[
-                'corpus-map-peptide',
-                kind === 'gather' && gathered.length > 0 ? 'charged' : '',
-                drag?.target === PEPTIDE_PREFIX + kind ? 'drop-target' : '',
-                pepDrag?.kind === kind ? 'lifted' : '',
-              ].join(' ')}
-              title={peptideHint(t, kind)}
-              aria-expanded={story === kind || (kind === 'gather' && gatherOpen)}
-              onPointerDown={(e) => onPepDown(e, kind)}
-              onPointerMove={onPepMove}
-              onPointerUp={onPepUp}
-              onPointerCancel={() => {
-                pepRef.current = null;
-                setPepDrag(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  if (kind === 'gather' && gathered.length > 0) setGatherOpen((v) => !v);
-                  else setStory((v) => (v === kind ? null : kind));
-                }
-              }}
-            >
-              <PeptideIcon kind={kind} size={26} />
-              <span className="corpus-map-peptide-name">{peptideName(t, kind)}</span>
-              {kind === 'gather' && gathered.length > 0 && <span className="corpus-map-peptide-count">{gathered.length}</span>}
-            </button>
-          ))}
-        </div>
         <div className="corpus-map-actions">
           <button
             type="button"
@@ -768,8 +739,8 @@ export const CorpusMap: React.FC<{
               {t.corpusMapResetScale}
             </button>
           )}
-          <button type="button" className="btn-tiny" onClick={onOpenPanel}>
-            {t.corpusMapPanel}
+          <button type="button" className="btn-tiny" onClick={onBuild}>
+            {t.corpusMapBuild}
           </button>
           {onBack && (
             <button type="button" className="btn-tiny" onClick={onBack}>
@@ -907,6 +878,7 @@ export const CorpusMap: React.FC<{
           </form>
         </DialogPanel>
       )}
+      <div className="corpus-map-body">
       <div
         className={flowerId ? 'corpus-map card-box has-flower' : 'corpus-map card-box'}
         ref={wrapRef}
@@ -1134,6 +1106,12 @@ export const CorpusMap: React.FC<{
                   }
                 : undefined
             }
+            onShare={
+              flowerNode.choice.corpus.enabled && flowerNode.choice.corpus.corpusToken
+                ? () => void onShare(flowerNode).then((msg) => msg && setNote(msg))
+                : undefined
+            }
+            onDownload={flowerNode.choice.corpus.enabled && flowerNode.choice.corpus.corpusToken ? () => onDownload(flowerNode) : undefined}
             onRemove={
               flowerNode.removable
                 ? () => {
@@ -1308,6 +1286,42 @@ export const CorpusMap: React.FC<{
             )}
           </div>
         )}
+      </div>
+        <div className="corpus-map-peptides corpus-map-rail" role="group" aria-label={t.peptidesLabel}>
+          {PEPTIDES.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              data-map-node={PEPTIDE_PREFIX + kind}
+              className={[
+                'corpus-map-peptide',
+                kind === 'gather' && gathered.length > 0 ? 'charged' : '',
+                drag?.target === PEPTIDE_PREFIX + kind ? 'drop-target' : '',
+                pepDrag?.kind === kind ? 'lifted' : '',
+              ].join(' ')}
+              title={peptideHint(t, kind)}
+              aria-expanded={story === kind || (kind === 'gather' && gatherOpen)}
+              onPointerDown={(e) => onPepDown(e, kind)}
+              onPointerMove={onPepMove}
+              onPointerUp={onPepUp}
+              onPointerCancel={() => {
+                pepRef.current = null;
+                setPepDrag(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (kind === 'gather' && gathered.length > 0) setGatherOpen((v) => !v);
+                  else setStory((v) => (v === kind ? null : kind));
+                }
+              }}
+            >
+              <PeptideIcon kind={kind} size={26} />
+              <span className="corpus-map-peptide-name">{peptideName(t, kind)}</span>
+              {kind === 'gather' && gathered.length > 0 && <span className="corpus-map-peptide-count">{gathered.length}</span>}
+            </button>
+          ))}
+        </div>
       </div>
       {note && <p className="muted corpus-map-note" role="status">{note}</p>}
     </div>

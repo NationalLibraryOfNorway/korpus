@@ -19,9 +19,34 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-20.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-21.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-21.1',
+    date: '2026-12-21',
+    title: { no: 'Korpusene velges på kartet', nn: 'Korpusa vert valde på kartet', en: 'Corpora are chosen on the map' },
+    items: {
+      no: [
+        'Korpusknappen i søkefeltet åpner alltid korpuskartet. Korpuspanelet med «Mine korpus» og sammenligningslista er borte: alt ligger på kartet.',
+        'Peptidene står i margen til høyre for kartet, så de alltid er synlige.',
+        'En sammenligning starter med en familie («Bruk i søket» eller dobbeltklikk på familien) og slutter når du velger ett korpus.',
+        '«Del» i blomsten deler korpuset som fil eller laster det ned, og «Bygg korpus …» øverst på kartet åpner korpusbyggeren.',
+      ],
+      nn: [
+        'Korpusknappen i søkjefeltet opnar alltid korpuskartet. Korpuspanelet med «Mine korpus» og samanlikningslista er borte: alt ligg på kartet.',
+        'Peptida står i margen til høgre for kartet, så dei alltid er synlege.',
+        'Ei samanlikning startar med ein familie («Bruk i søket» eller dobbeltklikk på familien) og sluttar når du vel eitt korpus.',
+        '«Del» i blomen deler korpuset som fil eller lastar det ned, og «Bygg korpus …» øvst på kartet opnar korpusbyggjaren.',
+      ],
+      en: [
+        'The corpus button in the search field always opens the corpus map. The corpus panel with «My corpora» and the compare list is gone: everything is on the map.',
+        'The peptides stand in the margin to the right of the map, so they are always in sight.',
+        'A comparison starts with a family («Use in search» or a double-click on the family) and ends when you choose a single corpus.',
+        '«Share» in the flower shares the corpus as a file or downloads it, and «Build corpus …» at the top of the map opens the corpus builder.',
+      ],
+    },
+  },
   {
     version: '2026-12-20.5',
     date: '2026-12-20',

@@ -72,13 +72,6 @@ export interface UiStrings {
   booksUnit: string;
   bookSingularUnit: string;
   wordsUnit: string;
-  billionWords: string;
-  corpusWords: (tokens: number) => string;
-  corpusMissingText: (books: number) => string;
-  corpusMissingTextTitle: string;
-  myCorpora: string;
-  defineCorpus: string;
-  editCorpus: string;
   resetCorpus: string;
   tabCounts: string;
   tabConcordance: string;
@@ -103,8 +96,9 @@ export interface UiStrings {
   bookReaderNewTab: string;
   bookReaderAdd: string;
   bookReaderAddTitle: string;
-  corpusMapOpen: string;
-  corpusMapPanel: string;
+  corpusMapBuild: string;
+  corpusMapShare: string;
+  corpusMapShareHint: string;
   corpusMapBack: string;
   corpusMapUse: string;
   corpusMapRename: string;
@@ -223,9 +217,7 @@ export interface UiStrings {
   recentCorporaHeader: string;
   quickCorpusLabel: string;
   quickCorpusEmpty: string;
-  presetBuilding: string;
   presetCorpusLabel: (id: string) => string;
-  presetCorpusNote: (id: string) => string;
   docsClusterCount: string;
   docsClustering: string;
   docsClusterHead: (n: number) => string;
@@ -526,28 +518,8 @@ export interface UiStrings {
   doctypeChoiceLabel: string;
   doctypeName: (doctype: string) => string;
   doctypeAll: string;
-  doctypeAllShort: string;
   wholeCollectionOf: (doctype: string) => string;
-  compareBtn: string;
-  compareTitle: string;
-  compareHint: (max: number) => string;
-  compareApply: (n: number) => string;
-  compareStop: string;
-  compareCutLabel: string;
-  compareCutFrom: string;
-  compareCutTo: string;
-  compareCutClear: string;
-  compareCutHint: string;
-  compareMergeLabel: string;
-  compareMergeOp: Record<'and' | 'or' | 'minus', string>;
-  compareMergeHint: Record<'and' | 'or' | 'minus', string>;
-  compareMergeJoin: Record<'and' | 'or' | 'minus', string>;
-  compareMergeBusy: string;
-  compareMergeEmpty: string;
-  compareMergeNoCommon: string;
-  compareMerged: (label: string, size: number) => string;
   compareActiveLabel: (n: number) => string;
-  compareOnlyTabs: string;
   compareExprCol: string;
   compareCorpusCol: string;
   compareHitsCol: string;
@@ -563,7 +535,6 @@ export interface UiStrings {
   datePlaceholderTo: string;
   badDateInput: (input: string) => string;
   newspaperLabel: string;
-  corpusDoctypeMismatch: (corpusTypes: string, searchTypes: string) => string;
   namedPeriodLabel: string;
   weekdayLabel: string;
   weekdayChoice: (value: string) => string;
@@ -579,7 +550,6 @@ export interface UiStrings {
   menuExcel: string;
   showCentreHint: string;
   centreSummary: (year: number, spread: number) => string;
-  deleteCorpusBtn: string;
   importedTokenLabel: string;
   unknownUrnsNote: string;
   cancelBtn: string;
@@ -660,19 +630,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     booksUnit: 'bøker',
     bookSingularUnit: 'bok',
     wordsUnit: 'ord',
-    billionWords: '38,5 mrd. ord',
-    corpusWords: (tokens) =>
-      tokens >= 1e9
-        ? `${(tokens / 1e9).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mrd. ord`
-        : tokens >= 1e6
-          ? `${(tokens / 1e6).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} mill. ord`
-          : `${tokens.toLocaleString('nb-NO')} ord`,
-    corpusMissingText: (books) => `${books.toLocaleString('nb-NO')} ${books === 1 ? 'bok' : 'bøker'} uten tekst`,
-    corpusMissingTextTitle:
-      'Disse bøkene finnes i katalogen, men teksten er ikke med i korpusmotoren ennå. De telles ikke i søk og statistikk.',
-    myCorpora: 'Mine korpus',
-    defineCorpus: 'Definer korpus…',
-    editCorpus: 'Nytt / endre korpus…',
     resetCorpus: 'Hele samlingen',
     tabCounts: 'Telling',
     tabConcordance: 'Konkordans',
@@ -697,8 +654,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     bookReaderNewTab: 'Åpne i egen fane',
     bookReaderAdd: 'Legg i leselista',
     bookReaderAddTitle: 'Legger boka i leselista i Tilereflow (åpnes i egen fane)',
-    corpusMapOpen: 'Se korpusene som kart',
-    corpusMapPanel: 'Bygg, last opp og sammenlign …',
+    corpusMapBuild: 'Bygg korpus …',
+    corpusMapShare: 'Del',
+    corpusMapShareHint: 'Korpuset deles som en liten fil med tokenet, som kan lastes inn igjen med + i søkefeltet.',
     corpusMapBack: 'Tilbake uten å bytte',
     corpusMapUse: 'Bruk i søket',
     corpusMapRename: 'Endre navn',
@@ -830,9 +788,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     recentCorporaHeader: 'Sist brukt',
     quickCorpusLabel: 'Bytt korpus raskt',
     quickCorpusEmpty: 'Korpusene du søker i, kommer her.',
-    presetBuilding: 'Bygger …',
     presetCorpusLabel: (id) => `${({ fiction: 'Skjønnlitteratur', nonfiction: 'Faglitteratur', history: 'Historie', social: 'Samfunnsfag', religion: 'Religion', biology: 'Biologi', medicine: 'Medisin', chemistry: 'Kjemi', food: 'Mat og drikke', easter: 'Aviser i påsken', summer: 'Aviser i fellesferien', advent: 'Aviser i advent', christmas: 'Aviser i julen', newyear: 'Aviser ved nyttår' } as Record<string, string>)[id] ?? id} 1950–2025`,
-    presetCorpusNote: (id) => ({ fiction: 'Bøker med litterær form skjønnlitteratur', nonfiction: 'Bøker med litterær form faglitteratur', history: 'Dewey 930–990, uten geografi og biografi', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, med botanikk og zoologi', medicine: 'Dewey 610–619, medisin og helse', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palmesøndag til 2. påskedag hvert år', summer: 'Uke 28–30 hvert år', advent: 'Første søndag i advent til 23. desember hvert år', christmas: '21.–27. desember hvert år', newyear: '30. desember til 1. januar hvert år' } as Record<string, string>)[id] ?? '',
     docsClusterCount: 'Antall klynger',
     docsClustering: 'Grupperer dokumentene etter kollokatene …',
     docsClusterHead: (n) => `${n.toLocaleString('nb-NO')} ${n === 1 ? 'dokument' : 'dokumenter'}`,
@@ -1222,35 +1178,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Søk i',
     doctypeName: (d) => ({ digibok: 'Bøker', digavis: 'Aviser' })[d] ?? d,
     doctypeAll: 'Bøker og aviser',
-    doctypeAllShort: 'Begge',
     wholeCollectionOf: (d) => ({ digibok: 'Alle bøker', digavis: 'Alle aviser' })[d] ?? `Alle: ${d}`,
-    compareBtn: 'Sammenlign korpus',
-    compareTitle: 'Sammenlign korpus',
-    compareHint: (max) =>
-      `Kryss av for 2–${max} korpus. Telling og Trender kjører søket i hvert av dem, så du kan se dem side om side, også bøker mot aviser.`,
-    compareApply: (n) => (n < 2 ? 'Velg minst 2 korpus' : `Sammenlign ${n} korpus`),
-    compareStop: 'Avslutt sammenligning',
-    compareCutLabel: 'Avgrens alle til år (og)',
-    compareCutFrom: 'Fra år',
-    compareCutTo: 'Til år',
-    compareCutClear: 'Fjern',
-    compareCutHint: 'Hvert korpus kuttes til dokumentene fra disse årene før sammenligningen. Tomme felt: ingen avgrensning.',
-    compareMergeLabel: 'Slå sammen til nytt korpus',
-    compareMergeOp: { and: 'Snitt (og)', or: 'Union (eller)', minus: 'Første minus resten (ikke)' },
-    compareMergeHint: {
-      and: 'Dokumentene som er med i alle korpusene du har krysset av',
-      or: 'Dokumentene som er med i minst ett av korpusene',
-      minus: 'Dokumentene i det første korpuset du krysset av, uten dem som er med i de andre',
-    },
-    compareMergeJoin: { and: 'og', or: 'eller', minus: 'minus' },
-    compareMergeBusy: 'Lager korpuset …',
-    compareMergeEmpty: 'Resultatet ble tomt, så ingenting er lagret.',
-    compareMergeNoCommon: 'Bøker og aviser har ingen dokumenter felles, så snittet blir tomt.',
-    compareMerged: (label, size) => `Lagret «${label}» (${size.toLocaleString('nb-NO')} dokumenter) i Mine korpus.`,
     serverBusy: (s) => `Mange bruker tjenesten nå. Prøver igjen om ${s} s …`,
     serverWarming: 'Korpusmotoren varmer opp etter en omstart. Søket kjøres når den er klar …',
     compareActiveLabel: (n) => `Sammenligner ${n} korpus`,
-    compareOnlyTabs: 'gjelder Telling og Trender',
     compareExprCol: 'Uttrykk',
     compareCorpusCol: 'Korpus',
     compareHitsCol: 'Treff',
@@ -1295,14 +1226,12 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsTextLabel: 'Flere perioder (skill med ; eller linjeskift)',
     periodsCount: (n) => `${n} ${n === 1 ? 'periode' : 'perioder'}`,
     tooManyPeriods: (n, max) => `${n} perioder er for mange i ett korpus (høyst ${max}). Del opp årene.`,
-    corpusDoctypeMismatch: (c, s) => `Korpuset er laget for ${c}, men du søker i ${s}. Treff utenfor ${s} telles ikke.`,
     menuPng: 'Bilde (PNG)',
     menuSvg: 'Vektorgrafikk (SVG)',
     menuExcel: 'Regneark (Excel)',
     showCentreHint:
       'Loddrett strek: året der ordets bruk balanserer. Vannrett strek: spredning (standardavvik) i år på hver side.',
     centreSummary: (year, spread) => `tyngdepunkt ${year} ± ${spread} år`,
-    deleteCorpusBtn: 'Slett korpus',
     importedTokenLabel: 'Importert token',
     unknownUrnsNote: 'URN-er ikke i samlingen',
     cancelBtn: 'Avbryt',
@@ -1382,19 +1311,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     booksUnit: 'books',
     bookSingularUnit: 'book',
     wordsUnit: 'words',
-    billionWords: '38.5B words',
-    corpusWords: (tokens) =>
-      tokens >= 1e9
-        ? `${(tokens / 1e9).toLocaleString('en-GB', { maximumFractionDigits: 1 })}B words`
-        : tokens >= 1e6
-          ? `${(tokens / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M words`
-          : `${tokens.toLocaleString('en-GB')} words`,
-    corpusMissingText: (books) => `${books.toLocaleString('en-GB')} ${books === 1 ? 'book' : 'books'} without text`,
-    corpusMissingTextTitle:
-      'These books are in the catalogue, but their text is not in the corpus engine yet. They are not counted in searches or statistics.',
-    myCorpora: 'My corpora',
-    defineCorpus: 'Define corpus…',
-    editCorpus: 'New / edit corpus…',
     resetCorpus: 'Entire collection',
     tabCounts: 'Counts',
     tabConcordance: 'Concordance',
@@ -1419,8 +1335,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     bookReaderNewTab: 'Open in a new tab',
     bookReaderAdd: 'Add to reading list',
     bookReaderAddTitle: 'Adds the book to the reading list in Tilereflow (opens in a new tab)',
-    corpusMapOpen: 'See the corpora as a map',
-    corpusMapPanel: 'Build, upload and compare …',
+    corpusMapBuild: 'Build corpus …',
+    corpusMapShare: 'Share',
+    corpusMapShareHint: 'The corpus is shared as a small file with its token, which can be loaded again with + in the search field.',
     corpusMapBack: 'Back without changing',
     corpusMapUse: 'Use in search',
     corpusMapRename: 'Rename',
@@ -1552,9 +1469,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     recentCorporaHeader: 'Recently used',
     quickCorpusLabel: 'Switch corpus quickly',
     quickCorpusEmpty: 'Corpora you search in will show here.',
-    presetBuilding: 'Building …',
     presetCorpusLabel: (id) => `${({ fiction: 'Fiction', nonfiction: 'Non-fiction', history: 'History', social: 'Social sciences', religion: 'Religion', biology: 'Biology', medicine: 'Medicine', chemistry: 'Chemistry', food: 'Food and drink', easter: 'Newspapers at Easter', summer: 'Newspapers in the summer holiday', advent: 'Newspapers in Advent', christmas: 'Newspapers at Christmas', newyear: 'Newspapers at New Year' } as Record<string, string>)[id] ?? id} 1950–2025`,
-    presetCorpusNote: (id) => ({ fiction: 'Books with the literary form fiction', nonfiction: 'Books with the literary form non-fiction', history: 'Dewey 930–990, without geography and biography', social: 'Dewey 300', religion: 'Dewey 200', biology: 'Dewey 570–590, with botany and zoology', medicine: 'Dewey 610–619, medicine and health', chemistry: 'Dewey 540', food: 'Dewey 641', easter: 'Palm Sunday to Easter Monday each year', summer: 'Weeks 28–30 each year (the common holiday)', advent: 'First Sunday of Advent to 23 December each year', christmas: '21–27 December each year', newyear: '30 December to 1 January each year' } as Record<string, string>)[id] ?? '',
     docsClusterCount: 'Number of clusters',
     docsClustering: 'Grouping the documents by collocates …',
     docsClusterHead: (n) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'document' : 'documents'}`,
@@ -1945,35 +1860,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     doctypeChoiceLabel: 'Search in',
     doctypeName: (d) => ({ digibok: 'Books', digavis: 'Newspapers' })[d] ?? d,
     doctypeAll: 'Books and newspapers',
-    doctypeAllShort: 'Both',
     wholeCollectionOf: (d) => ({ digibok: 'All books', digavis: 'All newspapers' })[d] ?? `All: ${d}`,
-    compareBtn: 'Compare corpora',
-    compareTitle: 'Compare corpora',
-    compareHint: (max) =>
-      `Tick 2–${max} corpora. Counts and Trends run the search in each of them so you can see them side by side, books against newspapers too.`,
-    compareApply: (n) => (n < 2 ? 'Choose at least 2 corpora' : `Compare ${n} corpora`),
-    compareStop: 'End comparison',
-    compareCutLabel: 'Limit all to years (and)',
-    compareCutFrom: 'From year',
-    compareCutTo: 'To year',
-    compareCutClear: 'Clear',
-    compareCutHint: 'Each corpus is cut to the documents from these years before comparing. Empty fields: no limit.',
-    compareMergeLabel: 'Merge into a new corpus',
-    compareMergeOp: { and: 'Intersection (and)', or: 'Union (or)', minus: 'First minus the rest (not)' },
-    compareMergeHint: {
-      and: 'The documents that are in all the ticked corpora',
-      or: 'The documents that are in at least one of the corpora',
-      minus: 'The documents in the first corpus you ticked, without those in the others',
-    },
-    compareMergeJoin: { and: 'and', or: 'or', minus: 'minus' },
-    compareMergeBusy: 'Building the corpus …',
-    compareMergeEmpty: 'The result was empty, so nothing was saved.',
-    compareMergeNoCommon: 'Books and newspapers have no documents in common, so the intersection is empty.',
-    compareMerged: (label, size) => `Saved "${label}" (${size.toLocaleString('en-GB')} documents) in My corpora.`,
     serverBusy: (s) => `Many people are using the service right now. Trying again in ${s} s …`,
     serverWarming: 'The corpus engine is warming up after a restart. The search runs when it is ready …',
     compareActiveLabel: (n) => `Comparing ${n} corpora`,
-    compareOnlyTabs: 'applies to Counts and Trends',
     compareExprCol: 'Expression',
     compareCorpusCol: 'Corpus',
     compareHitsCol: 'Hits',
@@ -2018,14 +1908,12 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsTextLabel: 'More periods (separate with ; or new lines)',
     periodsCount: (n) => `${n} ${n === 1 ? 'period' : 'periods'}`,
     tooManyPeriods: (n, max) => `${n} periods are too many for one corpus (at most ${max}). Split the years.`,
-    corpusDoctypeMismatch: (c, s) => `The corpus was built for ${c}, but you are searching ${s}. Hits outside ${s} are not counted.`,
     menuPng: 'Image (PNG)',
     menuSvg: 'Vector graphics (SVG)',
     menuExcel: 'Spreadsheet (Excel)',
     showCentreHint:
       'Vertical tick: the year where the word’s use balances. Horizontal bar: spread (standard deviation) in years on each side.',
     centreSummary: (year, spread) => `centre ${year} ± ${spread} yrs`,
-    deleteCorpusBtn: 'Delete corpus',
     importedTokenLabel: 'Imported token',
     unknownUrnsNote: 'URNs not in the collection',
     cancelBtn: 'Cancel',
@@ -2138,13 +2026,9 @@ const KEEP_KEYS = new Set([
   'trendGapsHint',
   'trendNoPapers',
   'doctypeAll',
-  'doctypeAllShort',
   'doctypeChoiceLabel',
-  'corpusDoctypeMismatch',
   'wholeCollectionOf',
-  'compareHint',
   'presetCorpusLabel',
-  'presetCorpusNote',
 ]);
 
 export function adaptStrings(t: UiStrings, lang: UiLang, doctype: string[]): UiStrings {

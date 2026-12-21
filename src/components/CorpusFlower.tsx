@@ -97,14 +97,17 @@ export const CorpusFlower: React.FC<{
   onRemove?: () => void;
   /** Takes the corpus, and all made from it, off the map (onto the shelf). */
   onHide?: () => void;
+  /** Shares the corpus' token file, or downloads it; absent for the whole collections. */
+  onShare?: () => void;
+  onDownload?: () => void;
   /** How the corpus was made, shown under the name field. */
   origin?: string;
   onGhost: (g: Ghost | null) => void;
   onCreate: (g: Ghost) => void;
   onClose: () => void;
-}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, onHide, origin, onGhost, onCreate, onClose }) => {
+}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, onHide, onShare, onDownload, origin, onGhost, onCreate, onClose }) => {
   const fields = flowerFields(choice.doctype);
-  const [open, setOpen] = useState<FlowerField | 'rename' | 'remove' | null>(null);
+  const [open, setOpen] = useState<FlowerField | 'rename' | 'remove' | 'share' | null>(null);
   const [newName, setNewName] = useState(choice.label);
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [counting, setCounting] = useState(false);
@@ -112,9 +115,10 @@ export const CorpusFlower: React.FC<{
   const seq = useRef(0);
 
   // Petals on a circle; near the top edge on the lower half only, so none is cut off.
-  const petals: { id: 'use' | 'rename' | 'remove' | 'hide' | FlowerField }[] = [
+  const petals: { id: 'use' | 'rename' | 'remove' | 'hide' | 'share' | FlowerField }[] = [
     { id: 'use' },
     ...(onRename ? [{ id: 'rename' as const }] : []),
+    ...(onShare ? [{ id: 'share' as const }] : []),
     ...fields.map((f) => ({ id: f })),
     ...(onHide ? [{ id: 'hide' as const }] : []),
     ...(onRemove ? [{ id: 'remove' as const }] : []),
@@ -140,7 +144,7 @@ export const CorpusFlower: React.FC<{
     }
   };
 
-  const openField = (f: FlowerField | 'rename' | 'remove') => {
+  const openField = (f: FlowerField | 'rename' | 'remove' | 'share') => {
     setOpen((cur) => (cur === f ? null : f));
     setGhost(null);
     onGhost(null);
@@ -186,6 +190,8 @@ export const CorpusFlower: React.FC<{
               ? t.corpusMapHide
               : p.id === 'rename'
                 ? t.corpusMapRename
+                : p.id === 'share'
+                  ? t.corpusMapShare
                 : p.id === 'remove'
                   ? t.corpusMapRemove
                   : t.corpusMapField[p.id]}
@@ -225,7 +231,22 @@ export const CorpusFlower: React.FC<{
           </div>
         </div>
       )}
-      {open && open !== 'rename' && open !== 'remove' && fieldPos && (
+      {open === 'share' && fieldPos && onShare && (
+        <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapShare}>
+          <p className="corpus-flower-ask muted">{t.corpusMapShareHint}</p>
+          <div className="corpus-flower-actions">
+            {onDownload && (
+              <button type="button" className="btn-secondary" onClick={onDownload}>
+                {t.downloadTokenBtn}
+              </button>
+            )}
+            <button type="button" className="btn-primary" autoFocus onClick={onShare}>
+              {t.shareCorpusTitle}
+            </button>
+          </div>
+        </div>
+      )}
+      {open && open !== 'rename' && open !== 'remove' && open !== 'share' && fieldPos && (
         <div className="corpus-flower-card" style={{ left: cardLeft, top: cardTop, width: cardW }} role="group" aria-label={t.corpusMapField[open]}>
           <FieldInput
             key={open}

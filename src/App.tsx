@@ -4,7 +4,6 @@ import { DialogPanel } from './components/DialogPanel';
 import { ServerStatus } from './components/ServerStatus';
 import { CORPUS_FILE_ACCEPT, corpusFromFile, corpusFromPastedText, importPastedCorpus } from './corpusUpload';
 import { appAddress, corpusTokenFile, shareCorpus } from './share';
-import { ShareIcon } from './components/ShareIcon';
 import { CorpusGroup, CorpusTable, readCorpusTable } from './excelCorpusParser';
 import { GroupUploadDialog, groupValueLabel } from './components/GroupUploadDialog';
 import { QuickCorpusPicker } from './components/QuickCorpusPicker';
@@ -57,12 +56,8 @@ import {
   CompareTrend,
   MAX_COMPARE,
   WHOLE_COLLECTION_PREFIX,
-  MergeOp,
   compareKey,
   cutCorpusNode,
-  mergeDoctype,
-  mergeQuery,
-  parseYearCut,
   runPool,
 } from './compare';
 import { CollocationsView } from './components/CollocationsView';
@@ -87,7 +82,7 @@ import {
   TrendGaps,
 } from './trendPeriods';
 import { DarkChartsContext, isDarkVolume, themedColor } from './chartTheme';
-import { PRESET_CORPORA, PRESET_ID_PREFIX, PresetCorpus, buildPreset, cachedPreset, presetAsCorpus, starterPresets } from './presetCorpora';
+import { PRESET_CORPORA, PRESET_ID_PREFIX, buildPreset, cachedPreset, presetAsCorpus, starterPresets } from './presetCorpora';
 import { PanelOptionsContext, ToolPill } from './PillMode';
 import { QUERY_CONCURRENCY, runPooled } from './pool';
 import { TRANSLATIONS, UI_LANG_OPTIONS, UI_LANG_PLANNED, UiLang, adaptStrings, collectionDocs, setCollectionDocs } from './i18n';
@@ -341,34 +336,28 @@ export const App: React.FC = () => {
 
   /** Tile mode: the top bar, tabs and pills hide after a search; the + in the search field brings them back. */
   /** Tile mode: the corpus line or the window options, opened from a chip in the search panel. */
-  const [composerSheet, setComposerSheet] = useState<'corpus' | 'window' | null>(null);
+  const [composerSheet, setComposerSheet] = useState<'window' | null>(null);
   /** The + in the search field: pick a corpus file and use it at once. */
   const corpusFileRef = useRef<HTMLInputElement>(null);
   const [corpusUploading, setCorpusUploading] = useState(false);
   const [corpusUploadError, setCorpusUploadError] = useState<string | null>(null);
-  /** What happened to the last «Del» of a corpus, shown under the corpus line for a while. */
-  const [corpusShareNote, setCorpusShareNote] = useState<string | null>(null);
-  /** Shares a corpus token with a short message (share sheet), or copies both to paste into a mail. */
-  const shareCorpusNow = async (c: { label: string; size: number; corpusToken: string; doctype?: string[] }) => {
+  /** Shares a corpus token with a short message (share sheet), or copies both to paste into a mail; returns what to tell. */
+  const shareCorpusNow = async (c: { label: string; size: number; corpusToken: string; doctype?: string[] }): Promise<string | null> => {
     const unit = t.doctypeName(corpusDoctypeOf(c)[0]).toLowerCase();
     const file = corpusTokenFile(c);
     const text = t.shareCorpusText(c.label, `${c.size.toLocaleString('nb-NO')} ${unit}`, appAddress());
     const outcome = await shareCorpus(file, c.label, text);
-    const note = outcome === 'copied' ? t.shareCorpusCopied : outcome === 'failed' ? t.shareFailed : null;
-    setCorpusShareNote(note);
-    if (note) window.setTimeout(() => setCorpusShareNote(null), 8000);
+    return outcome === 'copied' ? t.shareCorpusCopied : outcome === 'failed' ? t.shareFailed : null;
   };
   // An uploaded table with more columns: offered to split into a corpus per value of one column.
   const [groupUpload, setGroupUpload] = useState<{ fileName: string; table: CorpusTable } | null>(null);
   const [groupUploadBusy, setGroupUploadBusy] = useState(false);
   const [groupUploadError, setGroupUploadError] = useState<string | null>(null);
-  const toggleComposerSheet = (sheet: 'corpus' | 'window') =>
+  const toggleComposerSheet = (sheet: 'window') =>
     setComposerSheet((cur) => (cur === sheet ? null : sheet));
   /** Closing a sheet with × or Escape returns focus to the chip that opened it. */
   const closeComposerSheet = () => {
-    const chip = document.querySelector<HTMLElement>(
-      composerSheet === 'corpus' ? '.composer-chip-corpus' : '.composer-chip:not(.composer-chip-corpus)'
-    );
+    const chip = document.querySelector<HTMLElement>('.composer-chip:not(.composer-chip-corpus)');
     setComposerSheet(null);
     chip?.focus();
   };
@@ -499,9 +488,7 @@ export const App: React.FC = () => {
       saveFamilies(families);
     }
   }, [families, storeMode]);
-  const [corpusMenuOpen, setCorpusMenuOpen] = useState<boolean>(false);
-  // Ready-made corpora: which one is being built, and a tick that redraws once tokens arrive.
-  const [presetBuilding, setPresetBuilding] = useState<string | null>(null);
+  // Ready-made corpora: a tick that redraws once tokens arrive.
   const [presetTick, setPresetTick] = useState(0);
   // With no recent corpora yet, build the starter presets for the quick picker in the background.
   useEffect(() => {
@@ -510,7 +497,6 @@ export const App: React.FC = () => {
       if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
     }
   }, [noRecentCorpora, doctype, baseUrl]);
-  const [presetError, setPresetError] = useState<string | null>(null);
 
   const handleOpenChangelog = () => {
     setChangelogOpen(true);
@@ -597,16 +583,6 @@ export const App: React.FC = () => {
   // Corpus comparison: the same search repeated in several corpora (Telling and Trender only).
   // Ticking two or more corpora is the comparison; it starts empty on every visit.
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const compareIdsAtOpen = useRef<string[]>([]);
-  // A year span all compared corpora are cut to (AND with the years); empty fields mean no cut.
-  const [cutFromText, setCutFromText] = useState<string>('');
-  const [cutToText, setCutToText] = useState<string>('');
-  const compareYearCut = useMemo(() => parseYearCut(cutFromText, cutToText), [cutFromText, cutToText]);
-  const cutKey = compareYearCut ? `${compareYearCut.from}-${compareYearCut.to}` : '';
-  const cutAtOpen = useRef<string>('');
-  // Status of «merge into a new corpus» in the compare picker.
-  const [mergeStatus, setMergeStatus] = useState<{ busy: boolean; text: string } | null>(null);
-  const [comparePickerOpen, setComparePickerOpen] = useState<boolean>(false);
   const [compareLists, setCompareLists] = useState<{ count: ParsedQuery[]; trend: ParsedQuery[] }>({
     count: [],
     trend: [],
@@ -638,7 +614,7 @@ export const App: React.FC = () => {
       doctype: [d],
       color: '',
     }));
-    // Ready-made corpora join the comparison once their token is built (the picker builds them when it opens).
+    // Ready-made corpora stand on the map once their token is built (opening the map builds them).
     const presets: CompareCorpus[] = PRESET_CORPORA.flatMap((p) => {
       const built = cachedPreset(p.id);
       if (!built) return [];
@@ -728,27 +704,11 @@ export const App: React.FC = () => {
       compareIds
         .map((id) => compareChoices.find((c) => c.id === id))
         .filter((c): c is CompareCorpus => Boolean(c))
-        .map((c, j) => {
-          const colored = { ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] };
-          if (!compareYearCut) return colored;
-          // The id carries the span, so results for another span are never mixed up with these.
-          const span = `${compareYearCut.from}–${compareYearCut.to}`;
-          return { ...colored, id: `${c.id}@${span}`, label: `${c.label} · ${span}`, yearCut: compareYearCut };
-        }),
-    [compareIds, compareChoices, compareYearCut]
+        .map((c, j) => ({ ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] })),
+    [compareIds, compareChoices]
   );
   const compareActive = compareCorpora.length >= 2;
 
-  const toggleCompareId = (id: string) => {
-    setCompareIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : prev.length >= MAX_COMPARE
-          ? prev
-          : [...prev, id];
-      return next;
-    });
-  };
 
   // Concordance state
   const [selectedConcQuery, setSelectedConcQuery] = useState<ParsedQuery | null>(null);
@@ -1506,10 +1466,12 @@ export const App: React.FC = () => {
   const runForActiveTab = (
     targetList = parsedList,
     tab = activeTab,
-    targetCorpus = corpus
+    targetCorpus = corpus,
+    // False when a single corpus has just been chosen: the comparison in this render's state is already over.
+    comparing = compareActive
   ) => {
     setSubmittedDispParsedList(targetList);
-    if (compareActive && (tab === 'overview' || tab === 'trends')) {
+    if (comparing && (tab === 'overview' || tab === 'trends')) {
       void executeCompare(tab === 'overview' ? 'count' : 'trend', targetList, compareCorpora);
       return;
     }
@@ -1574,8 +1536,6 @@ export const App: React.FC = () => {
   };
 
   // Only corpora built from the chosen collection are offered; with books and newspapers together, all are.
-  const visibleCorpora = savedCorpora.filter((sc) => fitsDoctype(corpusDoctypeOf(sc), doctype));
-  const visibleRecent = recentCorpora.filter((c) => fitsDoctype(corpusDoctypeOf(c), doctype));
   // Until the user has recent corpora, the quick picker offers ready-made ones (built in the background).
   const quickStarters =
     recentCorpora.length === 0
@@ -1608,29 +1568,6 @@ export const App: React.FC = () => {
     return id;
   };
 
-  // The ticked corpora (with the year cut, if any) merged into one new corpus by the server.
-  const mergeCompared = async (op: MergeOp) => {
-    const parts = compareCorpora;
-    if (parts.length < 2) return;
-    const dt = mergeDoctype(op, parts);
-    if (dt.length === 0) {
-      setMergeStatus({ busy: false, text: t.compareMergeNoCommon });
-      return;
-    }
-    const label = parts.map((c) => c.label).join(` ${t.compareMergeJoin[op]} `);
-    setMergeStatus({ busy: true, text: t.compareMergeBusy });
-    try {
-      const { data } = await buildCorpusRequest(baseUrl, { query: mergeQuery(op, parts) });
-      if (data.size === 0) {
-        setMergeStatus({ busy: false, text: t.compareMergeEmpty });
-        return;
-      }
-      saveCorpusEntry({ label, corpusToken: data.corpusToken, size: data.size, sourceDescription: label, doctype: dt });
-      setMergeStatus({ busy: false, text: t.compareMerged(label, data.size) });
-    } catch (err) {
-      setMergeStatus({ busy: false, text: err instanceof Error ? err.message : String(err) });
-    }
-  };
 
   /** `tab` switches view as the corpus is taken into use (from the corpus map back to the view one came from). */
   // A corpus built for one type switches the search to that type, so nothing in it is cut away unseen
@@ -1656,7 +1593,9 @@ export const App: React.FC = () => {
   const handleCorpusUpdate = (nextCorpus: ActiveCorpus, tab?: TabId) => {
     followCorpusDoctype(nextCorpus);
     setCorpus(nextCorpus);
-    setCorpusMenuOpen(false);
+    // A single corpus ends a comparison; a family (compareFamily) starts one.
+    setCompareIds([]);
+    setCompareRan({ count: '', trend: '' });
     setCorpusUploadError(null);
     if (nextCorpus.enabled && nextCorpus.corpusToken && nextCorpus.size > 0 && !nextCorpus.presetId) {
       saveCorpusEntry({
@@ -1671,11 +1610,14 @@ export const App: React.FC = () => {
     setConcData(null);
     setCountItems([]);
     if (tab) setActiveTab(tab);
-    runForActiveTab(parsedList, tab ?? activeTab, nextCorpus);
+    runForActiveTab(parsedList, tab ?? activeTab, nextCorpus, false);
   };
 
   // The corpus chip opens the corpus map; picking a corpus there goes back to the view one came from.
   const openCorpusMap = () => {
+    for (const p of PRESET_CORPORA) {
+      if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
+    }
     if (activeTab !== 'corpusmap') setMapReturn({ tab: activeTab, searched: hasSearched });
     setComposerSheet(null);
     setHasSearched(true);
@@ -1764,81 +1706,11 @@ export const App: React.FC = () => {
     }
   };
 
-  const runSingle = () => {
-    setCompareRan({ count: '', trend: '' });
-    if (activeTab === 'overview') void executeCountQueue(parsedList, corpus);
-    else if (activeTab === 'trends') void executeTrendQueue(parsedList, startYear, endYear, corpus);
-  };
 
-  /** Makes a ready-made corpus the active one, building its token the first time. */
-  const choosePreset = async (p: PresetCorpus) => {
-    setPresetBuilding(p.id);
-    setPresetError(null);
-    try {
-      const built = await buildPreset(baseUrl, p);
-      setPresetTick((n) => n + 1);
-      handleCorpusUpdate(presetAsCorpus(p, built, t.presetCorpusLabel(p.id)));
-    } catch (err) {
-      setPresetError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setPresetBuilding(null);
-    }
-  };
 
-  const openComparePicker = () => {
-    setCorpusMenuOpen(false);
-    // Build the ready-made corpora in the background so they can be ticked.
-    for (const p of PRESET_CORPORA) {
-      if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
-    }
-    compareIdsAtOpen.current = compareIds;
-    cutAtOpen.current = cutKey;
-    setMergeStatus(null);
-    setComparePickerOpen(true);
-  };
 
-  // Closing the list runs what the ticks say: a comparison with two or more, the single corpus otherwise.
-  const closeComparePicker = (force = false) => {
-    setComparePickerOpen(false);
-    const before = compareIdsAtOpen.current;
-    if (!force && before.join(',') === compareIds.join(',') && cutAtOpen.current === cutKey) return;
-    if (compareCorpora.length >= 2) {
-      const tab = activeTab === 'trends' ? 'trends' : 'overview';
-      if (tab !== activeTab) setActiveTab(tab);
-      void executeCompare(tab === 'overview' ? 'count' : 'trend', parsedList, compareCorpora);
-    } else if (before.length >= 2) {
-      runSingle();
-    }
-  };
 
-  const stopComparison = () => {
-    setComparePickerOpen(false);
-    setCompareIds([]);
-    runSingle();
-  };
 
-  // Switching collection drops a corpus that was built from another one, and searches the whole new collection.
-  const switchCollection = (next: string[]) => {
-    chooseDoctype(next);
-    if (corpus.enabled && !fitsDoctype(corpusDoctypeOf(corpus), next)) {
-      // Clears the results and runs the open tab again.
-      handleCorpusUpdate({
-        enabled: false,
-        label: t.resetCorpus,
-        corpusToken: null,
-        filterIds: [],
-        size: 0,
-        sourceDescription: '',
-      });
-      return;
-    }
-    // The results came from the other collection: clear them, and run the open tab again in this one
-    // (chooseDoctype has already set the type the calls send).
-    setTrendSeries([]);
-    setConcData(null);
-    setCountItems([]);
-    runForActiveTab(parsedList, activeTab, corpus);
-  };
 
   /**
    * Gives a corpus a short name of one's own. The saved entry keeps its first name in `origin`
@@ -1866,10 +1738,6 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleDeleteSavedCorpus = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    removeSavedCorpus(id);
-  };
   // ---------- Corpus families ----------
   const updateFamilies = (f: (prev: CorpusFamily[]) => CorpusFamily[]) => setFamilies(f);
   const createFamily = (f: Omit<CorpusFamily, 'id' | 'createdAt'>): string => {
@@ -2043,432 +1911,6 @@ export const App: React.FC = () => {
     corpus.enabled && corpus.size > 0
       ? `${corpus.label} · ${corpus.size.toLocaleString('nb-NO')}`
       : doctype.map((d) => t.doctypeName(d)).join(' + ');
-  const corpusCard = (
-      <section className="context-bar-card" aria-label={t.corpusBadge}>
-        <div className="context-bar-row">
-          <div className="context-step-info">
-            <span className="step-badge">{t.corpusBadge}</span>
-            {compareActive && (
-              <div className="compare-banner" role="status">
-                <strong>{t.compareActiveLabel(compareCorpora.length)}:</strong>{' '}
-                {compareCorpora.map((c, j) => (
-                  <span key={c.id} className="compare-key-item">
-                    <span className="compare-swatch" style={{ background: c.color }} aria-hidden="true" />
-                    {c.label}
-                    {j < compareCorpora.length - 1 ? ' ' : ''}
-                  </span>
-                ))}
-                <span className="muted"> · {t.compareOnlyTabs}</span>
-                <button type="button" className="btn-tiny compare-banner-stop" onClick={stopComparison}>
-                  {t.compareStop}
-                </button>
-              </div>
-            )}
-            {corpus.enabled && corpus.size > 0 ? (
-              <div className="corpus-active-summary">
-                <strong>{corpus.label}</strong>
-                <span className="badge-accent">
-                  {corpus.size.toLocaleString('nb-NO')} {t.booksUnit}
-                </span>
-                {corpusTextStats && (
-                  <span className="muted">{t.corpusWords(corpusTextStats.tokens)}</span>
-                )}
-                {corpusTextStats && corpusTextStats.missingBooks > 0 && (
-                  <span className="muted" title={t.corpusMissingTextTitle}>
-                    · {t.corpusMissingText(corpusTextStats.missingBooks)}
-                  </span>
-                )}
-                <span className="muted">{corpus.sourceDescription}</span>
-                {corpusShareNote && (
-                  <span className="corpus-share-note" role="status">
-                    {corpusShareNote}
-                  </span>
-                )}
-                {corpus.doctype && !corpus.doctype.every((d) => doctype.includes(d)) && (
-                  <span className="corpus-doctype-warning" role="status">
-                    {t.corpusDoctypeMismatch(
-                      corpus.doctype.map((d) => t.doctypeName(d).toLowerCase()).join(' + '),
-                      doctype.map((d) => t.doctypeName(d).toLowerCase()).join(' + ')
-                    )}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="corpus-active-summary">
-                <strong>{t.wholeCollection}</strong>
-                <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit} · {t.billionWords})</span>
-                {corpusShareNote && (
-                  <span className="corpus-share-note" role="status">
-                    {corpusShareNote}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="context-actions" style={{ position: 'relative' }}>
-            <button
-              type="button"
-              className="btn-tiny corpus-map-open"
-              onClick={openCorpusMap}
-            >
-              <span aria-hidden="true">◈</span> {t.corpusMapOpen}
-            </button>
-            {knownDoctypes.length > 1 && (
-              <div className="doctype-switch" role="radiogroup" aria-label={TRANSLATIONS[uiLang].doctypeChoiceLabel}>
-                {[...knownDoctypes.map((d) => [d]), knownDoctypes].map((types) => {
-                  const value = types.join(',');
-                  const on = doctype.join(',') === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className={on ? 'doctype-switch-btn is-on' : 'doctype-switch-btn'}
-                      onClick={() => !on && switchCollection(types)}
-                    >
-                      {types.length > 1
-                        ? TRANSLATIONS[uiLang].doctypeAllShort
-                        : TRANSLATIONS[uiLang].doctypeName(types[0])}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <button
-              type="button"
-              className={compareActive ? 'history-dropdown-btn compare-btn-on' : 'history-dropdown-btn'}
-              aria-expanded={comparePickerOpen}
-              onClick={() => (comparePickerOpen ? closeComparePicker() : openComparePicker())}
-            >
-              ⇆ {t.compareBtn}
-              {compareActive ? ` (${compareCorpora.length})` : ''} ▾
-            </button>
-
-            {comparePickerOpen && (
-              <div
-                className="history-menu compare-picker"
-                style={{ insetInlineStart: 'auto', insetInlineEnd: 0, inlineSize: 'min(440px, 92vw)' }}
-                role="group"
-                aria-label={t.compareTitle}
-              >
-                <div className="history-menu-header">
-                  <span>{t.compareTitle}</span>
-                  <button type="button" className="btn-tiny" onClick={() => closeComparePicker()}>
-                    {t.closeBtn}
-                  </button>
-                </div>
-                <div className="compare-picker-actions">
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={compareCorpora.length < 2}
-                    onClick={() => closeComparePicker(true)}
-                  >
-                    {t.compareApply(compareCorpora.length)}
-                  </button>
-                  {compareIds.length > 0 && (
-                    <button type="button" className="btn-secondary" onClick={stopComparison}>
-                      {t.compareStop}
-                    </button>
-                  )}
-                </div>
-                <p className="muted compare-picker-hint">{t.compareHint(MAX_COMPARE)}</p>
-                <ul className="compare-choice-list">
-                  {compareChoices.map((c) => {
-                    const checked = compareIds.includes(c.id);
-                    const full = !checked && compareIds.length >= MAX_COMPARE;
-                    const color = checked
-                      ? themedColor(SERIES_COLORS[compareIds.indexOf(c.id) % SERIES_COLORS.length], isDarkVolume(themeVolume))
-                      : 'transparent';
-                    return (
-                      <li key={c.id}>
-                        <label className={full ? 'compare-choice is-disabled' : 'compare-choice'}>
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={full}
-                            onChange={() => toggleCompareId(c.id)}
-                          />
-                          <span className="compare-swatch" style={{ background: color }} aria-hidden="true" />
-                          <strong>{c.label}</strong>
-                          <span className="muted">
-                            {c.corpus.size.toLocaleString('nb-NO')} · {c.doctype.map((d) => TRANSLATIONS[uiLang].doctypeName(d).toLowerCase()).join(' + ')}
-                          </span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="compare-tools">
-                  <span className="compare-tools-label">{t.compareCutLabel}</span>
-                  <div className="compare-cut-row">
-                    <input
-                      type="number"
-                      className="compare-year"
-                      inputMode="numeric"
-                      placeholder={t.compareCutFrom}
-                      aria-label={t.compareCutFrom}
-                      value={cutFromText}
-                      onChange={(e) => setCutFromText(e.target.value)}
-                    />
-                    <span aria-hidden="true">–</span>
-                    <input
-                      type="number"
-                      className="compare-year"
-                      inputMode="numeric"
-                      placeholder={t.compareCutTo}
-                      aria-label={t.compareCutTo}
-                      value={cutToText}
-                      onChange={(e) => setCutToText(e.target.value)}
-                    />
-                    {(cutFromText || cutToText) && (
-                      <button
-                        type="button"
-                        className="btn-tiny"
-                        onClick={() => {
-                          setCutFromText('');
-                          setCutToText('');
-                        }}
-                      >
-                        {t.compareCutClear}
-                      </button>
-                    )}
-                  </div>
-                  <p className="muted compare-picker-hint">{t.compareCutHint}</p>
-                </div>
-                {compareIds.length >= 2 && (
-                  <div className="compare-tools">
-                    <span className="compare-tools-label">{t.compareMergeLabel}</span>
-                    <div className="compare-merge-row">
-                      {(['and', 'or', 'minus'] as MergeOp[]).map((op) => (
-                        <button
-                          key={op}
-                          type="button"
-                          className="btn-secondary"
-                          title={t.compareMergeHint[op]}
-                          disabled={mergeStatus?.busy}
-                          onClick={() => void mergeCompared(op)}
-                        >
-                          {t.compareMergeOp[op]}
-                        </button>
-                      ))}
-                    </div>
-                    {mergeStatus && (
-                      <p role="status" aria-live="polite" className="muted compare-picker-hint">
-                        {mergeStatus.busy && <span className="spinner-mini" aria-hidden="true" />} {mergeStatus.text}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {(
-              <button
-                type="button"
-                className="history-dropdown-btn"
-                aria-expanded={corpusMenuOpen}
-                onClick={() => {
-                  if (comparePickerOpen) closeComparePicker();
-                  setCorpusMenuOpen((v) => !v);
-                }}
-              >
-                {t.myCorpora}{visibleCorpora.length > 0 ? ` (${visibleCorpora.length})` : ''} ▾
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setCorpusMenuOpen(false);
-                setCorpusDialogOpen(true);
-              }}
-            >
-              {corpus.size > 0 ? t.editCorpus : t.defineCorpus}
-            </button>
-
-            {corpus.size > 0 && (
-              <button
-                type="button"
-                className="btn-tiny"
-                onClick={() =>
-                  handleCorpusUpdate({
-                    enabled: false,
-                    label: t.resetCorpus,
-                    corpusToken: null,
-                    filterIds: [],
-                    size: 0,
-                    sourceDescription: '',
-                  })
-                }
-              >
-                {t.resetCorpus}
-              </button>
-            )}
-
-            {corpusMenuOpen && (
-              <div
-                className="history-menu"
-                style={{
-                  insetInlineStart: 'auto',
-                  insetInlineEnd: 0,
-                  inlineSize: 'min(420px, 90vw)',
-                }}
-                role="listbox"
-                aria-label={t.myCorpora}
-              >
-                <div className="history-menu-header">
-                  <span>{t.myCorpora}</span>
-                  <button
-                    type="button"
-                    className="btn-tiny"
-                    onClick={() => setCorpusMenuOpen(false)}
-                  >
-                    {t.closeBtn}
-                  </button>
-                </div>
-                {/* The last corpora used, newest first, to flip between; the lists below keep their fixed order. */}
-                {visibleRecent.length > 0 && (
-                  <div className="preset-corpora recent-corpora" role="group" aria-label={t.recentCorporaHeader}>
-                    <div className="preset-corpora-head muted">{t.recentCorporaHeader}</div>
-                    {visibleRecent.map((c) => {
-                      const active = corpus.enabled && corpus.corpusToken === c.corpusToken;
-                      return (
-                        <button
-                          key={c.corpusToken}
-                          type="button"
-                          className={`history-item-btn recent-corpus-btn${active ? ' is-active' : ''}`}
-                          aria-current={active ? 'true' : undefined}
-                          onClick={() => {
-                            if (!active) handleCorpusUpdate({ ...c, filterIds: [] });
-                          }}
-                        >
-                          <strong>{c.label}</strong>{' '}
-                          <span className="muted">({c.size.toLocaleString('nb-NO')} {t.doctypeName(corpusDoctypeOf(c)[0]).toLowerCase()})</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="history-item-btn"
-                  onClick={() =>
-                    handleCorpusUpdate({
-                      enabled: false,
-                      label: t.resetCorpus,
-                      corpusToken: null,
-                      filterIds: [],
-                      size: 0,
-                      sourceDescription: '',
-                    })
-                  }
-                >
-                  <strong>{t.wholeCollection}</strong>{' '}
-                  <span className="muted">({collectionDocs(doctype).toLocaleString('nb-NO')} {t.booksUnit})</span>
-                </button>
-                <div className="preset-corpora" role="group" aria-label={t.presetCorporaHeader}>
-                  <div className="preset-corpora-head muted">{t.presetCorporaHeader}</div>
-                  {PRESET_CORPORA.map((p) => {
-                    const built = cachedPreset(p.id);
-                    const unit = t.doctypeName(p.doctype[0]).toLowerCase();
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className="history-item-btn preset-corpus-btn"
-                        disabled={presetBuilding !== null}
-                        title={t.presetCorpusNote(p.id)}
-                        onClick={() => void choosePreset(p)}
-                      >
-                        <strong>{t.presetCorpusLabel(p.id)}</strong>{' '}
-                        <span className="muted">
-                          {presetBuilding === p.id
-                            ? t.presetBuilding
-                            : built
-                              ? `(${built.size.toLocaleString('nb-NO')} ${unit})`
-                              : `(${t.presetCorpusNote(p.id)})`}
-                        </span>
-                      </button>
-                    );
-                  })}
-                  {presetError && (
-                    <div role="alert" className="error-banner">
-                      {presetError}
-                    </div>
-                  )}
-                </div>
-                {visibleCorpora.length > 0 && <div className="preset-corpora-head muted">{t.myCorpora}</div>}
-                {visibleCorpora.map((sc) => (
-                  <div
-                    key={sc.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="history-item-btn"
-                      style={{ flex: 1 }}
-                      onClick={() =>
-                        handleCorpusUpdate({
-                          enabled: true,
-                          label: sc.label,
-                          corpusToken: sc.corpusToken,
-                          filterIds: [],
-                          size: sc.size,
-                          sourceDescription: sc.sourceDescription,
-                          doctype: sc.doctype,
-                        })
-                      }
-                    >
-                      <strong>{sc.label}</strong>{' '}
-                      <span className="muted">
-                        ({sc.size.toLocaleString('nb-NO')} {t.booksUnit})
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-tiny"
-                      title={t.downloadTokenBtn}
-                      aria-label={`${t.downloadTokenBtn}: ${sc.label}`}
-                      onClick={() => downloadCorpusToken(sc)}
-                    >
-                      ⬇
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-tiny"
-                      title={t.shareCorpusTitle}
-                      aria-label={`${t.shareCorpusTitle}: ${sc.label}`}
-                      onClick={() => void shareCorpusNow(sc)}
-                    >
-                      <ShareIcon size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-tiny"
-                      title={t.deleteCorpusBtn}
-                      aria-label={`${t.deleteCorpusBtn}: ${sc.label}`}
-                      onClick={(e) => handleDeleteSavedCorpus(sc.id, e)}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-  );
-
   const searchOptions = (
               <div className="search-options-row">
                 <span className="muted" style={{ fontSize: '0.85rem' }}>
@@ -2783,47 +2225,8 @@ export const App: React.FC = () => {
                 />
               )}
               {composerSheet && (
-                <DialogPanel
-                  title={composerSheet === 'corpus' ? t.corpusBadge : t.windowLabel}
-                  closeLabel={t.closeBtn}
-                  onClose={closeComposerSheet}
-                  className="composer-sheet"
-                  actions={
-                    composerSheet === 'corpus' && corpus.enabled && corpus.corpusToken ? (
-                      <>
-                        {/* The corpus in use, whichever list it came from, can be saved or shared as a token file. */}
-                        <button
-                          type="button"
-                          className="dialog-panel-action"
-                          title={t.downloadTokenBtn}
-                          aria-label={`${t.downloadTokenBtn}: ${corpus.label}`}
-                          onClick={() =>
-                            downloadCorpusToken({ label: corpus.label, size: corpus.size, corpusToken: corpus.corpusToken! })
-                          }
-                        >
-                          <span aria-hidden="true">⬇</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="dialog-panel-action"
-                          title={t.shareCorpusTitle}
-                          aria-label={`${t.shareCorpusTitle}: ${corpus.label}`}
-                          onClick={() =>
-                            void shareCorpusNow({
-                              label: corpus.label,
-                              size: corpus.size,
-                              corpusToken: corpus.corpusToken!,
-                              doctype: corpus.doctype,
-                            })
-                          }
-                        >
-                          <ShareIcon size={14} />
-                        </button>
-                      </>
-                    ) : undefined
-                  }
-                >
-                  {composerSheet === 'corpus' ? corpusCard : searchOptions}
+                <DialogPanel title={t.windowLabel} closeLabel={t.closeBtn} onClose={closeComposerSheet} className="composer-sheet">
+                  {searchOptions}
                 </DialogPanel>
               )}
               <div className="omnibox-wrapper">
@@ -2903,13 +2306,9 @@ export const App: React.FC = () => {
                       <button
                         type="button"
                         className="composer-chip composer-chip-corpus"
-                        aria-expanded={composerSheet === 'corpus'}
-                        onClick={() =>
-                          // On the map, or while comparing, the chip opens the corpus panel; otherwise the map.
-                          activeTab === 'corpusmap' || (compareActive && (activeTab === 'overview' || activeTab === 'trends'))
-                            ? toggleComposerSheet('corpus')
-                            : openCorpusMap()
-                        }
+                        aria-expanded={activeTab === 'corpusmap'}
+                        // The corpus chip opens the corpus map: corpora, families and comparisons are all chosen there.
+                        onClick={openCorpusMap}
                       >
                         {/* A comparison only applies to counts and trends; the other views use the single corpus. */}
                         {compareActive && (activeTab === 'overview' || activeTab === 'trends') ? (
@@ -3282,7 +2681,18 @@ export const App: React.FC = () => {
                         leaveCorpusMap(sc ? { ...n.choice.corpus, doctype: sc.doctype } : n.choice.corpus);
                       }
                     }}
-                    onOpenPanel={() => setComposerSheet('corpus')}
+                    onBuild={() => setCorpusDialogOpen(true)}
+                    onShare={(n) =>
+                      shareCorpusNow({
+                        label: n.choice.label,
+                        size: n.choice.corpus.size,
+                        corpusToken: n.choice.corpus.corpusToken!,
+                        doctype: n.choice.doctype,
+                      })
+                    }
+                    onDownload={(n) =>
+                      downloadCorpusToken({ label: n.choice.label, size: n.choice.corpus.size, corpusToken: n.choice.corpus.corpusToken! })
+                    }
                     onRename={(n, label) => renameCorpus(n.id, n.choice.corpus.corpusToken ?? null, label)}
                     onRemove={(n) => removeSavedCorpus(n.id)}
                     savedCount={savedCorpora.length}

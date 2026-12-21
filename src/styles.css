@@ -4590,9 +4590,41 @@ html {
   flex-wrap: wrap;
   margin-bottom: 0.5rem;
 }
-/* The peptides take the free room in the head, so the buttons stand at the right end. */
-.corpus-map-head .corpus-map-peptides {
+/* The map and, in its right margin, the peptides: always in sight beside the corpora they work on. */
+.corpus-map-body {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.corpus-map-body > .corpus-map {
   flex: 1 1 auto;
+  min-width: 0;
+}
+.corpus-map-rail {
+  flex: 0 0 4.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+}
+.corpus-map-rail .corpus-map-peptide {
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.4rem 0.2rem;
+  border-radius: 0.75rem;
+}
+/* On a narrow screen the margin goes under the map, as a row. */
+@media (max-width: 700px) {
+  .corpus-map-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .corpus-map-rail {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: center;
+    padding-top: 0;
+  }
 }
 .corpus-map {
   position: relative;
@@ -4907,6 +4939,9 @@ html {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
+}
+.corpus-map-head .corpus-map-actions {
+  margin-inline-start: auto;
 }
 
 /* Cut from the original page under a concordance row (PageSnippet.tsx) */
@@ -5293,7 +5328,7 @@ html {
 }
 .corpus-map-peptide-story {
   position: absolute;
-  left: 0.75rem;
+  right: 0.75rem;
   top: 0.75rem;
   z-index: 10;
   width: min(24rem, calc(100% - 5rem));
