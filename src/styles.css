@@ -5703,3 +5703,64 @@ html {
 .wordlists-empty {
   max-width: 40rem;
 }
+
+/* @name in the search field: the word lists that fit, under the field. */
+.composer-box {
+  position: relative;
+}
+.composer-hint {
+  margin: -0.4rem 0 0.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.wordlist-suggest {
+  position: absolute;
+  inset-inline: 0.75rem;
+  top: calc(100% - 0.5rem);
+  z-index: 40;
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem;
+  max-height: 18rem;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+/* Once the field sits under the results, open upwards. */
+[data-searched='true'] .wordlist-suggest {
+  top: auto;
+  bottom: calc(100% - 0.5rem);
+}
+.wordlist-suggest button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: start;
+  cursor: pointer;
+}
+.wordlist-suggest li.active button,
+.wordlist-suggest button:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.wordlist-suggest .muted {
+  font-size: 0.78rem;
+}
+.wordlist-suggest-none {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.82rem;
+}
+.wordlist-suggest-open {
+  border-top: 1px solid var(--border);
+  margin-top: 0.2rem;
+  padding-top: 0.2rem;
+}

@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-21.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-21.5';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-21.5',
+    date: '2026-12-21',
+    title: { no: '@ i søkefeltet', nn: '@ i søkjefeltet', en: '@ in the search field' },
+    items: {
+      no: [
+        'Skriv @ i søkefeltet, så foreslås ordlistene dine (piltaster og Tab eller Enter for å velge). Nederst står «Åpne ordlister …», også fra startsiden.',
+        'Resultatene heter etter ordlista: @navn gir én linje per post med postens navn («sove», ikke «sove|sover|sov»), og @@navn og uttrykk med @navn vises slik de ble skrevet.',
+      ],
+      nn: [
+        'Skriv @ i søkjefeltet, så blir ordlistene dine føreslegne (piltastar og Tab eller Enter for å velje). Nedst står «Opne ordlister …», også frå startsida.',
+        'Resultata heiter etter ordlista: @namn gir éi linje per post med namnet på posten («sove», ikkje «sove|søv|sov»), og @@namn og uttrykk med @namn blir viste slik dei vart skrivne.',
+      ],
+      en: [
+        'Type @ in the search field to get your word lists suggested (arrow keys and Tab or Enter to pick). At the bottom is «Open word lists …», also from the start page.',
+        'Results are named after the word list: @name gives one line per entry, named by the entry («sleep», not «sleep|sleeps|slept»), and @@name and expressions with @name show as written.',
+      ],
+    },
+  },
   {
     version: '2026-12-21.4',
     date: '2026-12-21',

@@ -9,6 +9,8 @@
  * search field as `@name` (one expression per entry) or `@@name` (the whole list as one OR group).
  */
 
+import { decodeEscapedChars, splitSearchExpressions } from './api';
+
 export interface WordEntry {
   /** The word, the phrase, or the name of the entry. */
   label: string;
@@ -101,28 +103,46 @@ export function listOrGroup(list: WordList): string {
  * A standalone @name (a whole comma-separated expression) becomes one expression per entry;
  * @@name, or @name inside a larger expression, becomes one OR group of the list's single words.
  * Unknown names are left as they are, so the parser reports them.
+ * `labels` has one name per expression of the new text (null where nothing was replaced): the
+ * entry's label for a standalone @name, else the expression as written, so results are named by it.
  */
-export function expandWordLists(text: string, lists: WordList[]): string {
-  if (!text.includes('@') || lists.length === 0) return text;
+export function expandWordListsLabeled(text: string, lists: WordList[]): { text: string; labels: (string | null)[] | null } {
+  if (!text.includes('@') || lists.length === 0) return { text, labels: null };
   const byHandle = new Map(lists.map((l) => [wordListHandle(l.name), l]));
   const ref = /(@@?)([\p{L}\p{N}_-]+)/gu;
-  return text
-    .split(',')
-    .map((part) => {
-      const m = part.trim().match(/^@([\p{L}\p{N}_-]+)$/u);
-      if (m) {
-        const list = byHandle.get(m[1].toLowerCase());
-        if (list && list.entries.length > 0) return list.entries.map(entryExpression).join(', ');
-        return part;
+  const exprs: string[] = [];
+  const labels: (string | null)[] = [];
+  let changed = false;
+  for (const part of splitSearchExpressions(text)) {
+    const shown = decodeEscapedChars(part);
+    const m = part.match(/^@([\p{L}\p{N}_-]+)$/u);
+    const whole = m ? byHandle.get(m[1].toLowerCase()) : undefined;
+    if (whole && whole.entries.length > 0) {
+      changed = true;
+      for (const e of whole.entries) {
+        exprs.push(entryExpression(e));
+        labels.push(e.label);
       }
-      return part.replace(ref, (all, _at: string, name: string) => {
-        const list = byHandle.get(name.toLowerCase());
-        if (!list) return all;
-        const group = listOrGroup(list);
-        return group || all;
-      });
-    })
-    .join(',');
+      continue;
+    }
+    let hit = false;
+    const out = part.replace(ref, (all, _at: string, name: string) => {
+      const list = byHandle.get(name.toLowerCase());
+      const group = list ? listOrGroup(list) : '';
+      if (!group) return all;
+      hit = true;
+      return group;
+    });
+    changed ||= hit;
+    exprs.push(out);
+    labels.push(hit ? shown : null);
+  }
+  return changed ? { text: exprs.join(', '), labels } : { text, labels: null };
+}
+
+/** The search text with @name and @@name replaced (see expandWordListsLabeled). */
+export function expandWordLists(text: string, lists: WordList[]): string {
+  return expandWordListsLabeled(text, lists).text;
 }
 
 /**

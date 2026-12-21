@@ -68,7 +68,8 @@ import { InspectCorpusView } from './components/InspectCorpusView';
 import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
 import { CorpusFamily, loadFamilies, newFamilyId, saveFamilies } from './corpusFamilies';
 import { SAVED_CORPORA_MAX, loadStores, loadWordListStore, writeAll } from './corpusStore';
-import { WordList, expandWordLists, loadLocalWordLists, saveLocalWordLists } from './wordLists';
+import { WordList, expandWordListsLabeled, loadLocalWordLists, saveLocalWordLists, wordListHandle } from './wordLists';
+import { WordListSuggest, matchingWordLists, wordListTokenAt } from './components/WordListSuggest';
 import { WordListsView } from './components/WordListsView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
@@ -134,6 +135,18 @@ const WHOLE_COLLECTION: ActiveCorpus = {
   size: 0,
   sourceDescription: '',
 };
+/**
+ * Parses the search text with @name and @@name replaced by word lists. The expressions that came
+ * from a list are named by it (the entry's label, or the expression as written): the name is what
+ * tables, keys and charts show; the terms sent to the server come from the expanded text.
+ */
+function parseWithWordLists(text: string, lists: WordList[], windowSize: number, symmetric: boolean) {
+  const { text: expanded, labels } = expandWordListsLabeled(text, lists);
+  const list = parseMultiSearchQuery(expanded, windowSize, symmetric);
+  if (!labels || labels.length !== list.length) return list;
+  return list.map((p, i) => (labels[i] && !p.parseError ? { ...p, raw: labels[i]! } : p));
+}
+
 function loadLastTab(): TabId {
   try {
     const v = localStorage.getItem(LAST_TAB_KEY) as TabId | null;
@@ -291,6 +304,10 @@ type RequestKind = 'count' | 'trend' | 'compare' | 'concordance';
 
 export const App: React.FC = () => {
   const searchInputId = useId();
+  // Word lists offered while an @name is written in the search field.
+  const [searchCaret, setSearchCaret] = useState<number | null>(null);
+  const [suggestIndex, setSuggestIndex] = useState(0);
+  const [suggestClosed, setSuggestClosed] = useState(false);
   const windowSliderId = useId();
   const symmetricCheckId = useId();
   const caseCheckId = useId();
@@ -556,6 +573,26 @@ export const App: React.FC = () => {
   // Search expression state + recent queries in localStorage
   // The start page opens with an empty field; the placeholder shows the syntax, the history (▽) earlier searches.
   const [queryText, setQueryText] = useState<string>('');
+  const wordListToken = searchCaret != null ? wordListTokenAt(queryText, searchCaret) : null;
+  const wordListMatches = useMemo(
+    () => (wordListToken ? matchingWordLists(wordLists, wordListToken.partial) : []),
+    [wordLists, wordListToken?.partial]
+  );
+  /** Writes the chosen list's @name in place of what was typed, and leaves the caret after it. */
+  const pickWordList = (list: WordList) => {
+    if (!wordListToken || searchCaret == null) return;
+    const insert = `${wordListToken.at}${wordListHandle(list.name)}`;
+    const next = queryText.slice(0, wordListToken.start) + insert + queryText.slice(searchCaret);
+    const caret = wordListToken.start + insert.length;
+    setQueryText(next);
+    setSuggestClosed(true);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(searchInputId) as HTMLInputElement | null;
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+      setSearchCaret(caret);
+    });
+  };
   const [windowSize, setWindowSize] = useState<number>(5);
   const [symmetric, setSymmetric] = useState<boolean>(true);
   /** Trend periods for newspapers: per year, or per month, week or day between two dates (`bucket`). */
@@ -807,7 +844,7 @@ export const App: React.FC = () => {
 
   const allParsedList = useMemo(
     () =>
-      withCaseSensitive(parseMultiSearchQuery(expandWordLists(queryText, wordLists), windowSize, symmetric), caseSensitive),
+      withCaseSensitive(parseWithWordLists(queryText, wordLists, windowSize, symmetric), caseSensitive),
     [queryText, windowSize, symmetric, caseSensitive, wordLists]
   );
 
@@ -1556,7 +1593,7 @@ export const App: React.FC = () => {
     rememberQuery(q);
     setSelectedConcQuery(null);
     setSelectedCollQuery(null);
-    const nextList = withCaseSensitive(parseMultiSearchQuery(expandWordLists(q, wordLists), windowSize, symmetric), caseSensitive).filter(
+    const nextList = withCaseSensitive(parseWithWordLists(q, wordLists, windowSize, symmetric), caseSensitive).filter(
       (p) => p.terms.length > 0
     );
     const tab = isKeepTab(activeTab) ? resultTab() : activeTab;
@@ -1650,6 +1687,11 @@ export const App: React.FC = () => {
   };
 
   // The corpus chip opens the corpus map; picking a corpus there goes back to the view one came from.
+  const openWordLists = () => {
+    setComposerSheet(null);
+    setHasSearched(true);
+    setActiveTab('wordlists');
+  };
   const openCorpusMap = () => {
     for (const p of PRESET_CORPORA) {
       if (!cachedPreset(p.id)) void buildPreset(baseUrl, p).then(() => setPresetTick((n) => n + 1)).catch(() => {});
@@ -2245,9 +2287,12 @@ export const App: React.FC = () => {
         <div className="tabs">
           {/* Søkefelt øverst i arbeidsflaten */}
           <search className="inline-search-bar" aria-label="Søk i valgt modus">
-            <form onSubmit={handleFormSubmit} className="command-form">
+            <form onSubmit={handleFormSubmit} className="command-form" data-searched={hasSearched ? 'true' : 'false'}>
               {!hasSearched && (
-                <h1 className="composer-hello">{t.startPrompt}</h1>
+                <>
+                  <h1 className="composer-hello">{t.startPrompt}</h1>
+                  <p className="composer-hint muted">{t.wordListStartHint}</p>
+                </>
               )}
               {groupUpload && (
                 <GroupUploadDialog
@@ -2284,7 +2329,35 @@ export const App: React.FC = () => {
                     autoCapitalize="none"
                     spellCheck={false}
                     enterKeyHint="search"
-                    onChange={(e) => setQueryText(e.target.value)}
+                    onChange={(e) => {
+                      setQueryText(e.target.value);
+                      setSearchCaret(e.target.selectionStart);
+                      setSuggestIndex(0);
+                      setSuggestClosed(false);
+                    }}
+                    onSelect={(e) => setSearchCaret((e.target as HTMLInputElement).selectionStart)}
+                    onBlur={() => setSearchCaret(null)}
+                    onKeyDown={(e) => {
+                      if (!wordListToken || suggestClosed) return;
+                      const n = wordListMatches.length + 1;
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setSuggestIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+                      } else if (e.key === 'Enter' || e.key === 'Tab') {
+                        // Enter on a finished name searches as usual.
+                        const exact = wordListMatches.some((l) => wordListHandle(l.name) === wordListToken.partial);
+                        if (e.key === 'Enter' && exact && suggestIndex < wordListMatches.length) return;
+                        e.preventDefault();
+                        if (suggestIndex < wordListMatches.length) pickWordList(wordListMatches[suggestIndex]);
+                        else {
+                          setSuggestClosed(true);
+                          openWordLists();
+                        }
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setSuggestClosed(true);
+                      }
+                    }}
                     onPaste={(e) => {
                       // A corpus shared as text («Del» without a share sheet) becomes the corpus, not the query.
                       const pasted = corpusFromPastedText(e.clipboardData.getData('text'));
@@ -2298,6 +2371,20 @@ export const App: React.FC = () => {
                         .finally(() => setCorpusUploading(false));
                     }}
                   />
+                  {wordListToken && !suggestClosed && (
+                    <WordListSuggest
+                      t={t}
+                      id={`${searchInputId}-lists`}
+                      matches={wordListMatches}
+                      at={wordListToken.at}
+                      active={suggestIndex}
+                      onPick={pickWordList}
+                      onOpenView={() => {
+                        setSuggestClosed(true);
+                        openWordLists();
+                      }}
+                    />
+                  )}
 
                     <div className="composer-tools">
                       <button

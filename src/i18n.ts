@@ -102,6 +102,9 @@ export interface UiStrings {
   wordListDelete: string;
   wordListDeleteConfirm: string;
   wordListCancel: string;
+  wordListNoneMatch: string;
+  wordListOpenView: string;
+  wordListStartHint: string;
   concPageBtn: string;
   concPageBtnTitle: string;
   concPageFinding: string;
@@ -691,6 +694,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListDelete: 'Slett …',
     wordListDeleteConfirm: 'Slett ordlista',
     wordListCancel: 'Avbryt',
+    wordListNoneMatch: 'Ingen ordliste heter det.',
+    wordListOpenView: 'Åpne ordlister …',
+    wordListStartHint: 'Skriv @ for å søke med en ordliste.',
     concPageBtn: 'Side',
     concPageBtnTitle: 'Vis treffet på originalsiden',
     concPageFinding: 'Leter etter treffet på siden …',
@@ -1403,6 +1409,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListDelete: 'Delete …',
     wordListDeleteConfirm: 'Delete the word list',
     wordListCancel: 'Cancel',
+    wordListNoneMatch: 'No word list has that name.',
+    wordListOpenView: 'Open word lists …',
+    wordListStartHint: 'Type @ to search with a word list.',
     concPageBtn: 'Page',
     concPageBtnTitle: 'Show the hit on the original page',
     concPageFinding: 'Looking for the hit on the page …',
