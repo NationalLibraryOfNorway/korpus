@@ -44,6 +44,8 @@ interface MapView {
 export type MapOp = MergeOp | 'refine' | 'dedup' | 'period';
 
 const POS_KEY = 'neo-dhlab-corpus-map-x';
+/** Where a card was moved to inside its band (the power of ten of its size): 0 at the bottom line, 1 at the top. */
+const BAND_POS_KEY = 'neo-dhlab-corpus-map-y';
 /** The corpora on the map now (null: all), and the named views. */
 const SHOWN_KEY = 'neo-dhlab-corpus-map-shown';
 const VIEWS_KEY = 'neo-dhlab-corpus-map-views';
@@ -72,9 +74,9 @@ const HEIGHT = 560;
 const PAD_Y = 44;
 const PAD_LEFT = 64;
 
-function loadPositions(): Record<string, number> {
+function loadPositions(key = POS_KEY): Record<string, number> {
   try {
-    const v = JSON.parse(localStorage.getItem(POS_KEY) ?? '{}');
+    const v = JSON.parse(localStorage.getItem(key) ?? '{}');
     return v && typeof v === 'object' ? v : {};
   } catch {
     return {};
@@ -276,7 +278,17 @@ export const CorpusMap: React.FC<{
     return () => ro.disconnect();
   }, []);
 
-  const [stored, setStored] = useState<Record<string, number>>(loadPositions);
+  const [stored, setStored] = useState<Record<string, number>>(() => loadPositions());
+  // A card can be moved up and down inside its band, so crowded cards get room; the band still says its size.
+  const [bandStored, setBandStored] = useState<Record<string, number>>(() => loadPositions(BAND_POS_KEY));
+  const saveBandPos = (next: Record<string, number>) => {
+    setBandStored(next);
+    try {
+      localStorage.setItem(BAND_POS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
   const savePos = (id: string, x: number) => {
     setStored((prev) => {
       const next = { ...prev, [id]: x };
@@ -343,6 +355,31 @@ export const CorpusMap: React.FC<{
     [logMax, logMin, bands, bandPx]
   );
   const stretched = Object.keys(weights).length > 0;
+  /** The height of a card: by its size, or where it was put inside its band. */
+  const cardY = (id: string, size: number) => {
+    const f = bandStored[id];
+    if (f == null) return yOf(size);
+    const e = Math.floor(Math.log10(Math.max(1, size)));
+    return yOf(10 ** Math.min(logMax, Math.max(logMin, e + f)));
+  };
+  /** The log size at a height on the map (the inverse of yOf). */
+  const logAt = (y: number) => {
+    let top = PAD_Y;
+    for (let i = bands.length - 1; i >= 0; i--) {
+      const b = bands[i];
+      if (y <= top + bandPx[i]) return b.hi - ((y - top) / (bandPx[i] || 1)) * (b.hi - b.lo);
+      top += bandPx[i];
+    }
+    return logMin;
+  };
+  /** A card dropped on empty map keeps the height it was dropped at, held inside its own band. */
+  const dropInBand = (id: string, size: number, y: number) => {
+    const e = Math.floor(Math.log10(Math.max(1, size)));
+    const lo = Math.max(e, logMin);
+    const hi = Math.min(e + 1, logMax);
+    const l = Math.min(hi - 0.02, Math.max(lo + 0.02, logAt(y)));
+    saveBandPos({ ...bandStored, [id]: l - e });
+  };
   /** Drags the line at 10^e: the band above it and the band below share the change. */
   const bandDrag = useRef<{ e: number; y: number; above: number; below: number } | null>(null);
   const onBandDown = (e: React.PointerEvent, exp: number) => {
@@ -435,7 +472,7 @@ export const CorpusMap: React.FC<{
     ].map((n) => ({
       id: n.id,
       x: xOf(xFrac.get(n.id) ?? 0.5),
-      y: yOf(n.size),
+      y: cardY(n.id, n.size),
       w: Math.min(176, Math.max(n.label.length, 9) * 6.6 + 30),
       // Families keep their place beside their corpus; the cards around them make room.
       give: stored[n.id] != null || ('firm' in n && n.firm) ? 0.15 : 1,
@@ -461,7 +498,7 @@ export const CorpusMap: React.FC<{
     }
     return new Map(items.map((it) => [it.id, it.x]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, famNodes, xFrac, stored, width, logMin, logMax]);
+  }, [nodes, famNodes, xFrac, stored, bandStored, width, logMin, logMax, weights]);
 
   // ---------- Drag ----------
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; target: string | null } | null>(null);
@@ -480,7 +517,7 @@ export const CorpusMap: React.FC<{
       sy: e.clientY,
       moved: false,
       ox: (xPx.get(id) ?? 0) - (e.clientX - rect.left),
-      oy: yOf(size) - (e.clientY - rect.top),
+      oy: cardY(id, size) - (e.clientY - rect.top),
     };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -523,6 +560,7 @@ export const CorpusMap: React.FC<{
       if (b) void startCombine(n, b);
     } else if (cur) {
       savePos(n.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
+      dropInBand(n.id, n.choice.corpus.size, cur.y);
     }
   };
 
@@ -539,7 +577,10 @@ export const CorpusMap: React.FC<{
       setGhost(null);
       return;
     }
-    if (cur && !cur.target) savePos(x.family.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
+    if (cur && !cur.target) {
+      savePos(x.family.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
+      dropInBand(x.family.id, x.size, cur.y);
+    }
   };
 
   // ---------- Gather: the peptide that meets several corpora in turn and makes them a family ----------
@@ -680,7 +721,7 @@ export const CorpusMap: React.FC<{
 
   // ---------- Drawing ----------
   const posAt = (id: string, size: number) =>
-    drag?.id === id ? { x: drag.x, y: drag.y } : { x: xPx.get(id) ?? 0, y: yOf(size) };
+    drag?.id === id ? { x: drag.x, y: drag.y } : { x: xPx.get(id) ?? 0, y: cardY(id, size) };
   const posOf = (n: MapNode) => posAt(n.id, n.choice.corpus.size);
   const famPos = (x: FamNode) => posAt(x.family.id, x.size);
 
@@ -741,6 +782,11 @@ export const CorpusMap: React.FC<{
           {stretched && (
             <button type="button" className="btn-tiny" onClick={() => setWeights({})}>
               {t.corpusMapResetScale}
+            </button>
+          )}
+          {Object.keys(bandStored).length > 0 && (
+            <button type="button" className="btn-tiny" onClick={() => saveBandPos({})}>
+              {t.corpusMapResetHeights}
             </button>
           )}
           <button type="button" className="btn-tiny" onClick={onBuild}>

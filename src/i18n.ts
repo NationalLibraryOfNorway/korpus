@@ -182,6 +182,7 @@ export interface UiStrings {
   corpusMapHiddenNote: (label: string) => string;
   corpusMapShelf: string;
   corpusMapShelfEmpty: string;
+  corpusMapResetHeights: string;
   corpusMapUnhide: (label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
@@ -758,6 +759,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapHiddenNote: (label) => `«${label}» og alt laget av det er lagt på hylla over kartet.`,
     corpusMapShelf: 'Skjult:',
     corpusMapShelfEmpty: 'ingen korpus er skjult',
+    corpusMapResetHeights: 'Høyde etter størrelse',
     corpusMapUnhide: (label) => `Vis «${label}» igjen`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
@@ -1444,6 +1446,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapHiddenNote: (label) => `“${label}” and everything made from it are on the shelf above the map.`,
     corpusMapShelf: 'Hidden:',
     corpusMapShelfEmpty: 'no corpora are hidden',
+    corpusMapResetHeights: 'Height by size',
     corpusMapUnhide: (label) => `Show “${label}” again`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',

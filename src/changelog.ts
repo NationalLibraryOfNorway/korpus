@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-21.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-21.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-21.3',
+    date: '2026-12-21',
+    title: { no: 'Flytt korpus opp og ned i båndet', nn: 'Flytt korpus opp og ned i bandet', en: 'Move corpora up and down in their band' },
+    items: {
+      no: ['Et korpus kan nå dras opp og ned innenfor sitt bånd på kartet (mellom to tierpotenser), så det blir lettere å få plass når det er trangt. «Høyde etter størrelse» i valgene setter dem tilbake.'],
+      nn: ['Eit korpus kan no drast opp og ned innanfor bandet sitt på kartet (mellom to tiarpotensar), så det blir lettare å få plass når det er trangt. «Høgd etter storleik» i vala set dei tilbake.'],
+      en: ['A corpus can now be dragged up and down inside its band on the map (between two powers of ten), so there is room when it gets crowded. «Height by size» in the options puts them back.'],
+    },
+  },
   {
     version: '2026-12-21.2',
     date: '2026-12-21',

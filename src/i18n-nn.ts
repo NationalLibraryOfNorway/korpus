@@ -189,6 +189,7 @@ export const NN_STRINGS: UiStrings = {
   corpusMapHiddenNote: (label) => `«${label}» og alt laga av det er lagt på hylla over kartet.`,
   corpusMapShelf: 'Skjult:',
   corpusMapShelfEmpty: 'ingen korpus er skjulte',
+  corpusMapResetHeights: 'Høgd etter storleik',
   corpusMapUnhide: (label) => `Vis «${label}» att`,
   corpusMapStretch: 'Dra for å gi storleikane her meir plass. Dobbeltklikk for å setje tilbake.',
   corpusMapResetScale: 'Like store band',
