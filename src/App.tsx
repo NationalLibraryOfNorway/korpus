@@ -2696,6 +2696,16 @@ export const App: React.FC = () => {
                     parsed={activeCollParsed}
                     parsedList={submittedDispParsedList}
                     onSelectParsed={(p) => setSelectedCollQuery(p)}
+                    wordLists={wordLists}
+                    onSaveWordList={(list) => {
+                      setWordLists((prev) => [...prev, list]);
+                      try {
+                        localStorage.setItem('neo-dhlab-wordlist-selected', list.id);
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    onOpenWordLists={openWordLists}
                     onInspectInConcordance={(collocateWord) => {
                       const baseTerm =
                         activeCollParsed.anchorWord ??

@@ -19,9 +19,25 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-21.5';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-21.6';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-21.6',
+    date: '2026-12-21',
+    title: { no: 'Kollokasjoner som ordliste', nn: 'Kollokasjonar som ordliste', en: 'Collocations as a word list' },
+    items: {
+      no: [
+        '«Lagre som ordliste …» i Kollokasjoner gjør de sterkeste kollokatene til en vektet ordliste: velg antall ord, målet som gir vekt og rekkefølge (antall, G, ratio, z, tf-idf, lokale mål) og side. Søket, korpuset og målet blir notert på lista.',
+      ],
+      nn: [
+        '«Lagre som ordliste …» i Kollokasjonar gjer dei sterkaste kollokatane til ei vekta ordliste: vel tal på ord, målet som gir vekt og rekkjefølgje (tal, G, ratio, z, tf-idf, lokale mål) og side. Søket, korpuset og målet vert noterte på lista.',
+      ],
+      en: [
+        '«Save as word list …» in Collocations turns the strongest collocates into a weighted word list: pick the number of words, the measure that gives weight and order (count, G, ratio, z, tf-idf, local measures) and the side. The search, the corpus and the measure are noted on the list.',
+      ],
+    },
+  },
   {
     version: '2026-12-21.5',
     date: '2026-12-21',

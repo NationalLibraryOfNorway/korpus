@@ -5764,3 +5764,47 @@ html {
   margin-top: 0.2rem;
   padding-top: 0.2rem;
 }
+
+/* «Lagre som ordliste» from the collocations: a button at the right end of the toolbar, its box under it. */
+.coll-save-wrap {
+  position: relative;
+  margin-inline-start: auto;
+}
+.coll-save-dialog.dialog-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  z-index: 40;
+  inline-size: min(26rem, 90vw);
+}
+.coll-save-form,
+.coll-save-done {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem 0.9rem;
+}
+.coll-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+.coll-save-note,
+.coll-save-done p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.coll-save-preview {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted, inherit);
+  overflow-wrap: anywhere;
+}
+.coll-save-warn {
+  color: var(--danger, #b3261e);
+  font-size: 0.85rem;
+}
+.coll-save-buttons {
+  display: flex;
+  gap: 0.5rem;
+}

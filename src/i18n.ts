@@ -104,6 +104,18 @@ export interface UiStrings {
   wordListCancel: string;
   wordListNoneMatch: string;
   wordListOpenView: string;
+  collSaveOpen: string;
+  collSaveTitle: string;
+  collSaveDefaultName: (query: string) => string;
+  collSaveTop: string;
+  collSaveMeasure: string;
+  collSaveSide: string;
+  collSaveSideBoth: string;
+  collSaveSideBefore: string;
+  collSaveSideAfter: string;
+  collSaveNote: (n: number, measure: string) => string;
+  collSaveButton: string;
+  collSaveDone: (handle: string) => string;
   wordListStartHint: string;
   concPageBtn: string;
   concPageBtnTitle: string;
@@ -696,6 +708,18 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListCancel: 'Avbryt',
     wordListNoneMatch: 'Ingen ordliste heter det.',
     wordListOpenView: 'Åpne ordlister …',
+    collSaveOpen: 'Lagre som ordliste …',
+    collSaveTitle: 'Lagre som ordliste',
+    collSaveDefaultName: (q) => `kollokater ${q}`,
+    collSaveTop: 'Antall ord',
+    collSaveMeasure: 'Vekt og rekkefølge',
+    collSaveSide: 'Side',
+    collSaveSideBoth: 'Begge sider',
+    collSaveSideBefore: 'Foran',
+    collSaveSideAfter: 'Etter',
+    collSaveNote: (n, m) => `${n} ord med høyest ${m}, med ${m} som vekt. Filteret og skjult tegnsetting gjelder; søket og korpuset blir notert på lista.`,
+    collSaveButton: 'Lagre ordlista',
+    collSaveDone: (h) => `Lagret. Bruk den i søkefeltet som @${h} (hvert ord for seg) eller @@${h} (som én gruppe).`,
     wordListStartHint: 'Skriv @ for å søke med en ordliste.',
     concPageBtn: 'Side',
     concPageBtnTitle: 'Vis treffet på originalsiden',
@@ -1411,6 +1435,18 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListCancel: 'Cancel',
     wordListNoneMatch: 'No word list has that name.',
     wordListOpenView: 'Open word lists …',
+    collSaveOpen: 'Save as word list …',
+    collSaveTitle: 'Save as word list',
+    collSaveDefaultName: (q) => `collocates ${q}`,
+    collSaveTop: 'Number of words',
+    collSaveMeasure: 'Weight and order',
+    collSaveSide: 'Side',
+    collSaveSideBoth: 'Both sides',
+    collSaveSideBefore: 'Before',
+    collSaveSideAfter: 'After',
+    collSaveNote: (n, m) => `${n} words with the highest ${m}, weighted by ${m}. The filter and hidden punctuation apply; the search and the corpus are noted on the list.`,
+    collSaveButton: 'Save the word list',
+    collSaveDone: (h) => `Saved. Use it in the search field as @${h} (each word on its own) or @@${h} (as one group).`,
     wordListStartHint: 'Type @ to search with a word list.',
     concPageBtn: 'Page',
     concPageBtnTitle: 'Show the hit on the original page',

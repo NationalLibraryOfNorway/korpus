@@ -13,6 +13,8 @@ import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { ViewTileSlot } from '../ViewTileSlot';
+import { WordList } from '../wordLists';
+import { CollSaveWordList, CollWeightKey } from './CollSaveWordList';
 
 interface CollocationsViewProps {
   t: UiStrings;
@@ -22,6 +24,9 @@ interface CollocationsViewProps {
   parsedList: ParsedQuery[];
   onSelectParsed: (p: ParsedQuery) => void;
   onInspectInConcordance: (collocateWord: string) => void;
+  wordLists: WordList[];
+  onSaveWordList: (list: WordList) => void;
+  onOpenWordLists: () => void;
 }
 
 type DirectionMode = 'both' | 'before' | 'after' | 'split';
@@ -71,6 +76,9 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   parsedList,
   onSelectParsed,
   onInspectInConcordance,
+  wordLists,
+  onSaveWordList,
+  onOpenWordLists,
 }) => {
   const dirSelectId = useId();
   const winSelectId = useId();
@@ -97,6 +105,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const [sortBy, setSortBy] = useState<SortBy>('counts');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [wordFilter, setWordFilter] = useState<string>('');
+  const [saveOpen, setSaveOpen] = useState(false);
 
   const handleHeaderSort = (col: SortBy) => {
     if (sortBy === col) {
@@ -526,6 +535,24 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const showAssoc = includeExpected || foldCase;
   /** Local columns when the server computed them. */
   const showLocal = Boolean(activeStats?.local);
+  /** The columns shown that can weigh a saved word list. */
+  const saveMeasures: { key: CollWeightKey; label: string }[] = [
+    { key: 'counts', label: t.collColCount },
+    ...(showAssoc
+      ? [
+          { key: 'g' as const, label: 'Log-likelihood (G)' },
+          { key: 'ratio' as const, label: 'Ratio' },
+        ]
+      : []),
+    { key: 'z', label: t.collColZ },
+    ...(foldCase && refStatus === 'done' ? [{ key: 'tfidf' as const, label: 'tf-idf' }] : []),
+    ...(showLocal
+      ? [
+          { key: 'localScore' as const, label: t.collLocalScore },
+          { key: 'localRatio' as const, label: t.collLocalRatio },
+        ]
+      : []),
+  ];
 
   return (
     <div className="panel-inner">
@@ -690,6 +717,37 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
               <> · {t.collLocalNote(activeStats.localDocs.toLocaleString('nb-NO'))}</>
             )}
             {foldCase && !useLocal && <> · {t.collLocalTooLarge(LOCAL_MAX_SAMPLE.toLocaleString('nb-NO'))}</>}
+          </div>
+        )}
+        {activeStats && !loading && (
+          <div className="coll-save-wrap">
+            <button
+              type="button"
+              className="btn-secondary coll-save-open"
+              aria-expanded={saveOpen}
+              onClick={() => setSaveOpen((v) => !v)}
+            >
+              {t.collSaveOpen}
+            </button>
+            {saveOpen && (
+              <CollSaveWordList
+                t={t}
+                main={dirMode === 'split' ? null : processedMain}
+                before={dirMode === 'split' ? processedBefore : null}
+                after={dirMode === 'split' ? processedAfter : null}
+                measures={saveMeasures}
+                defaultMeasure={saveMeasures.some((m) => m.key === sortBy) ? (sortBy as CollWeightKey) : 'counts'}
+                query={parsed.raw}
+                corpusLabel={corpus.label}
+                lists={wordLists}
+                onSave={onSaveWordList}
+                onOpenWordLists={() => {
+                  setSaveOpen(false);
+                  onOpenWordLists();
+                }}
+                onClose={() => setSaveOpen(false)}
+              />
+            )}
           </div>
         )}
       </div>
