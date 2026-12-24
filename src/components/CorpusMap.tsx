@@ -214,7 +214,7 @@ export const CorpusMap: React.FC<{
     knownIds.current = new Set(ids);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allNodes]);
-  // The whole collections and the corpus in use always stand on the map.
+  // The whole collections and the corpus in use stand on the map whatever the view, unless hidden.
   const alwaysShown = (n: MapNode) => n.id.startsWith(WHOLE_COLLECTION_PREFIX) || n.id === activeId;
 
   // ---------- Hidden: a corpus or family on the shelf, with everything made from it ----------
@@ -227,9 +227,20 @@ export const CorpusMap: React.FC<{
   const children = useMemo(() => {
     const out = new Map<string, string[]>();
     const add = (from: string, to: string) => out.set(from, [...(out.get(from) ?? []), to]);
-    for (const n of allNodes) for (const p of n.parents ?? []) add(p, n.id);
+    const byId = new Map(allNodes.map((n) => [n.id, n]));
+    // A corpus made from nothing on the map lies inside its whole collection, so hiding «all books» clears the books.
+    const underWhole = (doctype: string[] | undefined, id: string) => {
+      for (const d of doctype ?? []) add(`${WHOLE_COLLECTION_PREFIX}${d}`, id);
+    };
+    for (const n of allNodes) {
+      if (n.id.startsWith(WHOLE_COLLECTION_PREFIX)) continue;
+      const ps = (n.parents ?? []).filter((p) => byId.has(p));
+      if (ps.length) ps.forEach((p) => add(p, n.id));
+      else underWhole(n.choice.doctype, n.id);
+    }
     for (const f of families) {
-      if (f.parent) add(f.parent, f.id);
+      if (f.parent && byId.has(f.parent)) add(f.parent, f.id);
+      else underWhole(byId.get(f.members[0] ?? '')?.choice.doctype, f.id);
       for (const m of f.members) add(f.id, m);
     }
     return out;
@@ -262,7 +273,7 @@ export const CorpusMap: React.FC<{
   const nodes = useMemo(
     () =>
       allNodes.filter(
-        (n) => alwaysShown(n) || (!offMap.has(n.id) && (!shown || shown.includes(n.id)))
+        (n) => !offMap.has(n.id) && (alwaysShown(n) || !shown || shown.includes(n.id))
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [allNodes, shown, activeId, offMap]
@@ -1172,16 +1183,12 @@ export const CorpusMap: React.FC<{
                 : undefined
             }
             origin={flowerNode.origin}
-            onHide={
-              flowerNode.id.startsWith(WHOLE_COLLECTION_PREFIX) || flowerNode.id === activeId
-                ? undefined
-                : () => {
-                    hide(flowerNode.id);
-                    setNote(t.corpusMapHiddenNote(flowerNode.choice.label));
-                    setFlowerId(null);
-                    setGhost(null);
-                  }
-            }
+            onHide={() => {
+              hide(flowerNode.id);
+              setNote(t.corpusMapHiddenNote(flowerNode.choice.label));
+              setFlowerId(null);
+              setGhost(null);
+            }}
             onGhost={setGhost}
             onCreate={(g) => {
               onCreate({

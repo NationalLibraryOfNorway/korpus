@@ -107,12 +107,10 @@ function resolveBucket(choice: TrendBucketChoice, dates: { from: string; to: str
 }
 
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect' | 'corpusmap' | 'wordlists';
-const TAB_IDS: TabId[] = ['overview', 'concordance', 'collocations', 'trends', 'dispersion', 'inspect', 'corpusmap', 'wordlists'];
 /** Views of things one keeps (corpora, word lists), not of search results: a search from them runs in the last view of results. */
 const isKeepTab = (id: TabId) => id === 'corpusmap' || id === 'wordlists';
 
-/** The last view and corpus are remembered, so the next visit's first search lands where the last one left off. */
-const LAST_TAB_KEY = 'neo-dhlab-last-tab';
+/** The last corpus is remembered; the view is not: every visit starts in Trends (Lars 2026-12-24). */
 const LAST_CORPUS_KEY = 'neo-dhlab-last-corpus';
 /** The last few corpora searched, newest first: a quick way to flip between them («Sist brukt» in My corpora). */
 const RECENT_CORPORA_KEY = 'neo-dhlab-recent-corpora';
@@ -147,16 +145,6 @@ function parseWithWordLists(text: string, lists: WordList[], windowSize: number,
   return list.map((p, i) => (labels[i] && !p.parseError ? { ...p, raw: labels[i]! } : p));
 }
 
-function loadLastTab(): TabId {
-  try {
-    const v = localStorage.getItem(LAST_TAB_KEY) as TabId | null;
-    // Trends answer fast and show the most at a glance, so a first visit starts there.
-    // The corpus map is a place to pick a corpus, not to land in with a search.
-    return v && TAB_IDS.includes(v) && v !== 'corpusmap' ? v : 'trends';
-  } catch {
-    return 'trends';
-  }
-}
 function loadLastCorpus(): ActiveCorpus {
   try {
     const c = JSON.parse(localStorage.getItem(LAST_CORPUS_KEY) ?? 'null') as ActiveCorpus | null;
@@ -555,20 +543,14 @@ export const App: React.FC = () => {
   };
 
   // Active option tab ABOVE the search input
-  const [activeTab, setActiveTab] = useState<TabId>(loadLastTab);
+  // Every visit starts in Trends: they answer fast and show the most at a glance (Lars 2026-12-24).
+  const [activeTab, setActiveTab] = useState<TabId>('trends');
   // The last view of search results, where a search from the corpus map or the word lists runs.
-  const lastResultTab = useRef<TabId>(isKeepTab(loadLastTab()) ? 'trends' : loadLastTab());
+  const lastResultTab = useRef<TabId>('trends');
   useEffect(() => {
     if (!isKeepTab(activeTab)) lastResultTab.current = activeTab;
   }, [activeTab]);
   const resultTab = (): TabId => (mapReturn && !isKeepTab(mapReturn.tab) ? mapReturn.tab : lastResultTab.current);
-  useEffect(() => {
-    try {
-      localStorage.setItem(LAST_TAB_KEY, activeTab);
-    } catch {
-      // not remembered
-    }
-  }, [activeTab]);
 
   // Search expression state + recent queries in localStorage
   // The start page opens with an empty field; the placeholder shows the syntax, the history (▽) earlier searches.

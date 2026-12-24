@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-21.6';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-24.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-24.1',
+    date: '2026-12-24',
+    title: { no: 'Start i Trender, skjul alt på kartet', nn: 'Start i Trendar, gøym alt på kartet', en: 'Start in Trends, hide anything on the map' },
+    items: {
+      no: [
+        'Appen starter alltid i Trender, uansett hvilken visning du brukte sist. Ingenting søkes før du har skrevet noe.',
+        '«Skjul» står nå på alle noder i korpuskartet, også «Alle bøker», «Alle aviser» og korpuset i bruk. Skjuler du en hel samling, går alle korpusene i den bort fra kartet. Hylla i valgene henter dem fram igjen.',
+      ],
+      nn: [
+        'Appen startar alltid i Trendar, same kva visning du brukte sist. Ingenting vert søkt før du har skrive noko.',
+        '«Skjul» står no på alle nodane i korpuskartet, også «Alle bøker», «Alle aviser» og korpuset i bruk. Gøymer du ei heil samling, går alle korpusa i henne bort frå kartet. Hylla i vala hentar dei fram att.',
+      ],
+      en: [
+        'The app always starts in Trends, whatever view you used last. Nothing is searched before you have written something.',
+        '«Hide» is now on every node of the corpus map, «All books», «All newspapers» and the corpus in use too. Hiding a whole collection takes all its corpora off the map. The shelf in the options brings them back.',
+      ],
+    },
+  },
   {
     version: '2026-12-21.6',
     date: '2026-12-21',
