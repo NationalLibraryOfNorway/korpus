@@ -270,13 +270,51 @@ export const CorpusMap: React.FC<{
     if (!hiddenRoots.includes(id)) setHidden([...hiddenRoots.filter((r) => !below([id]).has(r)), id]);
   };
 
+  // ---------- Focus: a short look at one node with what it was made from and what was made from it ----------
+  // Not stored and not on the shelf: «Vis alt» (or Escape) gives the whole map back (Lars 2026-12-24).
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const focusAlive = focusId != null && (allNodes.some((n) => n.id === focusId) || families.some((f) => f.id === focusId));
+  const focusSet = useMemo(() => {
+    if (!focusId || !focusAlive) return null;
+    const set = below([focusId]);
+    set.add(focusId);
+    const parentsOf = new Map<string, string[]>();
+    for (const [p, cs] of children) for (const c of cs) parentsOf.set(c, [...(parentsOf.get(c) ?? []), p]);
+    const stack = [focusId];
+    while (stack.length) {
+      for (const p of parentsOf.get(stack.pop()!) ?? []) if (!set.has(p)) {
+        set.add(p);
+        stack.push(p);
+      }
+    }
+    return set;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, focusAlive, children]);
+  const focusLabel = focusSet
+    ? allNodes.find((n) => n.id === focusId)?.choice.label ?? families.find((f) => f.id === focusId)?.label ?? ''
+    : '';
+
+  useEffect(() => {
+    if (!focusSet) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('.corpus-flower, .dialog-panel')) return;
+      setFocusId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusSet]);
+
   const nodes = useMemo(
     () =>
       allNodes.filter(
-        (n) => !offMap.has(n.id) && (alwaysShown(n) || !shown || shown.includes(n.id))
+        (n) =>
+          !offMap.has(n.id) &&
+          (!focusSet || focusSet.has(n.id)) &&
+          (alwaysShown(n) || !shown || shown.includes(n.id))
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allNodes, shown, activeId, offMap]
+    [allNodes, shown, activeId, offMap, focusSet]
   );
   const hiddenCount = shown ? allNodes.filter((n) => !alwaysShown(n) && !shown.includes(n.id)).length : 0;
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -324,8 +362,14 @@ export const CorpusMap: React.FC<{
           const size = members.reduce((a, id) => a + allById.get(id)!.choice.corpus.size, 0);
           return { family: f, members, shownMembers: f.expanded ? members.filter((id) => byId.has(id)) : [], size };
         })
-        .filter((x) => x.members.length > 0 && !offMap.has(x.family.id) && (!x.family.parent || !offMap.has(x.family.parent))),
-    [families, allById, byId, offMap]
+        .filter(
+          (x) =>
+            x.members.length > 0 &&
+            !offMap.has(x.family.id) &&
+            (!x.family.parent || !offMap.has(x.family.parent)) &&
+            (!focusSet || focusSet.has(x.family.id))
+        ),
+    [families, allById, byId, offMap, focusSet]
   );
   type FamNode = (typeof famNodes)[number];
   const famById = useMemo(() => new Map(famNodes.map((x) => [x.family.id, x])), [famNodes]);
@@ -777,6 +821,14 @@ export const CorpusMap: React.FC<{
     <div className="corpus-map-panel">
       <div className="panel-head corpus-map-head">
         <ViewTileSlot />
+        {focusSet && (
+          <div className="corpus-map-focus" role="status">
+            <span className="muted">{t.corpusMapFocusOn(focusLabel)}</span>
+            <button type="button" className="btn-tiny" onClick={() => setFocusId(null)}>
+              {t.corpusMapShowAll}
+            </button>
+          </div>
+        )}
       </div>
       {/* The map's options: the commands one needs now and then, and the hidden corpora. */}
       <ToolPill id="corpus-map-options" label={t.pillOptions}>
@@ -1117,6 +1169,10 @@ export const CorpusMap: React.FC<{
               onFamilyChange(flowerFam.family.id, { label });
               setNote(t.corpusMapRenamed(label));
             }}
+            onFocus={() => {
+              setFocusId(flowerFam.family.id);
+              setFlowerId(null);
+            }}
             onHide={() => {
               hide(flowerFam.family.id);
               setFlowerId(null);
@@ -1183,6 +1239,11 @@ export const CorpusMap: React.FC<{
                 : undefined
             }
             origin={flowerNode.origin}
+            onFocus={() => {
+              setFocusId(flowerNode.id);
+              setFlowerId(null);
+              setGhost(null);
+            }}
             onHide={() => {
               hide(flowerNode.id);
               setNote(t.corpusMapHiddenNote(flowerNode.choice.label));

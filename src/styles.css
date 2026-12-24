@@ -5808,3 +5808,11 @@ html {
   display: flex;
   gap: 0.5rem;
 }
+
+/* Focus on the corpus map: a note and «Vis alt» beside the view tile while it lasts. */
+.corpus-map-focus {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}

@@ -220,6 +220,9 @@ export interface UiStrings {
   corpusMapShelf: string;
   corpusMapShelfEmpty: string;
   corpusMapResetHeights: string;
+  corpusMapFocus: string;
+  corpusMapFocusOn: (label: string) => string;
+  corpusMapShowAll: string;
   corpusMapUnhide: (label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
@@ -837,6 +840,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapShelf: 'Skjult:',
     corpusMapShelfEmpty: 'ingen korpus er skjult',
     corpusMapResetHeights: 'Høyde etter størrelse',
+    corpusMapFocus: 'Bare denne',
+    corpusMapFocusOn: (l) => `Viser bare «${l}» og det som henger sammen med det`,
+    corpusMapShowAll: 'Vis alt',
     corpusMapUnhide: (label) => `Vis «${label}» igjen`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
@@ -1564,6 +1570,9 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapShelf: 'Hidden:',
     corpusMapShelfEmpty: 'no corpora are hidden',
     corpusMapResetHeights: 'Height by size',
+    corpusMapFocus: 'Only this',
+    corpusMapFocusOn: (l) => `Showing only «${l}» and what hangs together with it`,
+    corpusMapShowAll: 'Show all',
     corpusMapUnhide: (label) => `Show “${label}” again`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',

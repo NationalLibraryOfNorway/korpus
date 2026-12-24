@@ -147,6 +147,8 @@ export const CorpusFlower: React.FC<{
   onRemove?: () => void;
   /** Takes the corpus, and all made from it, off the map (onto the shelf). */
   onHide?: () => void;
+  /** Shows only this corpus, what it was made from and what was made from it, for a while. */
+  onFocus?: () => void;
   /** Shares the corpus' token file, or downloads it; absent for the whole collections. */
   onShare?: () => void;
   onDownload?: () => void;
@@ -155,7 +157,7 @@ export const CorpusFlower: React.FC<{
   onGhost: (g: Ghost | null) => void;
   onCreate: (g: Ghost) => void;
   onClose: () => void;
-}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, onHide, onShare, onDownload, origin, onGhost, onCreate, onClose }) => {
+}> = ({ t, baseUrl, choice, x, y, mapWidth, mapHeight, onUse, onRename, onRemove, onHide, onFocus, onShare, onDownload, origin, onGhost, onCreate, onClose }) => {
   const fields = flowerFields(choice.doctype);
   const [open, setOpen] = useState<OpenCard | null>(null);
   /** Whether the «Bygg» branch is spread out. */
@@ -167,9 +169,10 @@ export const CorpusFlower: React.FC<{
   const seq = useRef(0);
 
   // Petals on a circle; near the top edge on the lower half only, so none is cut off.
-  const petals: { id: 'use' | 'build' | 'rename' | 'remove' | 'hide' | 'share' }[] = [
+  const petals: { id: 'use' | 'build' | 'rename' | 'remove' | 'hide' | 'share' | 'focus' }[] = [
     { id: 'use' },
     { id: 'build' },
+    ...(onFocus ? [{ id: 'focus' as const }] : []),
     ...(onRename ? [{ id: 'rename' as const }] : []),
     ...(onShare ? [{ id: 'share' as const }] : []),
     ...(onHide ? [{ id: 'hide' as const }] : []),
@@ -273,10 +276,11 @@ export const CorpusFlower: React.FC<{
             branch && p.id !== 'build' ? 'dim' : '',
           ].join(' ')}
           style={{ left: petalPos[i].x, top: petalPos[i].y }}
-          aria-expanded={p.id === 'use' || p.id === 'hide' ? undefined : p.id === 'build' ? branch : open === p.id}
+          aria-expanded={p.id === 'use' || p.id === 'hide' || p.id === 'focus' ? undefined : p.id === 'build' ? branch : open === p.id}
           onClick={() => {
             if (p.id === 'use') onUse();
             else if (p.id === 'hide') onHide?.();
+            else if (p.id === 'focus') onFocus?.();
             else if (p.id === 'build') {
               setBranch((v) => !v);
               if (open) openField(open);
@@ -292,6 +296,8 @@ export const CorpusFlower: React.FC<{
               ? t.corpusMapBuildPetal
               : p.id === 'hide'
                 ? t.corpusMapHide
+                : p.id === 'focus'
+                  ? t.corpusMapFocus
                 : p.id === 'rename'
                   ? t.corpusMapRename
                   : p.id === 'share'

@@ -13,7 +13,7 @@ export interface FamilyPart {
   size: number;
 }
 
-type PetalId = 'use' | 'parts' | 'toggle' | 'rename' | 'hide' | 'delete';
+type PetalId = 'use' | 'parts' | 'toggle' | 'focus' | 'rename' | 'hide' | 'delete';
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
@@ -32,13 +32,15 @@ export const FamilyFlower: React.FC<{
   onToggle: () => void;
   onRename: (label: string) => void;
   onHide: () => void;
+  /** Shows only the family, its parts and what it was split from, for a while. */
+  onFocus: () => void;
   /** Deletes the family; with `parts`, its parts go from My corpora too. */
   onDelete: (parts: boolean) => void;
   onClose: () => void;
-}> = ({ t, label, parts, expanded, x, y, mapWidth, mapHeight, onUse, onUsePart, onToggle, onRename, onHide, onDelete, onClose }) => {
+}> = ({ t, label, parts, expanded, x, y, mapWidth, mapHeight, onUse, onUsePart, onToggle, onRename, onHide, onFocus, onDelete, onClose }) => {
   const [open, setOpen] = useState<'parts' | 'rename' | 'delete' | null>(null);
   const [newName, setNewName] = useState(label);
-  const petals: PetalId[] = ['use', 'parts', 'toggle', 'rename', 'hide', 'delete'];
+  const petals: PetalId[] = ['use', 'parts', 'toggle', 'focus', 'rename', 'hide', 'delete'];
   const pos = petalLayout(petals.length, x, y, mapWidth, mapHeight);
   const openIdx = open ? petals.indexOf(open) : -1;
   const card = petalCard(openIdx >= 0 ? pos[openIdx] : null, mapWidth, mapHeight, open === 'parts' ? 300 : 260);
@@ -58,6 +60,7 @@ export const FamilyFlower: React.FC<{
     use: t.corpusMapUse,
     parts: t.familyParts(parts.length),
     toggle: expanded ? t.familyCollapse : t.familyExplode,
+    focus: t.corpusMapFocus,
     rename: t.corpusMapRename,
     hide: t.corpusMapHide,
     delete: t.familyDelete,
@@ -66,6 +69,7 @@ export const FamilyFlower: React.FC<{
     if (p === 'use') onUse();
     else if (p === 'toggle') onToggle();
     else if (p === 'hide') onHide();
+    else if (p === 'focus') onFocus();
     else setOpen((cur) => (cur === p ? null : p));
   };
 
