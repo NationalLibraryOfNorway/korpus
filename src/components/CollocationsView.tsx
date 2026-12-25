@@ -19,6 +19,8 @@ import { CollocationsByPart } from './CollocationsByPart';
 import { ListEvalBar } from './ListEvalBar';
 import { evaluateList, listLookup, onList } from '../wordListEval';
 import { collWeight } from './CollSaveWordList';
+import { BundleBlock, bundleBlock, downloadBundle, makeBundle } from '../collocationBundle';
+import { CURRENT_BUILD_ID } from '../changelog';
 import { CompareCorpus } from '../compare';
 
 interface CollocationsViewProps {
@@ -141,6 +143,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   };
   const evalList = wordLists.find((l) => l.id === evalListId) ?? null;
   const lookup = useMemo(() => (evalList ? listLookup(evalList, foldCase) : null), [evalList, foldCase]);
+  /** Each part's run, reported by CollocationsByPart, for the data bundle. */
+  const [partData, setPartData] = useState<Record<string, CollocationsDistResponse>>({});
   const hideRow = (word: string) => onlyList && !onList(lookup, word);
   /** «Per del»: one table with a column per part of the family in use, instead of the whole. */
   const [byPartsChoice, setByPartsChoice] = useState<boolean>(() => localStorage.getItem(BY_PARTS_KEY) === '1');
@@ -633,6 +637,49 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
     return [{ ev: run(processedMain) }];
   }, [lookup, byParts, dirMode, processedMain, processedBefore, processedAfter, evalK, evalMeasure, t]);
 
+  /** «Datapakke»: the raw numbers of what is shown, as a versioned JSON file (collocationBundle.ts). */
+  const exportBundle = () => {
+    const side: BundleBlock['side'] = dirMode === 'before' ? 'before' : dirMode === 'after' ? 'after' : 'both';
+    const corpusOf = (c: typeof corpus) => ({
+      label: c.label,
+      corpusToken: c.enabled ? c.corpusToken : null,
+      size: c.size,
+      doctype: c.doctype,
+    });
+    let blocks: BundleBlock[] = [];
+    if (byParts) {
+      blocks = parts
+        .filter((p) => partData[p.id])
+        .map((p) => bundleBlock(p.id, p.label, side, corpusOf(p.corpus), partData[p.id]));
+    } else if (dirMode === 'split') {
+      if (beforeData) blocks.push(bundleBlock('before', t.collSaveSideBefore, 'before', corpusOf(corpus), beforeData));
+      if (afterData) blocks.push(bundleBlock('after', t.collSaveSideAfter, 'after', corpusOf(corpus), afterData));
+    } else if (mainData) {
+      blocks.push(bundleBlock('whole', corpus.label, side, corpusOf(corpus), mainData));
+    }
+    if (blocks.length === 0) return;
+    downloadBundle(
+      makeBundle({
+        build: CURRENT_BUILD_ID,
+        parsed,
+        settings: {
+          before: dirMode === 'after' ? 0 : collWindow,
+          after: dirMode === 'before' ? 0 : collWindow,
+          fold: foldCase,
+          sampleSize,
+          perBook,
+          local: useLocal,
+          expected: includeExpected,
+        },
+        reference: includeExpected ? 'server-expected' : foldCase ? 'collection' : null,
+        kind: byParts ? 'parts' : 'whole',
+        blocks,
+        wordLists: evalList ? [evalList] : undefined,
+      })
+    );
+  };
+  const canExport = byParts ? Object.keys(partData).length > 0 : Boolean(mainData || beforeData || afterData) && !loading;
+
   return (
     <div className="panel-inner">
       <div className="conc-toolbar">
@@ -809,6 +856,16 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             {foldCase && !useLocal && <> · {t.collLocalTooLarge(LOCAL_MAX_SAMPLE.toLocaleString('nb-NO'))}</>}
           </div>
         )}
+        {canExport && (
+          <button
+            type="button"
+            className="btn-secondary coll-bundle-btn"
+            title={t.collBundleTitle}
+            onClick={exportBundle}
+          >
+            {t.collBundle}
+          </button>
+        )}
         {activeStats && !loading && !byParts && (
           <div className="coll-save-wrap">
             <button
@@ -870,6 +927,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           perBook={perBook}
           local={useLocal}
           skip={skipWord}
+          onResults={setPartData}
           lookup={lookup}
           evalK={evalK}
           onlyList={onlyList}

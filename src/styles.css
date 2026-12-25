@@ -5945,3 +5945,11 @@ html {
   color: var(--accent, #6b2c5f);
   font-weight: 700;
 }
+
+/* «Datapakke» stands at the right end of the collocations toolbar, beside «Lagre som ordliste …». */
+.coll-bundle-btn {
+  margin-inline-start: auto;
+}
+.coll-bundle-btn + .coll-save-wrap {
+  margin-inline-start: 0;
+}

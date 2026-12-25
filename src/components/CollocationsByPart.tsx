@@ -77,7 +77,9 @@ export const CollocationsByPart: React.FC<{
   lookup?: ListLookup | null;
   evalK?: number;
   onlyList?: boolean;
-}> = ({ t, baseUrl, parsed, parts, before, after, fold, sampleSize, perBook, local, skip, lookup = null, evalK = 50, onlyList = false }) => {
+  /** Each part's run as it arrives, for the data bundle. */
+  onResults?: (r: Record<string, CollocationsDistResponse>) => void;
+}> = ({ t, baseUrl, parsed, parts, before, after, fold, sampleSize, perBook, local, skip, lookup = null, evalK = 50, onlyList = false, onResults }) => {
   const color = useThemedColor();
   const measureId = useId();
   const topId = useId();
@@ -172,6 +174,14 @@ export const CollocationsByPart: React.FC<{
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseUrl, parsed, partKey, before, after, fold, sampleSize, perBook, local]);
+
+  useEffect(() => {
+    if (!onResults) return;
+    const out: Record<string, CollocationsDistResponse> = {};
+    for (const [id, r] of Object.entries(results)) if (r.data) out[id] = r.data;
+    onResults(out);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results]);
 
   const measures: { key: PartMeasure; label: string }[] = [
     { key: 'z', label: t.collColZ },

@@ -120,6 +120,8 @@ export const NN_STRINGS: UiStrings = {
   listEvalMissing: (n) => `${n} manglar`,
   listEvalOnListTitle: 'Står på ordlista',
   collPartMeasureLower: 'målet du har valt',
+  collBundle: 'Datapakke ⬇',
+  collBundleTitle: 'Last ned rådata bak tabellen som éi JSON-fil (format neo-dhlab.collocations, versjon 1): søket, innstillingane, korpuset og alle radene med mål, per side eller per del. Inga tekst frå samlinga. Kan lesast i R, Python eller ein eigen analyseapp.',
   collPartTitle: 'Kollokasjonar per del',
   collPartEmpty: 'Ingen treff i denne delen; han tel ikkje med i spreiing og snitt.',
   collPartWhole: 'Heile',

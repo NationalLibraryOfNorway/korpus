@@ -19,9 +19,25 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-25.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-25.3';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-25.3',
+    date: '2026-12-25',
+    title: { no: 'Datapakke fra kollokasjoner', nn: 'Datapakke frå kollokasjonar', en: 'Collocation data bundle' },
+    items: {
+      no: [
+        '«Datapakke ⬇» i Kollokasjoner lagrer rådataene bak tabellen som én JSON-fil: søket, innstillingene, korpuset og alle radene med mål, per side eller per del, og ordlista du holder opp mot. Ingen tekst fra samlingen. Pakken kan leses i R eller Python, og er grunnlaget for en egen app for kollokasjonsanalyse.',
+      ],
+      nn: [
+        '«Datapakke ⬇» i Kollokasjonar lagrar rådata bak tabellen som éi JSON-fil: søket, innstillingane, korpuset og alle radene med mål, per side eller per del, og ordlista du held opp mot. Inga tekst frå samlinga. Pakken kan lesast i R eller Python, og er grunnlaget for ein eigen app for kollokasjonsanalyse.',
+      ],
+      en: [
+        '«Data bundle ⬇» in Collocations saves the raw data behind the table as one JSON file: the search, the settings, the corpus and every row with its measures, per side or per part, plus the word list held against. No text from the collection. The bundle reads into R or Python and is the basis for a dedicated collocation analysis app.',
+      ],
+    },
+  },
   {
     version: '2026-12-25.2',
     date: '2026-12-25',

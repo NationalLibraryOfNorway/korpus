@@ -123,6 +123,8 @@ export interface UiStrings {
   listEvalMissing: (n: number) => string;
   listEvalOnListTitle: string;
   collPartMeasureLower: string;
+  collBundle: string;
+  collBundleTitle: string;
   collPartTitle: string;
   collPartEmpty: string;
   collPartWhole: string;
@@ -765,6 +767,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     listEvalMissing: (n) => `${n} mangler`,
     listEvalOnListTitle: 'Står på ordlista',
     collPartMeasureLower: 'målet du har valgt',
+    collBundle: 'Datapakke ⬇',
+    collBundleTitle: 'Last ned rådataene bak tabellen som én JSON-fil (format neo-dhlab.collocations, versjon 1): søket, innstillingene, korpuset og alle radene med mål, per side eller per del. Ingen tekst fra samlingen. Kan leses i R, Python eller en egen analyseapp.',
     collPartTitle: 'Kollokasjoner per del',
     collPartEmpty: 'Ingen treff i denne delen; den teller ikke med i spredning og snitt.',
     collPartWhole: 'Hele',
@@ -1530,6 +1534,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     listEvalMissing: (n) => `${n} missing`,
     listEvalOnListTitle: 'On the word list',
     collPartMeasureLower: 'the measure you chose',
+    collBundle: 'Data bundle ⬇',
+    collBundleTitle: 'Download the raw data behind the table as one JSON file (format neo-dhlab.collocations, version 1): the search, the settings, the corpus and every row with its measures, per side or per part. No text from the collection. Readable in R, Python or a dedicated analysis app.',
     collPartTitle: 'Collocations per part',
     collPartEmpty: 'No hits in this part; it is left out of spread and mean.',
     collPartWhole: 'Whole',
