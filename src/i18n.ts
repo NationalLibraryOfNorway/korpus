@@ -104,6 +104,25 @@ export interface UiStrings {
   wordListCancel: string;
   wordListNoneMatch: string;
   wordListOpenView: string;
+  listEvalAgainst: string;
+  listEvalNone: string;
+  listEvalK: string;
+  listEvalOnly: string;
+  listEvalNote: (measure: string) => string;
+  listEvalFound: (found: number, entries: number) => string;
+  listEvalTop: (n: number, k: number) => string;
+  listEvalTopTitle: string;
+  listEvalPrecision: string;
+  listEvalPrecisionTitle: string;
+  listEvalRecall: string;
+  listEvalRecallTitle: string;
+  listEvalMedian: (rank: number) => string;
+  listEvalWeight: (share: string, k: number) => string;
+  listEvalWeightTitle: string;
+  listEvalRhoTitle: string;
+  listEvalMissing: (n: number) => string;
+  listEvalOnListTitle: string;
+  collPartMeasureLower: string;
   collPartTitle: string;
   collPartEmpty: string;
   collPartWhole: string;
@@ -727,6 +746,25 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListCancel: 'Avbryt',
     wordListNoneMatch: 'Ingen ordliste heter det.',
     wordListOpenView: 'Åpne ordlister …',
+    listEvalAgainst: 'Mot ordliste',
+    listEvalNone: 'ingen',
+    listEvalK: 'Topp',
+    listEvalOnly: 'Bare ordene på lista',
+    listEvalNote: (m) => `Ordenes plass følger tabellens rekkefølge; vektene sammenlignes med ${m}.`,
+    listEvalFound: (f, e) => `${f} av ${e} poster er blant kollokatene`,
+    listEvalTop: (n, k) => `${n} i topp ${k}`,
+    listEvalTopTitle: 'Poster på lista som står blant de første kollokatene. En post teller med når en av formene er kollokat.',
+    listEvalPrecision: 'presisjon',
+    listEvalPrecisionTitle: 'Andelen av de første kollokatene som står på lista.',
+    listEvalRecall: 'dekning',
+    listEvalRecallTitle: 'Andelen av listas poster som står blant de første kollokatene.',
+    listEvalMedian: (r) => `median plass ${r}`,
+    listEvalWeight: (s, k) => `${s} av vekten i topp ${k}`,
+    listEvalWeightTitle: 'Hvor stor del av listas samlede vekt som står blant de første kollokatene.',
+    listEvalRhoTitle: 'Spearmans rangkorrelasjon mellom listas vekter og målet, over postene som er funnet: 1 er samme rekkefølge, 0 ingen sammenheng, −1 motsatt.',
+    listEvalMissing: (n) => `${n} mangler`,
+    listEvalOnListTitle: 'Står på ordlista',
+    collPartMeasureLower: 'målet du har valgt',
     collPartTitle: 'Kollokasjoner per del',
     collPartEmpty: 'Ingen treff i denne delen; den teller ikke med i spredning og snitt.',
     collPartWhole: 'Hele',
@@ -1473,6 +1511,25 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListCancel: 'Cancel',
     wordListNoneMatch: 'No word list has that name.',
     wordListOpenView: 'Open word lists …',
+    listEvalAgainst: 'Against word list',
+    listEvalNone: 'none',
+    listEvalK: 'Top',
+    listEvalOnly: 'Only the list’s words',
+    listEvalNote: (m) => `A word’s place follows the table’s order; the weights are compared with ${m}.`,
+    listEvalFound: (f, e) => `${f} of ${e} entries are among the collocates`,
+    listEvalTop: (n, k) => `${n} in the top ${k}`,
+    listEvalTopTitle: 'Entries on the list among the first collocates. An entry counts when one of its forms is a collocate.',
+    listEvalPrecision: 'precision',
+    listEvalPrecisionTitle: 'The share of the first collocates that are on the list.',
+    listEvalRecall: 'recall',
+    listEvalRecallTitle: 'The share of the list’s entries among the first collocates.',
+    listEvalMedian: (r) => `median rank ${r}`,
+    listEvalWeight: (s, k) => `${s} of the weight in the top ${k}`,
+    listEvalWeightTitle: 'How much of the list’s total weight stands among the first collocates.',
+    listEvalRhoTitle: 'Spearman’s rank correlation between the list’s weights and the measure, over the entries found: 1 is the same order, 0 no relation, −1 the opposite.',
+    listEvalMissing: (n) => `${n} missing`,
+    listEvalOnListTitle: 'On the word list',
+    collPartMeasureLower: 'the measure you chose',
     collPartTitle: 'Collocations per part',
     collPartEmpty: 'No hits in this part; it is left out of spread and mean.',
     collPartWhole: 'Whole',

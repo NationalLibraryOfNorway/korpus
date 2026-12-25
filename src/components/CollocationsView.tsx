@@ -16,6 +16,9 @@ import { ViewTileSlot } from '../ViewTileSlot';
 import { WordList } from '../wordLists';
 import { CollSaveWordList, CollWeightKey } from './CollSaveWordList';
 import { CollocationsByPart } from './CollocationsByPart';
+import { ListEvalBar } from './ListEvalBar';
+import { evaluateList, listLookup, onList } from '../wordListEval';
+import { collWeight } from './CollSaveWordList';
 import { CompareCorpus } from '../compare';
 
 interface CollocationsViewProps {
@@ -37,6 +40,8 @@ type DirectionMode = 'both' | 'before' | 'after' | 'split';
 /** Largest sample for local measures: 50 000 newspaper hits take 33 s with them against 13 s without. */
 const LOCAL_MAX_SAMPLE = 10000;
 const BY_PARTS_KEY = 'neo-dhlab-coll-byparts';
+const EVAL_LIST_KEY = 'neo-dhlab-coll-eval-list';
+const EVAL_K_KEY = 'neo-dhlab-coll-eval-k';
 
 type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'g' | 'ratio' | 'tfidf' | 'localScore' | 'localRatio';
 type SortDir = 'asc' | 'desc';
@@ -112,6 +117,31 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [wordFilter, setWordFilter] = useState<string>('');
   const [saveOpen, setSaveOpen] = useState(false);
+  /** «Mot ordliste»: the list the collocations are held against, the first k that count, and «only the list». */
+  const [evalListId, setEvalListIdState] = useState<string | null>(() => localStorage.getItem(EVAL_LIST_KEY));
+  const [evalK, setEvalKState] = useState<number>(() => Number(localStorage.getItem(EVAL_K_KEY)) || 50);
+  const [onlyList, setOnlyList] = useState(false);
+  const setEvalListId = (id: string | null) => {
+    setEvalListIdState(id);
+    if (!id) setOnlyList(false);
+    try {
+      if (id) localStorage.setItem(EVAL_LIST_KEY, id);
+      else localStorage.removeItem(EVAL_LIST_KEY);
+    } catch {
+      // not remembered
+    }
+  };
+  const setEvalK = (k: number) => {
+    setEvalKState(k);
+    try {
+      localStorage.setItem(EVAL_K_KEY, String(k));
+    } catch {
+      // not remembered
+    }
+  };
+  const evalList = wordLists.find((l) => l.id === evalListId) ?? null;
+  const lookup = useMemo(() => (evalList ? listLookup(evalList, foldCase) : null), [evalList, foldCase]);
+  const hideRow = (word: string) => onlyList && !onList(lookup, word);
   /** «Per del»: one table with a column per part of the family in use, instead of the whole. */
   const [byPartsChoice, setByPartsChoice] = useState<boolean>(() => localStorage.getItem(BY_PARTS_KEY) === '1');
   const byParts = byPartsChoice && parts.length >= 2;
@@ -583,6 +613,25 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         ]
       : []),
   ];
+  // The weights are compared with the sorted column, else with the count.
+  const evalMeasure: CollWeightKey = saveMeasures.some((m) => m.key === sortBy) ? (sortBy as CollWeightKey) : 'counts';
+  const evalMeasureLabel = saveMeasures.find((m) => m.key === evalMeasure)?.label ?? t.collColCount;
+  const evalResults = useMemo(() => {
+    if (!lookup || byParts) return [];
+    const run = (rows: CollocationRow[]) =>
+      evaluateList(
+        lookup,
+        rows.map((r) => r.word),
+        evalK,
+        (i) => collWeight(rows[i], evalMeasure)
+      );
+    if (dirMode === 'split')
+      return [
+        { label: t.collSaveSideBefore, ev: run(processedBefore) },
+        { label: t.collSaveSideAfter, ev: run(processedAfter) },
+      ];
+    return [{ ev: run(processedMain) }];
+  }, [lookup, byParts, dirMode, processedMain, processedBefore, processedAfter, evalK, evalMeasure, t]);
 
   return (
     <div className="panel-inner">
@@ -793,6 +842,21 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         )}
       </div>
 
+      {(activeStats || byParts) && (
+        <ListEvalBar
+          t={t}
+          lists={wordLists}
+          listId={evalList?.id ?? null}
+          onListId={setEvalListId}
+          k={evalK}
+          onK={setEvalK}
+          onlyList={onlyList}
+          onOnlyList={setOnlyList}
+          measureLabel={byParts ? t.collPartMeasureLower : evalMeasureLabel}
+          results={evalResults}
+        />
+      )}
+
       {byParts && (
         <CollocationsByPart
           t={t}
@@ -806,6 +870,9 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           perBook={perBook}
           local={useLocal}
           skip={skipWord}
+          lookup={lookup}
+          evalK={evalK}
+          onlyList={onlyList}
         />
       )}
 
@@ -1007,6 +1074,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             </thead>
             <tbody>
               {processedMain.slice(0, 400).map((row, idx) => {
+                if (hideRow(row.word)) return null;
                 const validDist = row.dist !== null;
                 const sharePct =
                   mainData.hits > 0
@@ -1029,6 +1097,11 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                     <td className="muted">{idx + 1}</td>
                     <th scope="row">
                       <code>{row.word}</code>
+                      {onList(lookup, row.word) && (
+                        <span className="on-list-mark" title={t.listEvalOnListTitle}>
+                          ❝
+                        </span>
+                      )}
                     </th>
                     <td>
                       <strong>{row.counts.toLocaleString('nb-NO')}</strong>
@@ -1218,10 +1291,15 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {processedBefore.slice(0, 200).map((row) => (
+                {processedBefore.filter((r) => !hideRow(r.word)).slice(0, 200).map((row) => (
                   <tr key={row.word}>
                     <th scope="row">
                       <code>{row.word}</code>
+                      {onList(lookup, row.word) && (
+                        <span className="on-list-mark" title={t.listEvalOnListTitle}>
+                          ❝
+                        </span>
+                      )}
                     </th>
                     <td>
                       <strong>{row.counts.toLocaleString('nb-NO')}</strong>
@@ -1384,10 +1462,15 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {processedAfter.slice(0, 200).map((row) => (
+                {processedAfter.filter((r) => !hideRow(r.word)).slice(0, 200).map((row) => (
                   <tr key={row.word}>
                     <th scope="row">
                       <code>{row.word}</code>
+                      {onList(lookup, row.word) && (
+                        <span className="on-list-mark" title={t.listEvalOnListTitle}>
+                          ❝
+                        </span>
+                      )}
                     </th>
                     <td>
                       <strong>{row.counts.toLocaleString('nb-NO')}</strong>

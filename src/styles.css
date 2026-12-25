@@ -5901,3 +5901,47 @@ html {
   color: var(--danger, #b3261e);
   font-weight: 700;
 }
+
+/* «Mot ordliste» in the collocations: the choice, a line of figures per table, and a mark on the list's words. */
+.list-eval {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-block: 0.6rem 0;
+  font-size: 0.85rem;
+}
+.list-eval-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.1rem;
+}
+.list-eval-note {
+  font-size: 0.8rem;
+}
+.list-eval-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.9rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--surface-subtle);
+}
+.list-eval-label {
+  min-inline-size: 5rem;
+}
+.list-eval-missing summary {
+  cursor: pointer;
+  color: var(--text-muted, inherit);
+}
+.list-eval-missing span {
+  display: block;
+  margin-block-start: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.on-list-mark {
+  margin-inline-start: 0.3rem;
+  color: var(--accent, #6b2c5f);
+  font-weight: 700;
+}

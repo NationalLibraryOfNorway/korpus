@@ -12,6 +12,8 @@ import { useThemedColor } from '../chartTheme';
 import { COMPARE_CONCURRENCY, CompareCorpus, runPool } from '../compare';
 import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
+import { evaluateList, ListLookup, onList } from '../wordListEval';
+import { ListEvalLine } from './ListEvalBar';
 
 /**
  * Collocations per part of a family (Lars 2026-12-25): one call per part, the same settings as the
@@ -71,7 +73,11 @@ export const CollocationsByPart: React.FC<{
   local: boolean;
   /** Words to leave out (punctuation), and the table's word filter. */
   skip: (word: string) => boolean;
-}> = ({ t, baseUrl, parsed, parts, before, after, fold, sampleSize, perBook, local, skip }) => {
+  /** A word list to hold each part against («Mot ordliste»), and whether only its words are shown. */
+  lookup?: ListLookup | null;
+  evalK?: number;
+  onlyList?: boolean;
+}> = ({ t, baseUrl, parsed, parts, before, after, fold, sampleSize, perBook, local, skip, lookup = null, evalK = 50, onlyList = false }) => {
   const color = useThemedColor();
   const measureId = useId();
   const topId = useId();
@@ -229,13 +235,6 @@ export const CollocationsByPart: React.FC<{
     return { rows, max, min };
   }, [results, parts, activeMeasure, top, sort, skip]);
 
-  const strength = (v: number | null) => {
-    if (v == null || v <= table.min) return 0;
-    return Math.sqrt((v - table.min) / Math.max(1e-9, table.max - table.min));
-  };
-  const digits = activeMeasure === 'share' ? 1 : activeMeasure === 'ratio' ? 2 : 1;
-  const fmt = (v: number | null) => (v == null ? '·' : v.toFixed(digits));
-
   // Column names without what all parts share («Biologi 1950–2025 · 1950–1974» → «1950–1974»).
   const shortLabel = useMemo(() => {
     const labels = parts.map((p) => p.label);
@@ -245,6 +244,39 @@ export const CollocationsByPart: React.FC<{
     const n = cut >= 0 && labels.every((l) => l.length > cut + 3) ? cut + 3 : 0;
     return (label: string) => label.slice(n);
   }, [parts]);
+
+  // Each part against the word list: its collocates ordered by the chosen measure.
+  const partEvals = useMemo(() => {
+    if (!lookup) return [];
+    return parts.flatMap((p) => {
+      const res = results[p.id]?.data;
+      if (!res) return [];
+      const ranked = res.rows
+        .filter((r) => !skip(r.word))
+        .map((r) => ({ word: r.word, v: measureOf(r, res, activeMeasure) }))
+        .filter((x): x is { word: string; v: number } => x.v != null)
+        .sort((a, b) => b.v - a.v);
+      return [
+        {
+          label: shortLabel(p.label),
+          ev: evaluateList(
+            lookup,
+            ranked.map((x) => x.word),
+            evalK,
+            (i) => ranked[i].v
+          ),
+        },
+      ];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookup, parts, results, skip, activeMeasure, evalK]);
+
+  const strength = (v: number | null) => {
+    if (v == null || v <= table.min) return 0;
+    return Math.sqrt((v - table.min) / Math.max(1e-9, table.max - table.min));
+  };
+  const digits = activeMeasure === 'share' ? 1 : activeMeasure === 'ratio' ? 2 : 1;
+  const fmt = (v: number | null) => (v == null ? '·' : v.toFixed(digits));
 
   const doneCount = parts.filter((p) => results[p.id]).length;
   const measureLabel = measures.find((m) => m.key === activeMeasure)?.label ?? activeMeasure;
@@ -312,6 +344,13 @@ export const CollocationsByPart: React.FC<{
           {t.downloadExcel}
         </button>
       </div>
+      {partEvals.length > 0 && (
+        <div className="list-eval list-eval-parts">
+          {partEvals.map((r) => (
+            <ListEvalLine key={r.label} t={t} label={r.label} ev={r.ev} />
+          ))}
+        </div>
+      )}
       {(activeMeasure === 'g' || activeMeasure === 'share') && <p className="muted coll-parts-warn">{t.collPartSizeWarn(measureLabel)}</p>}
       <div className="table-wrapper coll-parts-table" tabIndex={0} role="region" aria-label={t.collPartTitle}>
         <table>
@@ -342,10 +381,17 @@ export const CollocationsByPart: React.FC<{
             </tr>
           </thead>
           <tbody>
-            {table.rows.map((r) => (
+            {table.rows
+              .filter((r) => !onlyList || onList(lookup, r.word))
+              .map((r) => (
               <tr key={r.word}>
                 <th scope="row">
                   <strong>{r.word}</strong>
+                  {onList(lookup, r.word) && (
+                    <span className="on-list-mark" title={t.listEvalOnListTitle}>
+                      ❝
+                    </span>
+                  )}
                 </th>
                 {r.values.map((v, i) => (
                   <td

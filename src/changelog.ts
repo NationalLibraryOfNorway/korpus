@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-25.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-25.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-25.2',
+    date: '2026-12-25',
+    title: { no: 'Kollokasjoner mot ordliste', nn: 'Kollokasjonar mot ordliste', en: 'Collocations against a word list' },
+    items: {
+      no: [
+        '«Mot ordliste» i Kollokasjoner holder kollokatene opp mot en av ordlistene dine: hvor mange av postene som er blant kollokatene, hvor mange i topp k, presisjon, dekning og median plass. For en vektet liste også hvor mye av vekten som står i topp k, og rangkorrelasjonen (ρ) mellom vektene og målet.',
+        'Ordene på lista merkes med ❝ i tabellene, og «Bare ordene på lista» viser bare dem. I «Per del» får hver del sin egen linje.',
+      ],
+      nn: [
+        '«Mot ordliste» i Kollokasjonar held kollokatane opp mot ei av ordlistene dine: kor mange av postane som er blant kollokatane, kor mange i topp k, presisjon, dekning og median plass. For ei vekta liste også kor mykje av vekta som står i topp k, og rangkorrelasjonen (ρ) mellom vektene og målet.',
+        'Orda på lista vert merkte med ❝ i tabellane, og «Berre orda på lista» viser berre dei. I «Per del» får kvar del si eiga linje.',
+      ],
+      en: [
+        '«Against word list» in Collocations holds the collocates up against one of your word lists: how many entries are among the collocates, how many in the top k, precision, recall and median rank. For a weighted list also how much of the weight is in the top k, and the rank correlation (ρ) between the weights and the measure.',
+        'The list’s words are marked ❝ in the tables, and «Only the list’s words» shows just them. «Per part» gives each part its own line.',
+      ],
+    },
+  },
   {
     version: '2026-12-25.1',
     date: '2026-12-25',
