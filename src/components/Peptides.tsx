@@ -15,7 +15,8 @@ import {
   periodLabel,
   readYearCounts,
 } from '../yearPeriods';
-import { UiStrings } from '../i18n';
+import { PRESS_SCHEMES, PressGroup, buildPressCorpora, pick, restGroup } from '../pressGroups';
+import { UiLang, UiStrings } from '../i18n';
 import type { MapNode } from './CorpusMap';
 
 /**
@@ -28,22 +29,22 @@ import type { MapNode } from './CorpusMap';
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
 /** The peptides there are; each is a drop target on the map (`peptide:<id>`). */
-export type PeptideId = 'dedup' | 'periods' | 'gather';
-export const PEPTIDES: PeptideId[] = ['dedup', 'periods', 'gather'];
+export type PeptideId = 'dedup' | 'periods' | 'press' | 'gather';
+export const PEPTIDES: PeptideId[] = ['dedup', 'periods', 'press', 'gather'];
 
 export const peptideName = (t: UiStrings, kind: PeptideId) =>
-  kind === 'periods' ? t.peptidePeriodsName : kind === 'gather' ? t.peptideGatherName : t.peptideDedupName;
+  ({ periods: t.peptidePeriodsName, gather: t.peptideGatherName, press: t.peptidePressName, dedup: t.peptideDedupName })[kind];
 export const peptideHint = (t: UiStrings, kind: PeptideId) =>
-  kind === 'periods' ? t.peptidePeriodsHint : kind === 'gather' ? t.peptideGatherHint : t.peptideDedupHint;
+  ({ periods: t.peptidePeriodsHint, gather: t.peptideGatherHint, press: t.peptidePressHint, dedup: t.peptideDedupHint })[kind];
 const peptideAbout = (t: UiStrings, kind: PeptideId) =>
-  kind === 'periods' ? t.peptidePeriodsAbout : kind === 'gather' ? t.peptideGatherAbout : t.peptideDedupAbout;
+  ({ periods: t.peptidePeriodsAbout, gather: t.peptideGatherAbout, press: t.peptidePressAbout, dedup: t.peptideDedupAbout })[kind];
 
 /**
  * An urchin: a round body with spikes, a little angular, so it does not read as a corpus card.
  * Dedup has a full centre (one of each); periods have a row of bars (time cut in pieces); gather holds three dots (several in one).
  */
 export const PeptideIcon: React.FC<{ size?: number; kind?: PeptideId }> = ({ size = 30, kind = 'dedup' }) => {
-  const spikes = kind === 'periods' ? 9 : kind === 'gather' ? 10 : 12;
+  const spikes = kind === 'periods' ? 9 : kind === 'gather' ? 10 : kind === 'press' ? 11 : 12;
   const c = 20;
   const pts: string[] = [];
   for (let i = 0; i < spikes * 2; i++) {
@@ -56,6 +57,9 @@ export const PeptideIcon: React.FC<{ size?: number; kind?: PeptideId }> = ({ siz
       <polygon points={pts.join(' ')} />
       {kind === 'periods' ? (
         [-5, 0, 5].map((dx) => <rect key={dx} x={c + dx - 1.5} y={c - 6} width={3} height={12} rx={1} />)
+      ) : kind === 'press' ? (
+        // A folded paper: three lines of print.
+        [-4, 0, 4].map((dy) => <rect key={dy} x={c - 6} y={c + dy - 1} width={dy === 4 ? 8 : 12} height={2} rx={0.5} />)
       ) : kind === 'gather' ? (
         [
           [0, -4.5],
@@ -459,6 +463,152 @@ export const PeriodBox: React.FC<{
                 </button>
               </form>
             )
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+/**
+ * The dialog after a newspaper corpus and the newspaper peptide have met: the corpus split by groups of
+ * titles (a scheme in pressGroups.ts; first the party press), one new corpus per group, made a family.
+ * The group corpora are built at once to show their sizes; OK saves the ones ticked.
+ */
+export const PressBox: React.FC<{
+  t: UiStrings;
+  lang: UiLang;
+  baseUrl: string;
+  node: MapNode;
+  room: number;
+  savedMax: number;
+  onCreate: (made: { label: string; corpusToken: string; size: number }[], scheme: string) => void;
+  onClose: () => void;
+}> = ({ t, lang, baseUrl, node, room, savedMax, onCreate, onClose }) => {
+  const news = node.choice.doctype.length > 0 && node.choice.doctype.every((d) => d === 'digavis');
+  const query = useMemo(() => corpusNode(node.choice), [node.choice]);
+  const [schemeId, setSchemeId] = useState(PRESS_SCHEMES[0].id);
+  const scheme = PRESS_SCHEMES.find((s) => s.id === schemeId) ?? PRESS_SCHEMES[0];
+  const groups = useMemo<PressGroup[]>(() => [...scheme.groups, restGroup(scheme)], [scheme]);
+  const [built, setBuilt] = useState<{ group: PressGroup; corpusToken: string; size: number }[] | null>(null);
+  const [counted, setCounted] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [off, setOff] = useState<Set<string>>(new Set(['rest']));
+  const [name, setName] = useState(node.choice.label);
+
+  useEffect(() => {
+    if (!news) return;
+    const ac = { stop: false };
+    setBuilt(null);
+    setCounted(0);
+    buildPressCorpora(baseUrl, query, groups, (n) => !ac.stop && setCounted(n))
+      .then((b) => !ac.stop && setBuilt(b))
+      .catch((err) => !ac.stop && setError(err instanceof Error ? err.message : String(err)));
+    return () => {
+      ac.stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node.id, schemeId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const chosen = (built ?? []).filter((b) => b.size > 0 && !off.has(b.group.id));
+  // The rest is usually far larger than any group; the bars are scaled to the groups, the rest's capped.
+  const max = Math.max(1, ...(built ?? []).filter((b) => !b.group.restOf).map((b) => b.size));
+  const toggle = (id: string) =>
+    setOff((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const pushOut = Math.max(0, chosen.length - room);
+  const title = t.pressTitle(node.choice.label);
+
+  return (
+    <div className="corpus-map-combine corpus-map-dedup corpus-map-press" role="dialog" aria-label={title}>
+      <div className="corpus-map-combine-head">
+        <strong>
+          <PeptideIcon size={18} kind="press" /> {title}
+        </strong>
+        <button type="button" className="dialog-panel-close" aria-label={t.closeBtn} onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {!news ? (
+        <p className="muted">{t.pressNotNews}</p>
+      ) : (
+        <>
+          {PRESS_SCHEMES.length > 1 ? (
+            <div className="view-switch" role="group" aria-label={t.pressScheme}>
+              {PRESS_SCHEMES.map((s) => (
+                <button key={s.id} type="button" className="view-switch-btn" aria-pressed={s.id === schemeId} onClick={() => setSchemeId(s.id)}>
+                  {pick(s.label, lang)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="press-scheme">
+              <strong>{pick(scheme.label, lang)}</strong>
+            </p>
+          )}
+          <p className="muted">{pick(scheme.note, lang)}</p>
+          {error && <p className="error-text">{error}</p>}
+          {!built && !error && (
+            <p className="muted" role="status">
+              {t.pressCounting(counted, groups.length)}
+            </p>
+          )}
+          {built && (
+            <>
+              <ul className="press-groups">
+                {built.map((b) => {
+                  const empty = b.size === 0;
+                  const papers = b.group.papers.map((p) => p.name).join(', ');
+                  return (
+                    <li key={b.group.id} className={empty ? 'empty' : ''}>
+                      <label title={papers || undefined}>
+                        <input type="checkbox" disabled={empty} checked={!empty && !off.has(b.group.id)} onChange={() => toggle(b.group.id)} />
+                        <span className="press-group-label">{pick(b.group.label, lang)}</span>
+                        <span className="family-parts-bar" aria-hidden="true">
+                          <span style={{ width: `${Math.min(100, (100 * b.size) / max)}%` }} />
+                        </span>
+                        <span className="muted press-group-size">{fmt(b.size)}</span>
+                      </label>
+                      <span className="muted press-group-papers">{b.group.restOf ? t.pressRestNote : papers}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {chosen.length === 0 ? (
+                <p className="muted">{t.pressNone}</p>
+              ) : (
+                <form
+                  className="corpus-map-name field-stack"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const prefix = name.trim() || node.choice.label;
+                    onCreate(
+                      chosen.map((b) => ({ label: `${prefix} · ${pick(b.group.label, lang)}`, corpusToken: b.corpusToken, size: b.size })),
+                      pick(scheme.label, lang)
+                    );
+                  }}
+                >
+                  {pushOut > 0 && <p className="muted">{t.periodsPushOut(pushOut, savedMax)}</p>}
+                  <label>
+                    {t.pressNameLabel}
+                    <input value={name} onChange={(e) => setName(e.target.value)} />
+                  </label>
+                  <button type="submit" className="btn-primary">
+                    {t.periodsMake(chosen.length)}
+                  </button>
+                </form>
+              )}
+            </>
           )}
         </>
       )}

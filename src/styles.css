@@ -5953,3 +5953,11 @@ html {
 .coll-bundle-btn + .coll-save-wrap {
   margin-inline-start: 0;
 }
+
+/* The newspaper peptide's groups: a tick, the name, a size bar, the count, and the papers under. */
+.press-groups { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; gap: 0.35rem; }
+.press-groups li label { display: grid; grid-template-columns: auto 9rem 1fr auto; align-items: center; gap: 0.5rem; }
+.press-groups li.empty { opacity: 0.55; }
+.press-group-size { font-variant-numeric: tabular-nums; text-align: right; min-width: 4.5rem; }
+.press-group-papers { display: block; margin-left: 1.6rem; font-size: 0.8rem; }
+.press-scheme { margin: 0.25rem 0; }

@@ -13,7 +13,7 @@ export interface CorpusFamily {
   /** Saved corpus ids (or preset ids), in the family's own order. */
   members: string[];
   /** How the family was made: by a peptide, by gathering corpora on the map, or by splitting an uploaded table on a column. */
-  op?: 'period' | 'picked' | 'upload';
+  op?: 'period' | 'press' | 'picked' | 'upload';
   /** The corpus a peptide split into this family. */
   parent?: string;
   /** Whether the parts stand on the map; else the family is one card. */

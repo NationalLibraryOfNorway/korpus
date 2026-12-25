@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-25.3';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-25.4';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-25.4',
+    date: '2026-12-25',
+    title: { no: 'Avis-peptid: partipressen', nn: 'Avis-peptid: partipressa', en: 'Newspaper peptide: the party press' },
+    items: {
+      no: [
+        'Et nytt peptid på korpuskartet, «Aviser», deler et aviskorpus etter grupper av aviser: høyrepresse, arbeiderpresse, venstrepresse, Senterpartiet, sosialistisk, kristen, næringsliv og uavhengig, og eventuelt resten. Hver gruppe blir et korpus, og gruppene blir en familie som kan sammenlignes i Trender.',
+        'Bindingene er de historiske og endret seg over tid. Dialogen viser hvilke aviser som er med, og hvor store gruppene er i korpuset, før noe lagres.',
+      ],
+      nn: [
+        'Eit nytt peptid på korpuskartet, «Aviser», deler eit aviskorpus etter grupper av aviser: høgrepresse, arbeidarpresse, venstrepresse, Senterpartiet, sosialistisk, kristen, næringsliv og uavhengig, og eventuelt resten. Kvar gruppe blir eit korpus, og gruppene blir ein familie som kan samanliknast i Trendar.',
+        'Bindingane er dei historiske og endra seg over tid. Dialogen viser kva aviser som er med, og kor store gruppene er i korpuset, før noko blir lagra.',
+      ],
+      en: [
+        'A new peptide on the corpus map, «Newspapers», splits a newspaper corpus by groups of papers: conservative, labour, liberal (Venstre), Centre Party, socialist, Christian, business and independent, and optionally the rest. Each group becomes a corpus, and the groups become a family that can be compared in Trends.',
+        'The ties are the historical ones and changed over time. The dialog shows which papers are in, and how large the groups are in the corpus, before anything is saved.',
+      ],
+    },
+  },
   {
     version: '2026-12-25.3',
     date: '2026-12-25',

@@ -3,10 +3,10 @@ import { buildCorpusRequest } from '../api';
 import { useSeriesPalette } from '../chartTheme';
 import { CompareCorpus, MAX_COMPARE, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoctype, mergeQuery } from '../compare';
 import { CorpusFamily, FAMILY_PREFIX } from '../corpusFamilies';
-import { UiStrings } from '../i18n';
+import { UiLang, UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
 import { FamilyFlower } from './FamilyFlower';
-import { DedupBox, GatherBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox, peptideHint, peptideName } from './Peptides';
+import { DedupBox, GatherBox, PEPTIDES, PeptideIcon, PeptideId, PeptideStory, PeriodBox, PressBox, peptideHint, peptideName } from './Peptides';
 import { ViewTileSlot } from '../ViewTileSlot';
 import { ToolPill } from '../PillMode';
 import { DialogPanel } from './DialogPanel';
@@ -41,7 +41,7 @@ interface MapView {
 
 /** `minus` is the first parent without the second; `refine` is one parent cut by a metadata field. */
 /** `dedup` is the parent with the same book only once (the dedup peptide); `period` is one span of its years. */
-export type MapOp = MergeOp | 'refine' | 'dedup' | 'period';
+export type MapOp = MergeOp | 'refine' | 'dedup' | 'period' | 'press';
 
 const POS_KEY = 'neo-dhlab-corpus-map-x';
 /** Where a card was moved to inside its band (the power of ten of its size): 0 at the bottom line, 1 at the top. */
@@ -83,7 +83,7 @@ function loadPositions(key = POS_KEY): Record<string, number> {
   }
 }
 
-const OP_SYMBOL: Record<MapOp, string> = { or: '∪', and: '∩', minus: '∖', refine: '', dedup: '1', period: '⧖' };
+const OP_SYMBOL: Record<MapOp, string> = { or: '∪', and: '∩', minus: '∖', refine: '', dedup: '1', period: '⧖', press: '▤' };
 /** The peptides among the drop targets (`data-map-node`): `peptide:<id>`. */
 const PEPTIDE_PREFIX = 'peptide:';
 const peptideOf = (target: string | null | undefined): PeptideId | null =>
@@ -118,6 +118,8 @@ export const CorpusMap: React.FC<{
   /** How many corpora My corpora holds now, and how many it keeps. */
   savedCount: number;
   savedMax: number;
+  /** Interface language, for names kept in data (the newspaper peptide's groups). */
+  lang: UiLang;
   /** Collections of corpora, drawn as angular cards above their members. */
   families: CorpusFamily[];
   onFamilyCreate: (f: Omit<CorpusFamily, 'id' | 'createdAt'>) => string;
@@ -148,6 +150,7 @@ export const CorpusMap: React.FC<{
   onRemove,
   savedCount,
   savedMax,
+  lang,
   families,
   onFamilyCreate,
   onFamilyChange,
@@ -1327,6 +1330,25 @@ export const CorpusMap: React.FC<{
               const ids = made.map((c) => onCreate({ ...c, doctype: parent.choice.doctype, parents: [parent.id], op: 'period' }));
               // The periods are one family, standing between the corpus and its parts.
               onFamilyCreate({ label: t.periodsFamilyName(parent.choice.label), members: ids, op: 'period', parent: parent.id });
+              setNote(t.periodsCreated(made.length, parent.choice.label));
+              setPepBox(null);
+            }}
+          />
+        )}
+        {pepBox?.kind === 'press' && byId.get(pepBox.id) && (
+          <PressBox
+            key={pepBox.id}
+            t={t}
+            lang={lang}
+            baseUrl={baseUrl}
+            node={byId.get(pepBox.id)!}
+            room={savedMax - savedCount}
+            savedMax={savedMax}
+            onClose={() => setPepBox(null)}
+            onCreate={(made, scheme) => {
+              const parent = byId.get(pepBox.id)!;
+              const ids = made.map((c) => onCreate({ ...c, doctype: parent.choice.doctype, parents: [parent.id], op: 'press' }));
+              onFamilyCreate({ label: `${parent.choice.label} · ${scheme.toLowerCase()}`, members: ids, op: 'press', parent: parent.id });
               setNote(t.periodsCreated(made.length, parent.choice.label));
               setPepBox(null);
             }}

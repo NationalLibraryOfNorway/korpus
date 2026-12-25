@@ -235,6 +235,16 @@ export interface UiStrings {
   periodsMaking: (done: number, total: number) => string;
   periodsCreated: (n: number, label: string) => string;
   periodsFamilyName: (label: string) => string;
+  peptidePressName: string;
+  peptidePressHint: string;
+  peptidePressAbout: string[];
+  pressTitle: (label: string) => string;
+  pressNotNews: string;
+  pressScheme: string;
+  pressCounting: (done: number, total: number) => string;
+  pressRestNote: string;
+  pressNone: string;
+  pressNameLabel: string;
   familyLabel: string;
   familyPicked: (n: number) => string;
   familyDefaultName: (n: number) => string;
@@ -892,6 +902,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsMaking: (done, total) => `Lager ${done} av ${total} …`,
     periodsCreated: (n, label) => `${n} korpus laget av «${label}», under det på kartet og i «Mine korpus».`,
     periodsFamilyName: (label) => `${label} · perioder`,
+    peptidePressName: 'Aviser',
+    peptidePressHint: 'Aviser: dra et aviskorpus hit, eller dra dette over på et. Klikk for å lese hva det gjør.',
+    peptidePressAbout: [
+      'Et peptid som deler et aviskorpus etter grupper av aviser, og lager ett korpus per gruppe, samlet i en familie.',
+      'Første inndeling er partipressen: høyrepresse, arbeiderpresse, venstrepresse, Senterpartiet, sosialistisk, kristen, næringsliv og uavhengig. «Andre aviser» (resten) kan tas med. Flere inndelinger kommer.',
+      'Bindingene er de historiske og endret seg over tid, så les gruppene mot årene. Hvilke aviser som er med i hver gruppe, står i dialogen.',
+    ],
+    pressTitle: (label) => `Del «${label}» etter aviser`,
+    pressNotNews: 'Dette peptidet virker bare på aviskorpus.',
+    pressScheme: 'Inndeling',
+    pressCounting: (done, total) => `Teller gruppene (${done} av ${total}) …`,
+    pressRestNote: 'Alle aviser i korpuset som ikke står i en av gruppene over.',
+    pressNone: 'Ingen grupper valgt.',
+    pressNameLabel: 'Navn foran gruppene',
     familyLabel: 'Korpusfamilie',
     familyPicked: (n) => `${n} korpus samlet`,
     familyDefaultName: (n) => `Familie på ${n}`,
@@ -1659,6 +1683,20 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     periodsMaking: (done, total) => `Making ${done} of ${total} …`,
     periodsCreated: (n, label) => `${n} corpora made from “${label}”, under it on the map and in My corpora.`,
     periodsFamilyName: (label) => `${label} · periods`,
+    peptidePressName: 'Newspapers',
+    peptidePressHint: 'Newspapers: drag a newspaper corpus here, or drag this onto one. Click to read what it does.',
+    peptidePressAbout: [
+      'A peptide that splits a newspaper corpus by groups of papers, making one corpus per group, gathered in a family.',
+      'The first grouping is the party press: conservative, labour, liberal (Venstre), Centre Party, socialist, Christian, business and independent. «Other papers» (the rest) can be added. More groupings will come.',
+      'The ties are the historical ones and changed over time, so read the groups against the years. The dialog lists the papers in each group.',
+    ],
+    pressTitle: (label) => `Split «${label}» by newspapers`,
+    pressNotNews: 'This peptide works on newspaper corpora only.',
+    pressScheme: 'Grouping',
+    pressCounting: (done, total) => `Counting the groups (${done} of ${total}) …`,
+    pressRestNote: 'Every paper in the corpus that is not in one of the groups above.',
+    pressNone: 'No groups chosen.',
+    pressNameLabel: 'Name before the groups',
     familyLabel: 'Corpus family',
     familyPicked: (n) => `${n} corpora gathered`,
     familyDefaultName: (n) => `Family of ${n}`,

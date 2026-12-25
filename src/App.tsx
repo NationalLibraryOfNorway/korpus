@@ -2876,6 +2876,7 @@ export const App: React.FC = () => {
                     onRemove={(n) => removeSavedCorpus(n.id)}
                     savedCount={savedCorpora.length}
                     savedMax={SAVED_CORPORA_MAX}
+                    lang={uiLang}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
                     families={families}
                     onFamilyCreate={createFamily}
