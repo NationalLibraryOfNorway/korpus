@@ -15,6 +15,8 @@ import { ToolPill } from '../PillMode';
 import { ViewTileSlot } from '../ViewTileSlot';
 import { WordList } from '../wordLists';
 import { CollSaveWordList, CollWeightKey } from './CollSaveWordList';
+import { CollocationsByPart } from './CollocationsByPart';
+import { CompareCorpus } from '../compare';
 
 interface CollocationsViewProps {
   t: UiStrings;
@@ -27,11 +29,14 @@ interface CollocationsViewProps {
   wordLists: WordList[];
   onSaveWordList: (list: WordList) => void;
   onOpenWordLists: () => void;
+  /** The parts of a family in use (two or more): collocations can be shown per part. */
+  parts?: CompareCorpus[];
 }
 
 type DirectionMode = 'both' | 'before' | 'after' | 'split';
 /** Largest sample for local measures: 50 000 newspaper hits take 33 s with them against 13 s without. */
 const LOCAL_MAX_SAMPLE = 10000;
+const BY_PARTS_KEY = 'neo-dhlab-coll-byparts';
 
 type SortBy = 'word' | 'counts' | 'dist' | 'sd' | 'z' | 'g' | 'ratio' | 'tfidf' | 'localScore' | 'localRatio';
 type SortDir = 'asc' | 'desc';
@@ -79,6 +84,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   wordLists,
   onSaveWordList,
   onOpenWordLists,
+  parts = [],
 }) => {
   const dirSelectId = useId();
   const winSelectId = useId();
@@ -106,6 +112,17 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [wordFilter, setWordFilter] = useState<string>('');
   const [saveOpen, setSaveOpen] = useState(false);
+  /** «Per del»: one table with a column per part of the family in use, instead of the whole. */
+  const [byPartsChoice, setByPartsChoice] = useState<boolean>(() => localStorage.getItem(BY_PARTS_KEY) === '1');
+  const byParts = byPartsChoice && parts.length >= 2;
+  const chooseByParts = (v: boolean) => {
+    setByPartsChoice(v);
+    try {
+      localStorage.setItem(BY_PARTS_KEY, v ? '1' : '0');
+    } catch {
+      // not remembered
+    }
+  };
 
   const handleHeaderSort = (col: SortBy) => {
     if (sortBy === col) {
@@ -166,6 +183,8 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
 
   // Hent kollokasjoner når aktivt uttrykk, korpus eller kollokasjonsinnstillinger endres
   useEffect(() => {
+    // Per part, the whole is not fetched (CollocationsByPart fetches each part).
+    if (byParts) return;
     if (!parsed || parsed.terms.length === 0) {
       setMainData(null);
       setBeforeData(null);
@@ -337,6 +356,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
     void run();
     return () => ctrl.abort();
   }, [
+    byParts,
     baseUrl,
     collWindow,
     corpus,
@@ -396,6 +416,16 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       return b.counts - a.counts;
     });
   };
+
+  /** Words the per-part table leaves out: hidden punctuation and the word filter. */
+  const skipWord = React.useCallback(
+    (w: string) => {
+      if (hidePunct && DEFAULT_PUNCT_STOP.has(w)) return true;
+      const q = wordFilter.trim().toLowerCase();
+      return Boolean(q) && !w.toLowerCase().includes(q);
+    },
+    [hidePunct, wordFilter]
+  );
 
   const processedMain = useMemo(
     () => processRows(mainData?.rows),
@@ -702,7 +732,18 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         </div>
         </ToolPill>
 
-        {activeStats && (
+        {parts.length >= 2 && (
+          <div className="coll-parts-toggle" role="group" aria-label={t.collPartTitle}>
+            <button type="button" className="btn-tiny" aria-pressed={!byParts} onClick={() => chooseByParts(false)}>
+              {t.collPartWhole}
+            </button>
+            <button type="button" className="btn-tiny" aria-pressed={byParts} onClick={() => chooseByParts(true)}>
+              {t.collPartByParts(parts.length)}
+            </button>
+          </div>
+        )}
+
+        {activeStats && !byParts && (
           <div className="muted" style={{ fontSize: '0.85rem' }}>
             {activeStats.hits.toLocaleString('nb-NO')} {t.colHits.toLowerCase()} ·{' '}
             {activeStats.books.toLocaleString('nb-NO')} {t.booksUnit} · μ₀ ={' '}
@@ -719,7 +760,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             {foldCase && !useLocal && <> · {t.collLocalTooLarge(LOCAL_MAX_SAMPLE.toLocaleString('nb-NO'))}</>}
           </div>
         )}
-        {activeStats && !loading && (
+        {activeStats && !loading && !byParts && (
           <div className="coll-save-wrap">
             <button
               type="button"
@@ -752,13 +793,29 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
         )}
       </div>
 
-      {error && (
+      {byParts && (
+        <CollocationsByPart
+          t={t}
+          baseUrl={baseUrl}
+          parsed={parsed}
+          parts={parts}
+          before={dirMode === 'after' ? 0 : collWindow}
+          after={dirMode === 'before' ? 0 : collWindow}
+          fold={foldCase}
+          sampleSize={sampleSize}
+          perBook={perBook}
+          local={useLocal}
+          skip={skipWord}
+        />
+      )}
+
+      {!byParts && error && (
         <div role="alert" className="error-banner">
           {error}
         </div>
       )}
 
-      {loading && (
+      {!byParts && loading && (
         <div role="status" aria-live="polite" className="coll-progress-card">
           <div className="coll-progress-top">
             <span className="spinner" aria-hidden="true" />
@@ -790,7 +847,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       )}
 
       {/* 1. ENKELTTABELL (Begge sider, Kun foran eller Kun etter) */}
-      {dirMode !== 'split' && mainData && (
+      {!byParts && dirMode !== 'split' && mainData && (
         <div
           tabIndex={0}
           role="region"
@@ -1036,7 +1093,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
       )}
 
       {/* 2. DELT VISNING: FORAN | ETTER SIDE OM SIDE */}
-      {dirMode === 'split' && beforeData && afterData && (
+      {!byParts && dirMode === 'split' && beforeData && afterData && (
         <div className="split-collocations-grid">
           <div className="table-wrapper" tabIndex={0} role="region" aria-label={t.collColWordBefore}>
             <table>

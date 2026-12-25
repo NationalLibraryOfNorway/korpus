@@ -104,6 +104,22 @@ export interface UiStrings {
   wordListCancel: string;
   wordListNoneMatch: string;
   wordListOpenView: string;
+  collPartTitle: string;
+  collPartEmpty: string;
+  collPartWhole: string;
+  collPartByParts: (n: number) => string;
+  collPartMeasure: string;
+  collPartTop: string;
+  collPartShare: string;
+  collPartSpread: string;
+  collPartSpreadTitle: string;
+  collPartMean: string;
+  collPartRunning: (done: number, n: number) => string;
+  collPartNote: (rows: number, n: number) => string;
+  collPartSizeWarn: (measure: string) => string;
+  searchGuardNote: (n: number) => string;
+  searchGuardGroup: string;
+  searchGuardRun: string;
   collSaveOpen: string;
   collSaveTitle: string;
   collSaveDefaultName: (query: string) => string;
@@ -711,6 +727,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListCancel: 'Avbryt',
     wordListNoneMatch: 'Ingen ordliste heter det.',
     wordListOpenView: 'Åpne ordlister …',
+    collPartTitle: 'Kollokasjoner per del',
+    collPartEmpty: 'Ingen treff i denne delen; den teller ikke med i spredning og snitt.',
+    collPartWhole: 'Hele',
+    collPartByParts: (n) => `Per del (${n})`,
+    collPartMeasure: 'Mål',
+    collPartTop: 'Sterkeste per del',
+    collPartShare: 'Per 1000 treff',
+    collPartSpread: 'Spredning',
+    collPartSpreadTitle: 'Forskjellen mellom høyeste og laveste verdi over delene. Et ord som mangler i en del, teller som 0 (ratio: 1); et ord som er for sjeldent til å måle, og deler uten treff står utenfor.',
+    collPartMean: 'Snitt',
+    collPartRunning: (d, n) => `Henter del ${Math.min(n, d + 1)} av ${n} …`,
+    collPartNote: (r, n) => `${r} ord fra ${n} deler. Raden er foreningen av de sterkeste i hver del; · betyr at ordet ikke er blant kollokatene der (teller som 0), – at det er for sjeldent der til å måle (står utenfor).`,
+    collPartSizeWarn: (m) => `${m} vokser med størrelsen på utvalget, så deler av ulik størrelse er ikke helt sammenlignbare. z og Lokal G/φ tåler det bedre.`,
+    searchGuardNote: (n) => `Søket blir ${n.toLocaleString('nb-NO')} uttrykk. Det er mange å telle på én gang.`,
+    searchGuardGroup: 'Søk som én gruppe (@@)',
+    searchGuardRun: 'Kjør likevel',
     collSaveOpen: 'Lagre som ordliste …',
     collSaveTitle: 'Lagre som ordliste',
     collSaveDefaultName: (q) => `kollokater ${q}`,
@@ -1441,6 +1473,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListCancel: 'Cancel',
     wordListNoneMatch: 'No word list has that name.',
     wordListOpenView: 'Open word lists …',
+    collPartTitle: 'Collocations per part',
+    collPartEmpty: 'No hits in this part; it is left out of spread and mean.',
+    collPartWhole: 'Whole',
+    collPartByParts: (n) => `Per part (${n})`,
+    collPartMeasure: 'Measure',
+    collPartTop: 'Strongest per part',
+    collPartShare: 'Per 1000 hits',
+    collPartSpread: 'Spread',
+    collPartSpreadTitle: 'The difference between the highest and lowest value across the parts. A word missing from a part counts as 0 (ratio: 1); a word too rare to measure, and parts without hits, are left out.',
+    collPartMean: 'Mean',
+    collPartRunning: (d, n) => `Fetching part ${Math.min(n, d + 1)} of ${n} …`,
+    collPartNote: (r, n) => `${r} words from ${n} parts. The rows are the union of the strongest in each part; · means the word is not among the collocates there (counts as 0), – that it is too rare there to measure (left out).`,
+    collPartSizeWarn: (m) => `${m} grows with the size of the sample, so parts of different size are not fully comparable. z and local G/φ hold up better.`,
+    searchGuardNote: (n) => `The search makes ${n.toLocaleString('en-GB')} expressions. That is a lot to count at once.`,
+    searchGuardGroup: 'Search as one group (@@)',
+    searchGuardRun: 'Run anyway',
     collSaveOpen: 'Save as word list …',
     collSaveTitle: 'Save as word list',
     collSaveDefaultName: (q) => `collocates ${q}`,

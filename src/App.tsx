@@ -109,6 +109,10 @@ function resolveBucket(choice: TrendBucketChoice, dates: { from: string; to: str
 type TabId = 'overview' | 'concordance' | 'collocations' | 'trends' | 'dispersion' | 'inspect' | 'corpusmap' | 'wordlists';
 /** Views of things one keeps (corpora, word lists), not of search results: a search from them runs in the last view of results. */
 const isKeepTab = (id: TabId) => id === 'corpusmap' || id === 'wordlists';
+/** More expressions than this in one search (a big word list) wait for a choice before Trends or Counts run. */
+const SEARCH_GUARD = 50;
+/** Every standalone @name as @@name: the list becomes one OR group, so one search instead of one per entry. */
+const asOneGroup = (q: string) => q.replace(/(^|[^@\p{L}\p{N}_])@(?=[\p{L}\p{N}_])/gu, '$1@@');
 
 /** The last corpus is remembered; the view is not: every visit starts in Trends (Lars 2026-12-24). */
 const LAST_CORPUS_KEY = 'neo-dhlab-last-corpus';
@@ -1550,8 +1554,26 @@ export const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * A big word list gives one search per entry; Trends and Counts would start hundreds of them.
+   * Over SEARCH_GUARD expressions the search waits for «Kjør likevel» or «Som én gruppe» (Lars 2026-12-25).
+   */
+  const [searchGuard, setSearchGuard] = useState<{ q: string; n: number } | null>(null);
+  useEffect(() => {
+    // Writing something else takes the question away.
+    setSearchGuard((g) => (g && g.q !== queryText ? null : g));
+  }, [queryText]);
+  const guardSearch = (q: string, list: ParsedQuery[], tab: TabId): boolean => {
+    const counted = tab === 'trends' || tab === 'overview';
+    if (!counted || list.length <= SEARCH_GUARD) return false;
+    setSearchGuard({ q, n: list.length });
+    return true;
+  };
+
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (guardSearch(queryText, parsedList, isKeepTab(activeTab) ? resultTab() : activeTab)) return;
+    setSearchGuard(null);
     setHistoryOpen(false);
     rememberQuery(queryText);
     setSelectedConcQuery(null);
@@ -1569,16 +1591,18 @@ export const App: React.FC = () => {
     hideChromeAfterSearch();
   };
 
-  const handleSelectQuery = (q: string) => {
+  const handleSelectQuery = (q: string, force = false) => {
     setQueryText(q);
-    setHistoryOpen(false);
-    rememberQuery(q);
-    setSelectedConcQuery(null);
-    setSelectedCollQuery(null);
     const nextList = withCaseSensitive(parseWithWordLists(q, wordLists, windowSize, symmetric), caseSensitive).filter(
       (p) => p.terms.length > 0
     );
     const tab = isKeepTab(activeTab) ? resultTab() : activeTab;
+    if (!force && guardSearch(q, nextList, tab)) return;
+    setSearchGuard(null);
+    setHistoryOpen(false);
+    rememberQuery(q);
+    setSelectedConcQuery(null);
+    setSelectedCollQuery(null);
     if (tab !== activeTab) {
       setActiveTab(tab);
       setMapReturn(null);
@@ -1814,6 +1838,16 @@ export const App: React.FC = () => {
       .map((c, j) => ({ ...c, color: SERIES_COLORS[j % SERIES_COLORS.length] }));
     if (corpora.length < 2) return;
     setCompareIds(corpora.map((c) => c.id));
+    // The views that take one corpus (concordance, collocations, arcs, documents) use the corpus the
+    // family was split from (the periods of a corpus: that corpus), else the first part; not the
+    // corpus that happened to be in use before (Lars 2026-12-25).
+    const fam = families.find((f) => f.members.length === memberIds.length && f.members.every((m) => memberIds.includes(m)));
+    const single = (fam?.parent && compareChoices.find((c) => c.id === fam.parent)) || corpora[0];
+    if (single && single.corpus.corpusToken !== corpus.corpusToken) {
+      followCorpusDoctype(single.corpus);
+      setCorpus(single.corpus);
+      setConcData(null);
+    }
     setMapReturn(null);
     setActiveTab('trends');
     if (parsedList.length > 0) {
@@ -2353,6 +2387,28 @@ export const App: React.FC = () => {
                         .finally(() => setCorpusUploading(false));
                     }}
                   />
+                  {searchGuard && (
+                    <div className="search-guard" role="alert">
+                      <span>{t.searchGuardNote(searchGuard.n)}</span>
+                      {/@[\p{L}\p{N}_]/u.test(searchGuard.q) && (
+                        <button type="button" className="btn-tiny" onClick={() => handleSelectQuery(asOneGroup(searchGuard.q))}>
+                          {t.searchGuardGroup}
+                        </button>
+                      )}
+                      <button type="button" className="btn-tiny" onClick={() => handleSelectQuery(searchGuard.q, true)}>
+                        {t.searchGuardRun}
+                      </button>
+                      <button
+                        type="button"
+                        className="search-guard-close"
+                        aria-label={t.closeBtn}
+                        title={t.closeBtn}
+                        onClick={() => setSearchGuard(null)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
                   {wordListToken && !suggestClosed && (
                     <WordListSuggest
                       t={t}
@@ -2688,6 +2744,7 @@ export const App: React.FC = () => {
                       }
                     }}
                     onOpenWordLists={openWordLists}
+                    parts={compareActive ? compareCorpora : undefined}
                     onInspectInConcordance={(collocateWord) => {
                       const baseTerm =
                         activeCollParsed.anchorWord ??

@@ -19,9 +19,31 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-24.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-25.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-25.1',
+    date: '2026-12-25',
+    title: { no: 'Kollokasjoner per del', nn: 'Kollokasjonar per del', en: 'Collocations per part' },
+    items: {
+      no: [
+        'Når en familie (for eksempel perioder) er i bruk, kan Kollokasjoner vise «Per del»: én tabell med ordene i radene og delene i kolonnene, farget etter målet du velger (z, per 1000 treff, Lokal G/φ, G eller ratio). Sorter etter spredning for å se hvilke kollokater som kommer og går.',
+        'Kollokasjoner, Konkordans, Narrative buer og Dokumenter bruker nå korpuset familien ble delt fra, ikke korpuset som tilfeldigvis var i bruk før.',
+        'Et søk som blir mer enn 50 uttrykk (en stor ordliste), venter med Trender og Telling og spør om du vil søke lista som én gruppe (@@) eller kjøre likevel.',
+      ],
+      nn: [
+        'Når ein familie (til dømes periodar) er i bruk, kan Kollokasjonar vise «Per del»: éin tabell med orda i radene og delane i kolonnane, farga etter målet du vel (z, per 1000 treff, Lokal G/φ, G eller ratio). Sorter etter spreiing for å sjå kva kollokatar som kjem og går.',
+        'Kollokasjonar, Konkordans, Narrative bogar og Dokument brukar no korpuset familien vart delt frå, ikkje korpuset som tilfeldigvis var i bruk før.',
+        'Eit søk som vert meir enn 50 uttrykk (ei stor ordliste), ventar med Trendar og Teljing og spør om du vil søkje lista som éi gruppe (@@) eller køyre likevel.',
+      ],
+      en: [
+        'With a family in use (periods, for instance), Collocations can show «Per part»: one table with the words as rows and the parts as columns, shaded by the measure you pick (z, per 1000 hits, local G/φ, G or ratio). Sort by spread to see which collocates come and go.',
+        'Collocations, Concordance, Narrative arcs and Documents now use the corpus the family was split from, not the corpus that happened to be in use before.',
+        'A search of more than 50 expressions (a big word list) holds Trends and Counts and asks whether to search the list as one group (@@) or run anyway.',
+      ],
+    },
+  },
   {
     version: '2026-12-24.2',
     date: '2026-12-24',

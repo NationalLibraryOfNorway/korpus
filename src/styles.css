@@ -5816,3 +5816,88 @@ html {
   gap: 0.6rem;
   font-size: 0.85rem;
 }
+
+/* A search that would start very many counts waits for a choice, in a strip over the search field. */
+.search-guard {
+  position: absolute;
+  inset-inline: 0.75rem;
+  bottom: calc(100% + 0.4rem);
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+.search-guard > span {
+  flex: 1 1 14rem;
+}
+.search-guard-close {
+  border: 0;
+  background: none;
+  color: var(--text-muted, inherit);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* Collocations per part of a family: the switch in the toolbar, and one table with a column per part. */
+.coll-parts-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.coll-parts-toggle [aria-pressed='true'] {
+  background: var(--accent, #6b2c5f);
+  color: var(--surface);
+  border-color: transparent;
+}
+.coll-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  margin-block-start: 0.75rem;
+}
+.coll-parts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+}
+.coll-parts-status {
+  flex: 1 1 16rem;
+  font-size: 0.85rem;
+}
+.coll-parts-warn {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.coll-parts-table th.coll-part-col .th-sort-btn > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-inline-size: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coll-part-cell {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.coll-part-spark {
+  vertical-align: middle;
+  color: var(--text-muted, currentColor);
+}
+.coll-part-spinner {
+  margin-inline-start: 0.3rem;
+}
+.coll-part-error {
+  margin-inline-start: 0.3rem;
+  color: var(--danger, #b3261e);
+  font-weight: 700;
+}
