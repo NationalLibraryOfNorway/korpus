@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-26.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-26.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-26.2',
+    date: '2026-12-26',
+    title: { no: 'Korpus av utsnittet: bare lagre', nn: 'Korpus av utsnittet: berre lagre', en: 'Corpus from the view: save only' },
+    items: {
+      no: ['«Korpus av utsnittet» lagrer nå bare korpuset i «Mine korpus» (under korpuset det er laget av på kartet). Det søkes ikke, og du blir stående i utsnittet. Ta korpuset i bruk når du vil, fra kartet.'],
+      nn: ['«Korpus av utsnittet» lagrar no berre korpuset i «Mine korpus» (under korpuset det er laga av på kartet). Det blir ikkje søkt, og du blir ståande i utsnittet. Ta korpuset i bruk når du vil, frå kartet.'],
+      en: ['«Corpus from this view» now only saves the corpus in «My corpora» (under the corpus it was made from on the map). Nothing is searched, and you stay in the view. Use the corpus when you like, from the map.'],
+    },
+  },
   {
     version: '2026-12-26.1',
     date: '2026-12-26',

@@ -69,7 +69,7 @@ interface TrendChartProps {
   /** The whole period, for the zoom bar's reset button, when the data on show covers only part of it. */
   fullPeriod?: { from: string; to: string };
   /** «Korpus av utsnittet» in the zoom bar: the span on show (and the expressions on show) made a corpus. */
-  sliceCorpus?: { corpusLabel: string; make: (r: SliceRequest) => Promise<void> };
+  sliceCorpus?: { corpusLabel: string; make: (r: SliceRequest) => Promise<{ label: string; size: number }> };
 }
 
 /** Smoothing for each resolution until it is changed (5 years, 3 months, 3 weeks, 7 days). */
@@ -2195,10 +2195,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 spanLabel: years[0] === years[years.length - 1] ? xTick(years[0]) : `${xTick(years[0])}–${xTick(years[years.length - 1])}`,
                 queries: visibleSeries.map((s) => s.query),
               }}
-              make={async (r) => {
-                await sliceCorpus.make(r);
-                setSliceOpen(false);
-              }}
+              make={sliceCorpus.make}
               onClose={() => setSliceOpen(false)}
             />
           )}

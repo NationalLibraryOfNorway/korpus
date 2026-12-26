@@ -1701,7 +1701,7 @@ export const App: React.FC = () => {
    * one /corpus call (years, or days as YYYYMMDD timestamps); with only hits, each expression on show
    * gives the documents with hits inside it (/near_query returnCorpus), joined as an OR.
    */
-  const makeSliceCorpus = async (r: SliceRequest) => {
+  const makeSliceCorpus = async (r: SliceRequest): Promise<{ label: string; size: number }> => {
     const base = corpus;
     const dt = base.enabled ? corpusDoctypeOf(base) : doctype;
     const baseNode = base.enabled && base.corpusToken ? { token: base.corpusToken } : dt.length === 1 ? { k: 'doctype', v: dt[0] } : { or: dt.map((v) => ({ k: 'doctype', v })) };
@@ -1736,20 +1736,18 @@ export const App: React.FC = () => {
         size = data.size;
       }
     }
+    // Only saved, under the corpus in use: nothing is searched and the view stays as it is (Lars 2026-12-26).
     const parent = mapActiveId && mapActiveId !== ACTIVE_MAP_ID ? mapActiveId : null;
-    handleCorpusUpdate(
-      {
-        enabled: true,
-        label: r.name,
-        corpusToken: token,
-        filterIds: [],
-        size,
-        sourceDescription: r.onlyHits ? t.sliceSourceHits(r.queries.join(', '), r.spanLabel) : t.sliceSourceSpan(r.spanLabel),
-        doctype: dt,
-      },
-      r.then === 'collocations' ? 'collocations' : undefined,
-      { ...(parent ? { parents: [parent] } : {}), op: 'refine' }
-    );
+    saveCorpusEntry({
+      label: r.name,
+      corpusToken: token,
+      size,
+      sourceDescription: r.onlyHits ? t.sliceSourceHits(r.queries.join(', '), r.spanLabel) : t.sliceSourceSpan(r.spanLabel),
+      doctype: dt,
+      ...(parent ? { parents: [parent] } : {}),
+      op: 'refine',
+    });
+    return { label: r.name, size };
   };
 
   // The corpus chip opens the corpus map; picking a corpus there goes back to the view one came from.

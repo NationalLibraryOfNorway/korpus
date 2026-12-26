@@ -7,7 +7,8 @@ import type { TrendBucket } from '../api';
  * «Korpus av utsnittet» (Lars 2026-12-26): the span on show in a zoomed trend, made a corpus at once,
  * so a peak can be looked into with collocations, concordance or documents. By default only the
  * documents with hits on the expressions on show (hidden lines left out, several lines as an OR);
- * or every document in the span. App builds it (`makeSliceCorpus`).
+ * or every document in the span. App builds it (`makeSliceCorpus`) and only saves it under the corpus in
+ * use: nothing is searched, and the view stays (Lars 2026-12-26).
  */
 export interface SliceRequest {
   /** First and last day of the span on show (years run 1 January to 31 December). */
@@ -20,31 +21,31 @@ export interface SliceRequest {
   queries: string[];
   onlyHits: boolean;
   name: string;
-  /** Where to go once the corpus is in use. */
-  then: 'collocations' | 'stay';
 }
 
 export const SliceCorpusBox: React.FC<{
   t: UiStrings;
   corpusLabel: string;
-  span: Omit<SliceRequest, 'onlyHits' | 'name' | 'then'>;
-  make: (r: SliceRequest) => Promise<void>;
+  span: Omit<SliceRequest, 'onlyHits' | 'name'>;
+  make: (r: SliceRequest) => Promise<{ label: string; size: number }>;
   onClose: () => void;
 }> = ({ t, corpusLabel, span, make, onClose }) => {
   const [onlyHits, setOnlyHits] = useState(span.queries.length > 0);
   const exprs = span.queries.map((q) => `«${q}»`).join(', ');
   const defaultName = onlyHits && exprs ? `${corpusLabel} · ${exprs} · ${span.spanLabel}` : `${corpusLabel} · ${span.spanLabel}`;
   const [name, setName] = useState<string | null>(null);
-  const [busy, setBusy] = useState<SliceRequest['then'] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ label: string; size: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const run = async (then: SliceRequest['then']) => {
-    setBusy(then);
+  const run = async () => {
+    setBusy(true);
     setError(null);
     try {
-      await make({ ...span, onlyHits, name: (name ?? defaultName).trim() || defaultName, then });
+      setDone(await make({ ...span, onlyHits, name: (name ?? defaultName).trim() || defaultName }));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-      setBusy(null);
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -65,13 +66,21 @@ export const SliceCorpusBox: React.FC<{
         <input value={name ?? defaultName} onChange={(e) => setName(e.target.value)} />
       </label>
       {error && <p className="error-text">{error}</p>}
+      {done && (
+        <p className="slice-done" role="status">
+          {t.sliceDone(done.label, done.size.toLocaleString('nb-NO'))}
+        </p>
+      )}
       <div className="slice-actions">
-        <button type="button" className="btn-secondary" disabled={busy !== null} onClick={() => void run('stay')}>
-          {busy === 'stay' ? t.sliceMaking : t.sliceMakeStay}
-        </button>
-        <button type="button" className="btn-primary" disabled={busy !== null} onClick={() => void run('collocations')}>
-          {busy === 'collocations' ? t.sliceMaking : t.sliceMakeColl}
-        </button>
+        {done ? (
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            {t.closeBtn}
+          </button>
+        ) : (
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => void run()}>
+            {busy ? t.sliceMaking : t.sliceMake}
+          </button>
+        )}
       </div>
     </DialogPanel>
   );

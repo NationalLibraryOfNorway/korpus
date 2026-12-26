@@ -580,8 +580,8 @@ export interface UiStrings {
   sliceHitsNote: string;
   sliceAllNote: string;
   sliceName: string;
-  sliceMakeStay: string;
-  sliceMakeColl: string;
+  sliceMake: string;
+  sliceDone: (label: string, size: string) => string;
   sliceMaking: string;
   sliceEmpty: string;
   sliceNoHits: string;
@@ -1344,8 +1344,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     sliceHitsNote: 'Linjer du har skrudd av, er ikke med. Flere uttrykk slås sammen (ELLER). I et korpus laget av et ord har nesten alle dokumentene ordet, så bruk andre ord i Trender der; kollokasjoner, konkordans og dokumenter virker som vanlig.',
     sliceAllNote: 'Hele perioden i korpuset du bruker, uansett treff. Godt som referanse å holde et treffkorpus opp mot.',
     sliceName: 'Navn',
-    sliceMakeStay: 'Lag og bli her',
-    sliceMakeColl: 'Lag og vis kollokasjoner',
+    sliceMake: 'Lag korpuset',
+    sliceDone: (label, size) => `«${label}» (${size} dokumenter) er lagret i «Mine korpus», under korpuset det er laget av på korpuskartet. Ingenting er søkt; ta det i bruk når du vil.`,
     sliceMaking: 'Lager …',
     sliceEmpty: 'Ingen dokumenter i perioden.',
     sliceNoHits: 'Ingen dokumenter med treff i perioden.',
@@ -2142,8 +2142,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     sliceHitsNote: 'Lines you have switched off are left out. Several expressions are joined (OR). In a corpus made from a word almost every document has it, so use other words in Trends there; collocations, concordance and documents work as usual.',
     sliceAllNote: 'The whole period in the corpus in use, hits or not. Good as a reference to hold a hits corpus against.',
     sliceName: 'Name',
-    sliceMakeStay: 'Make and stay',
-    sliceMakeColl: 'Make and show collocations',
+    sliceMake: 'Make the corpus',
+    sliceDone: (label, size) => `«${label}» (${size} documents) is saved in «My corpora», under the corpus it was made from on the corpus map. Nothing has been searched; use it when you like.`,
     sliceMaking: 'Making …',
     sliceEmpty: 'No documents in the period.',
     sliceNoHits: 'No documents with hits in the period.',

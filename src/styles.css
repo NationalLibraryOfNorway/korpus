@@ -5969,3 +5969,4 @@ html {
 .slice-note { font-size: 0.82rem; margin: 0 0 0.6rem; }
 .slice-name input { width: 100%; }
 .slice-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.6rem; }
+.slice-done { margin: 0.4rem 0 0; font-size: 0.85rem; }
