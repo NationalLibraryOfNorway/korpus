@@ -212,6 +212,16 @@ export function tilereflowUrl(urn: string, page: number | null, q?: string): str
   return `${base}#${params.toString()}`;
 }
 
+/**
+ * The book in Nettbiblioteket's own viewer, with the hit as its search. Its `page` counts from 0 in
+ * the manifest's order (cover = 0), one less than `pageNumber`.
+ */
+export function nettbiblioteketUrl(urn: string, page: number | null, q: string): string {
+  const params = new URLSearchParams({ searchText: q });
+  if (page) params.set('page', String(page - 1));
+  return `https://www.nb.no/items/${fullUrn(urn)}?${params.toString()}`;
+}
+
 /** Tilereflow's command to put the book on its reading list (opened in its own tab, where its list lives). */
 export function tilereflowAddUrl(urn: string): string {
   return `https://yoonsen.github.io/Tilereflow/#${new URLSearchParams({ add: `nb:${fullUrn(urn)}` }).toString()}`;

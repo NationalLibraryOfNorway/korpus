@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UiStrings } from '../i18n';
 import { BookReader } from './BookReader';
-import { LocatedHits, PageHit, loadHit, locateHit, pageNumber, regionAround, tilereflowAddUrl, tilereflowUrl, wholePageOpen } from '../nbPage';
+import { LocatedHits, PageHit, loadHit, locateHit, nettbiblioteketUrl, pageNumber, regionAround, tilereflowAddUrl, tilereflowUrl, wholePageOpen } from '../nbPage';
 
 /**
  * A cut from the original page around a concordance hit, with the hit marked in yellow.
@@ -47,7 +47,7 @@ export const PageSnippet: React.FC<{
     };
   }, [urn, left, hit, right]);
 
-  // The place on show: its page size and page number (for Tilereflow). A page that is not open from
+  // The place on show: its page size and page number (for the links). A page that is not open from
   // here shows when its image fails to load.
   useEffect(() => {
     if (!located) return;
@@ -130,7 +130,14 @@ export const PageSnippet: React.FC<{
             ))}
         </figure>
       )}
-      {state === 'ready' && readable === false && <p className="muted page-snippet-note">{t.concPageCutOnly}</p>}
+      {state === 'ready' && readable === false && (
+        <div className="page-snippet-links">
+          <span className="muted">{t.concPageCutOnly}</span>
+          <a className="btn-tiny page-snippet-read" href={nettbiblioteketUrl(urn, pageNo, hit)} target="_blank" rel="noopener noreferrer">
+            {t.concPageOpenNb}
+          </a>
+        </div>
+      )}
       {state === 'ready' && readable && (
         <div className="page-snippet-links">
           <button type="button" className="btn-tiny page-snippet-read" onClick={() => setReading(true)}>

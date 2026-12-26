@@ -5034,7 +5034,11 @@ html {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+}
+a.page-snippet-read {
+  text-decoration: none;
 }
 .page-snippet-steps {
   display: flex;
