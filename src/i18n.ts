@@ -159,6 +159,7 @@ export interface UiStrings {
   concPageFinding: string;
   concPageNotFound: string;
   concPageClosed: string;
+  concPageCutOnly: string;
   concPageAlt: (hit: string) => string;
   concPageOpenNb: string;
   concPageSteps: string;
@@ -829,6 +830,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     concPageFinding: 'Leter etter treffet på siden …',
     concPageNotFound: 'Fant ikke treffet på siden (teksten på siden kan være lest annerledes).',
     concPageClosed: 'Siden kan ikke leses herfra.',
+    concPageCutOnly: 'Bare utsnittet er åpent herfra, ikke hele siden.',
     concPageAlt: (hit) => `Utsnitt av originalsiden med «${hit}» merket`,
     concPageOpenNb: 'Åpne i Nettbiblioteket',
     concPageSteps: 'Gå mellom treffene i boka',
@@ -1626,6 +1628,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     concPageFinding: 'Looking for the hit on the page …',
     concPageNotFound: 'Could not find the hit on the page (the page text may read differently).',
     concPageClosed: 'The page cannot be read from here.',
+    concPageCutOnly: 'Only this cut is open from here, not the whole page.',
     concPageAlt: (hit) => `Cut from the original page with «${hit}» marked`,
     concPageOpenNb: 'Open in the National Library',
     concPageSteps: 'Step between the hits in the book',

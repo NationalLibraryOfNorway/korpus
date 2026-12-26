@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UiStrings } from '../i18n';
 import { BookReader } from './BookReader';
-import { LocatedHits, PageHit, loadHit, locateHit, pageNumber, regionAround, tilereflowAddUrl, tilereflowUrl } from '../nbPage';
+import { LocatedHits, PageHit, loadHit, locateHit, pageNumber, regionAround, tilereflowAddUrl, tilereflowUrl, wholePageOpen } from '../nbPage';
 
 /**
  * A cut from the original page around a concordance hit, with the hit marked in yellow.
@@ -27,6 +27,8 @@ export const PageSnippet: React.FC<{
   /** The image's own shape: the server may round the size a little differently from the region. */
   const [natural, setNatural] = useState<number | null>(null);
   const [pageNo, setPageNo] = useState<number | null>(null);
+  /** Is the whole page open from here (null until known)? Without it the reader would be blank. */
+  const [readable, setReadable] = useState<boolean | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -45,7 +47,8 @@ export const PageSnippet: React.FC<{
     };
   }, [urn, left, hit, right]);
 
-  // The place on show: its page size (is it open from here?) and page number (for Tilereflow).
+  // The place on show: its page size and page number (for Tilereflow). A page that is not open from
+  // here shows when its image fails to load.
   useEffect(() => {
     if (!located) return;
     let alive = true;
@@ -53,11 +56,13 @@ export const PageSnippet: React.FC<{
     setLoaded(false);
     setNatural(null);
     setPageNo(null);
+    setReadable(null);
     void loadHit(located.id, located.phrase, h).then((p) => {
       if (!alive) return;
       setCurrent(p);
-      setState(p.page ? 'ready' : 'closed');
+      setState('ready');
     });
+    void wholePageOpen(h.pageId).then((ok) => alive && setReadable(ok));
     void pageNumber(located.id, h.pageId).then((n) => alive && setPageNo(n));
     return () => {
       alive = false;
@@ -125,7 +130,8 @@ export const PageSnippet: React.FC<{
             ))}
         </figure>
       )}
-      {state === 'ready' && (
+      {state === 'ready' && readable === false && <p className="muted page-snippet-note">{t.concPageCutOnly}</p>}
+      {state === 'ready' && readable && (
         <div className="page-snippet-links">
           <button type="button" className="btn-tiny page-snippet-read" onClick={() => setReading(true)}>
             {t.concPageTilereflow}

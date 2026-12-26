@@ -156,6 +156,7 @@ export const NN_STRINGS: UiStrings = {
   concPageFinding: 'Leitar etter treffet på sida …',
   concPageNotFound: 'Fann ikkje treffet på sida (teksten på sida kan vere lesen annleis).',
   concPageClosed: 'Sida kan ikkje lesast herfrå.',
+  concPageCutOnly: 'Berre utsnittet er ope herfrå, ikkje heile sida.',
   concPageAlt: (hit) => `Utsnitt av originalsida med «${hit}» merkt`,
   concPageOpenNb: 'Opne i Nettbiblioteket',
   concPageSteps: 'Gå mellom treffa i boka',

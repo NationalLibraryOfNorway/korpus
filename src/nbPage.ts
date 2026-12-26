@@ -16,7 +16,7 @@ export interface PageHit {
   boxes: { x: number; y: number; w: number; h: number }[];
   /** The phrase that found it. */
   phrase: string;
-  /** Size of the page image, when the image server told it (null when the page is not open from here). */
+  /** Size of the page image from the book's manifest (null when the manifest does not give it). */
   page: { width: number; height: number } | null;
   /** Catalogue id of the book (for its IIIF manifest). */
   id: string;
@@ -116,21 +116,42 @@ export async function locateHit(urn: string, left: string, hit: string, right: s
   return null;
 }
 
-/** One located place made ready to show: the page's size from the image server (null: not open from here). */
-export async function loadHit(id: string, phrase: string, h: LocatedHits['hits'][number]): Promise<PageHit> {
-  return { ...h, phrase, id, page: await pageSize(h.pageId) };
+interface Canvas {
+  '@id': string;
+  width?: number;
+  height?: number;
 }
 
-/** The page's full size from its IIIF info.json; null when the image server does not give it out. */
-async function pageSize(pageId: string): Promise<{ width: number; height: number } | null> {
-  try {
-    const res = await fetch(`${IMAGE}/${pageId}/info.json`);
-    if (!res.ok) return null;
-    const info = await res.json();
-    return typeof info.width === 'number' && typeof info.height === 'number' ? { width: info.width, height: info.height } : null;
-  } catch {
-    return null;
+const canvasCache = new Map<string, Promise<Canvas[]>>();
+
+/** The pages of the book's IIIF manifest, in order (cached for the session; a failed fetch is tried again). */
+function manifestCanvases(id: string): Promise<Canvas[]> {
+  let p = canvasCache.get(id);
+  if (!p) {
+    p = (async () => {
+      const res = await fetch(`${CATALOG}/iiif/${id}/manifest`);
+      if (!res.ok) throw new Error(`manifest ${res.status}`);
+      const m = await res.json();
+      return (m?.sequences?.[0]?.canvases ?? []) as Canvas[];
+    })().catch(() => {
+      canvasCache.delete(id);
+      return [];
+    });
+    canvasCache.set(id, p);
   }
+  return p;
+}
+
+const isPage = (pageId: string) => (c: Canvas) => c['@id'].endsWith(`/${pageId}`);
+
+/**
+ * One located place made ready to show, with the page's size from the manifest. Whether the page is
+ * open from here is told by the image itself (403 when it is not), not by info.json: the image
+ * server has answered info.json with 200 and an empty body since December 2026.
+ */
+export async function loadHit(id: string, phrase: string, h: LocatedHits['hits'][number]): Promise<PageHit> {
+  const c = (await manifestCanvases(id)).find(isPage(h.pageId));
+  return { ...h, phrase, id, page: c?.width && c?.height ? { width: c.width, height: c.height } : null };
 }
 
 /** A region of the page around the boxes, with the boxes as fractions of it (for an overlay). */
@@ -160,18 +181,23 @@ export function regionAround(hit: PageHit, widthPx = 900) {
   };
 }
 
+/**
+ * Whether the whole page is open from here, as Tilereflow asks for it. Books under NB's access
+ * rules may give small cuts but not whole pages (403), and the reader would then stay blank.
+ */
+export async function wholePageOpen(pageId: string): Promise<boolean> {
+  try {
+    return (await fetch(`${IMAGE}/${pageId}/full/1200,/0/native.jpg`, { method: 'HEAD' })).ok;
+  } catch {
+    // A 403 comes without CORS headers, so the browser reports it as a failed request.
+    return false;
+  }
+}
+
 /** 1-based page number of a page id in the book's IIIF manifest (the order Tilereflow pages in). */
 export async function pageNumber(id: string, pageId: string): Promise<number | null> {
-  try {
-    const res = await fetch(`${CATALOG}/iiif/${id}/manifest`);
-    if (!res.ok) return null;
-    const m = await res.json();
-    const canvases: { '@id': string }[] = m?.sequences?.[0]?.canvases ?? [];
-    const i = canvases.findIndex((c) => c['@id'].endsWith(`/${pageId}`));
-    return i >= 0 ? i + 1 : null;
-  } catch {
-    return null;
-  }
+  const i = (await manifestCanvases(id)).findIndex(isPage(pageId));
+  return i >= 0 ? i + 1 : null;
 }
 
 /**
