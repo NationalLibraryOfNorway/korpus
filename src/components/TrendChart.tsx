@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { SliceCorpusBox, SliceRequest } from './SliceCorpusBox';
 import { DarkChartsContext, themedColor } from '../chartTheme';
 import { formatClientMs, TrendBucket, YearCountRow } from '../api';
 import { addDays, daysBetween, periodEnd } from '../trendPeriods';
@@ -67,6 +68,8 @@ interface TrendChartProps {
   resolutionTiles?: React.ReactNode;
   /** The whole period, for the zoom bar's reset button, when the data on show covers only part of it. */
   fullPeriod?: { from: string; to: string };
+  /** «Korpus av utsnittet» in the zoom bar: the span on show (and the expressions on show) made a corpus. */
+  sliceCorpus?: { corpusLabel: string; make: (r: SliceRequest) => Promise<void> };
 }
 
 /** Smoothing for each resolution until it is changed (5 years, 3 months, 3 weeks, 7 days). */
@@ -197,6 +200,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   viewRange = null,
   resolutionTiles = null,
   fullPeriod,
+  sliceCorpus,
 }) => {
   /** The label of a point on the time axis: the year, or the period's first day. */
   const xLabel = (y: number): string => {
@@ -403,7 +407,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     if (zoom) flashTiles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [years]);
+  const [sliceOpen, setSliceOpen] = useState(false);
   const resetZoom = () => {
+    setSliceOpen(false);
     setZoom(null);
     onZoomOut?.(null);
   };
@@ -2164,7 +2170,38 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   </button>
                 </>
               ) : null}
+              {/* As soon as there is a trend: the span on show (all of it until one zooms) as a corpus. */}
+              {sliceCorpus && !loading && computedSeries.length > 0 && years.length >= 2 && (
+                <button
+                  type="button"
+                  className="btn-tiny slice-corpus-btn"
+                  aria-expanded={sliceOpen}
+                  title={t.sliceBtnTitle}
+                  onClick={() => setSliceOpen((v) => !v)}
+                >
+                  ◈ {t.sliceBtn}
+                </button>
+              )}
             </div>
+          {sliceCorpus && sliceOpen && years.length >= 2 && (
+            <SliceCorpusBox
+              key={`${years[0]}-${years[years.length - 1]}`}
+              t={t}
+              corpusLabel={sliceCorpus.corpusLabel}
+              span={{
+                from: startDate(years[0]),
+                to: endDate(years[years.length - 1]),
+                bucket: bucketNow,
+                spanLabel: years[0] === years[years.length - 1] ? xTick(years[0]) : `${xTick(years[0])}–${xTick(years[years.length - 1])}`,
+                queries: visibleSeries.map((s) => s.query),
+              }}
+              make={async (r) => {
+                await sliceCorpus.make(r);
+                setSliceOpen(false);
+              }}
+              onClose={() => setSliceOpen(false)}
+            />
+          )}
           </figure>
 
           {showNumbers && (

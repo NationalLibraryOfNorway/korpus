@@ -19,9 +19,28 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-25.4';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-26.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-26.1',
+    date: '2026-12-26',
+    title: { no: 'Korpus av utsnittet', nn: 'Korpus av utsnittet', en: 'Corpus from the view' },
+    items: {
+      no: [
+        'Så snart det står en trend, finner du «Korpus av utsnittet …» under figuren. Den lager et korpus av dokumentene i perioden du ser (hele perioden til du zoomer), som standard bare de med treff på uttrykkene som vises (linjer du har skrudd av, er ikke med), eller alle dokumentene i perioden. For aviser gjelder datoene du ser, ikke bare årene.',
+        'Korpuset tas i bruk med en gang og havner under det gamle på kartet. «Lag og vis kollokasjoner» går rett til Kollokasjoner. Korpuset er også et godt utgangspunkt for å trekke konkordanser til senere analyse.',
+      ],
+      nn: [
+        'Så snart det står ein trend, finn du «Korpus av utsnittet …» under figuren. Han lagar eit korpus av dokumenta i perioden du ser (heile perioden til du zoomar), som standard berre dei med treff på uttrykka som blir viste (linjer du har skrudd av, er ikkje med), eller alle dokumenta i perioden. For aviser gjeld datoane du ser, ikkje berre åra.',
+        'Korpuset blir teke i bruk med ein gong og hamnar under det gamle på kartet. «Lag og vis kollokasjonar» går rett til Kollokasjonar. Korpuset er også eit godt utgangspunkt for å trekkje konkordansar til seinare analyse.',
+      ],
+      en: [
+        'As soon as a trend stands, «Corpus from this view …» is under the figure. It makes a corpus of the documents in the period on show (the whole period until you zoom), by default only those with hits on the expressions shown (lines switched off are left out), or every document in the period. For newspapers the dates on show apply, not just the years.',
+        'The corpus is used at once and stands under the old one on the map. «Make and show collocations» goes straight to Collocations. The corpus is also a good base for sampling concordances for later analysis.',
+      ],
+    },
+  },
   {
     version: '2026-12-25.4',
     date: '2026-12-25',

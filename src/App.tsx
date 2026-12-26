@@ -13,6 +13,7 @@ import {
   ActiveCorpus,
   BookMetadataRow,
   buildCorpusRequest,
+  corpusFromHits,
   buildNearQueryPayload,
   withCaseSensitive,
   TrendBucket,
@@ -74,6 +75,7 @@ import { WordListsView } from './components/WordListsView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
 import { SERIES_COLORS, TrendChart, TrendSeriesItem } from './components/TrendChart';
+import type { SliceRequest } from './components/SliceCorpusBox';
 import { TrendPeriodControl } from './components/TrendPeriodControl';
 import {
   addDays,
@@ -1669,7 +1671,8 @@ export const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [corpus, knownDoctypes]);
 
-  const handleCorpusUpdate = (nextCorpus: ActiveCorpus, tab?: TabId) => {
+  /** `made` says where a new corpus came from on the corpus map (its parents and the operation). */
+  const handleCorpusUpdate = (nextCorpus: ActiveCorpus, tab?: TabId, made?: { parents?: string[]; op?: MapOp }) => {
     followCorpusDoctype(nextCorpus);
     setCorpus(nextCorpus);
     // A single corpus ends a comparison; a family (compareFamily) starts one.
@@ -1683,6 +1686,7 @@ export const App: React.FC = () => {
         size: nextCorpus.size,
         sourceDescription: nextCorpus.sourceDescription,
         doctype: nextCorpus.doctype,
+        ...(made ?? {}),
       });
     }
     setTrendSeries([]);
@@ -1690,6 +1694,62 @@ export const App: React.FC = () => {
     setCountItems([]);
     if (tab) setActiveTab(tab);
     runForActiveTab(parsedList, tab ?? activeTab, nextCorpus, false);
+  };
+
+  /**
+   * «Korpus av utsnittet»: the span on show in the trend as a corpus under the one in use. The span is
+   * one /corpus call (years, or days as YYYYMMDD timestamps); with only hits, each expression on show
+   * gives the documents with hits inside it (/near_query returnCorpus), joined as an OR.
+   */
+  const makeSliceCorpus = async (r: SliceRequest) => {
+    const base = corpus;
+    const dt = base.enabled ? corpusDoctypeOf(base) : doctype;
+    const baseNode = base.enabled && base.corpusToken ? { token: base.corpusToken } : dt.length === 1 ? { k: 'doctype', v: dt[0] } : { or: dt.map((v) => ({ k: 'doctype', v })) };
+    const day = (d: string) => Number(d.replaceAll('-', ''));
+    const spanNode =
+      r.bucket === 'year'
+        ? { k: 'year', from: Number(r.from.slice(0, 4)), to: Number(r.to.slice(0, 4)) }
+        : { k: 'timestamp', from: day(r.from), to: day(r.to) };
+    const { data: span } = await buildCorpusRequest(baseUrl, { query: { and: [baseNode, spanNode] } });
+    if (!span.size) throw new Error(t.sliceEmpty);
+    let token = span.corpusToken;
+    let size = span.size;
+    if (r.onlyHits) {
+      const list = (trendQueryRef.current?.list ?? parsedList).filter((p) => r.queries.includes(p.raw));
+      const spanCorpus: ActiveCorpus = { enabled: true, label: '', corpusToken: span.corpusToken, filterIds: [], size: span.size, sourceDescription: '', doctype: dt };
+      const hits: { corpusToken: string; size: number }[] = [];
+      for (const p of list) {
+        try {
+          hits.push(await corpusFromHits(baseUrl, p, spanCorpus));
+        } catch {
+          // An expression without hits in the span adds nothing.
+        }
+      }
+      const tokens = hits.map((h) => h.corpusToken);
+      if (tokens.length === 0) throw new Error(t.sliceNoHits);
+      if (tokens.length === 1) {
+        token = hits[0].corpusToken;
+        size = hits[0].size;
+      } else {
+        const { data } = await buildCorpusRequest(baseUrl, { query: { or: tokens.map((tk) => ({ token: tk })) } });
+        token = data.corpusToken;
+        size = data.size;
+      }
+    }
+    const parent = mapActiveId && mapActiveId !== ACTIVE_MAP_ID ? mapActiveId : null;
+    handleCorpusUpdate(
+      {
+        enabled: true,
+        label: r.name,
+        corpusToken: token,
+        filterIds: [],
+        size,
+        sourceDescription: r.onlyHits ? t.sliceSourceHits(r.queries.join(', '), r.spanLabel) : t.sliceSourceSpan(r.spanLabel),
+        doctype: dt,
+      },
+      r.then === 'collocations' ? 'collocations' : undefined,
+      { ...(parent ? { parents: [parent] } : {}), op: 'refine' }
+    );
   };
 
   // The corpus chip opens the corpus map; picking a corpus there goes back to the view one came from.
@@ -2812,6 +2872,7 @@ export const App: React.FC = () => {
                           : undefined
                       }
                       periodControl={periodControlFor(!newsTrend)}
+                      sliceCorpus={{ corpusLabel: corpus.enabled ? corpus.label : t.wholeCollectionOf(doctype[0] ?? 'digibok'), make: makeSliceCorpus }}
                     />
                   )}
                 </div>

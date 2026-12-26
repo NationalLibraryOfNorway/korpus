@@ -5961,3 +5961,11 @@ html {
 .press-group-size { font-variant-numeric: tabular-nums; text-align: right; min-width: 4.5rem; }
 .press-group-papers { display: block; margin-left: 1.6rem; font-size: 0.8rem; }
 .press-scheme { margin: 0.25rem 0; }
+
+/* «Korpus av utsnittet»: a small box under the trend's zoom bar. */
+.chart-figure:has(.slice-corpus-box) { position: relative; }
+.slice-corpus-box { position: absolute; right: 0.75rem; bottom: 2.6rem; z-index: 30; width: min(30rem, calc(100% - 1.5rem)); }
+.slice-choice { border: 0; padding: 0; margin: 0 0 0.4rem; display: grid; gap: 0.3rem; }
+.slice-note { font-size: 0.82rem; margin: 0 0 0.6rem; }
+.slice-name input { width: 100%; }
+.slice-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.6rem; }

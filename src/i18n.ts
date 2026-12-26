@@ -571,6 +571,22 @@ export interface UiStrings {
   zoomResetHint: string;
   zoomShowing: string;
   zoomResetBtn: (from: number | string, to: number | string) => string;
+  sliceBtn: string;
+  sliceBtnTitle: string;
+  sliceTitle: (span: string) => string;
+  sliceWhat: string;
+  sliceOnlyHits: (exprs: string) => string;
+  sliceAllDocs: string;
+  sliceHitsNote: string;
+  sliceAllNote: string;
+  sliceName: string;
+  sliceMakeStay: string;
+  sliceMakeColl: string;
+  sliceMaking: string;
+  sliceEmpty: string;
+  sliceNoHits: string;
+  sliceSourceHits: (exprs: string, span: string) => string;
+  sliceSourceSpan: (span: string) => string;
   trendNoPapers: string;
   trendOutsideCorpus: string;
   trendResolution: string;
@@ -1319,6 +1335,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomResetHint: 'Dra eller knip for å zoome (på berøringsskjerm flytter én finger perioden), dobbeltklikk eller dobbelttrykk for hele perioden',
     zoomShowing: 'Viser',
     zoomResetBtn: (from, to) => `Hele perioden (${from}–${to})`,
+    sliceBtn: 'Korpus av utsnittet …',
+    sliceBtnTitle: 'Lag et korpus av det du ser: dokumentene i den viste perioden, gjerne bare de med treff på uttrykkene som vises',
+    sliceTitle: (span) => `Korpus av utsnittet ${span}`,
+    sliceWhat: 'Hvilke dokumenter',
+    sliceOnlyHits: (exprs) => `Bare dokumenter med treff på ${exprs}`,
+    sliceAllDocs: 'Alle dokumenter i perioden',
+    sliceHitsNote: 'Linjer du har skrudd av, er ikke med. Flere uttrykk slås sammen (ELLER). I et korpus laget av et ord har nesten alle dokumentene ordet, så bruk andre ord i Trender der; kollokasjoner, konkordans og dokumenter virker som vanlig.',
+    sliceAllNote: 'Hele perioden i korpuset du bruker, uansett treff. Godt som referanse å holde et treffkorpus opp mot.',
+    sliceName: 'Navn',
+    sliceMakeStay: 'Lag og bli her',
+    sliceMakeColl: 'Lag og vis kollokasjoner',
+    sliceMaking: 'Lager …',
+    sliceEmpty: 'Ingen dokumenter i perioden.',
+    sliceNoHits: 'Ingen dokumenter med treff i perioden.',
+    sliceSourceHits: (exprs, span) => `Dokumenter med treff på ${exprs}, ${span}`,
+    sliceSourceSpan: (span) => `Alle dokumenter, ${span}`,
     trendNoPapers: 'ingen aviser i korpuset',
     trendOutsideCorpus: 'utenfor korpusets år',
     trendResolution: 'Oppløsning',
@@ -2101,6 +2133,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     zoomResetHint: 'Drag or pinch to zoom (on touch screens one finger moves the period), double-click or double-tap for the full period',
     zoomShowing: 'Showing',
     zoomResetBtn: (from, to) => `Full period (${from}–${to})`,
+    sliceBtn: 'Corpus from this view …',
+    sliceBtnTitle: 'Make a corpus of what you see: the documents in the period on show, by default only those with hits on the expressions shown',
+    sliceTitle: (span) => `Corpus from the view ${span}`,
+    sliceWhat: 'Which documents',
+    sliceOnlyHits: (exprs) => `Only documents with hits on ${exprs}`,
+    sliceAllDocs: 'Every document in the period',
+    sliceHitsNote: 'Lines you have switched off are left out. Several expressions are joined (OR). In a corpus made from a word almost every document has it, so use other words in Trends there; collocations, concordance and documents work as usual.',
+    sliceAllNote: 'The whole period in the corpus in use, hits or not. Good as a reference to hold a hits corpus against.',
+    sliceName: 'Name',
+    sliceMakeStay: 'Make and stay',
+    sliceMakeColl: 'Make and show collocations',
+    sliceMaking: 'Making …',
+    sliceEmpty: 'No documents in the period.',
+    sliceNoHits: 'No documents with hits in the period.',
+    sliceSourceHits: (exprs, span) => `Documents with hits on ${exprs}, ${span}`,
+    sliceSourceSpan: (span) => `Every document, ${span}`,
     trendNoPapers: 'no papers in the corpus',
     trendOutsideCorpus: 'outside the corpus\' years',
     trendResolution: 'Resolution',
