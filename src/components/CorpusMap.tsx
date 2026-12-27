@@ -15,7 +15,7 @@ import { DialogPanel } from './DialogPanel';
  * Corpora as objects on a map: height is size (log scale, the whole collections at the top, small
  * corpora at the bottom), lines show what a corpus was made from. Drag one onto another to combine
  * them (∪, ∩, ∖) with a proportional Euler preview; click to search in it. Sideways place is free
- * and remembered.
+ * and remembered. With many corpora the grid shows the same cards as equal rectangles in sorted rows.
  */
 
 export interface MapNode {
@@ -51,6 +51,16 @@ const SHOWN_KEY = 'neo-dhlab-corpus-map-shown';
 const VIEWS_KEY = 'neo-dhlab-corpus-map-views';
 /** Corpora and families taken off the map with all made from them (they wait on the shelf). */
 const HIDDEN_KEY = 'neo-dhlab-corpus-map-hidden';
+/** Graph or grid, and how the grid is sorted. */
+const LAYOUT_KEY = 'neo-dhlab-corpus-map-layout';
+const SORT_KEY = 'neo-dhlab-corpus-map-sort';
+type MapLayout = 'graph' | 'grid';
+interface GridSort {
+  by: 'name' | 'size';
+  desc: boolean;
+}
+/** The grid's cells: a least and a greatest card width, the card height and the gaps, in pixels. */
+const CELL = { min: 172, max: 240, height: 66, gap: 10, pad: 14 };
 /** The least height a band of the scale can be squeezed to, in pixels. */
 const MIN_BAND = 18;
 
@@ -377,6 +387,93 @@ export const CorpusMap: React.FC<{
   type FamNode = (typeof famNodes)[number];
   const famById = useMemo(() => new Map(famNodes.map((x) => [x.family.id, x])), [famNodes]);
 
+  // ---------- Grid: the same cards as equal rectangles in sorted rows, for finding a corpus among many ----------
+  const [layout, setLayout] = useState<MapLayout>(() => (loadJson<string>(LAYOUT_KEY, 'graph') === 'grid' ? 'grid' : 'graph'));
+  const grid = layout === 'grid';
+  const [sort, setSort] = useState<GridSort>(() => loadJson<GridSort>(SORT_KEY, { by: 'name', desc: false }));
+  const pickLayout = (next: MapLayout) => {
+    if (next === layout) return;
+    setLayout(next);
+    saveJson(LAYOUT_KEY, next);
+    setFlowerId(null);
+    setGhost(null);
+    setHoverId(null);
+  };
+  /** A new key starts the natural way (A first, largest first); the same key again turns the order. */
+  const pickSort = (by: GridSort['by']) => {
+    const next = sort.by === by ? { by, desc: !sort.desc } : { by, desc: by === 'size' };
+    setSort(next);
+    saveJson(SORT_KEY, next);
+    setFlowerId(null);
+    setGhost(null);
+  };
+  const cells = useMemo(() => {
+    const avail = width - 2 * CELL.pad;
+    const cols = Math.max(2, Math.floor((avail + CELL.gap) / (CELL.min + CELL.gap)));
+    const w = Math.min(CELL.max, (avail - (cols - 1) * CELL.gap) / cols);
+    const pos = new Map<string, { x: number; y: number }>();
+    if (!grid) return { pos, w, height: HEIGHT, parts: new Set<string>() };
+    const whole = (id: string) => id.startsWith(WHOLE_COLLECTION_PREFIX);
+    // The parts of an open family follow it in the family's own order (periods: by time), whatever the sorting.
+    const parts = new Set(famNodes.flatMap((x) => x.shownMembers));
+    const items = [
+      ...nodes.filter((n) => !whole(n.id) && !parts.has(n.id)).map((n) => ({ id: n.id, label: n.choice.label, size: n.choice.corpus.size, then: [] as string[] })),
+      ...famNodes.map((x) => ({ id: x.family.id, label: x.family.label, size: x.size, then: x.shownMembers })),
+    ];
+    const byName = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, 'nb', { numeric: true });
+    items.sort((a, b) => {
+      const d = sort.by === 'name' ? byName(a, b) : a.size - b.size;
+      return (sort.desc ? -d : d) || byName(a, b);
+    });
+    // The whole collections stand first; a corpus in two open families stands after the first of them.
+    const order = new Set([...nodes.filter((n) => whole(n.id)).map((n) => n.id), ...items.flatMap((it) => [it.id, ...it.then])]);
+    let i = 0;
+    for (const id of order) {
+      pos.set(id, {
+        x: CELL.pad + (i % cols) * (w + CELL.gap) + w / 2,
+        y: CELL.pad + Math.floor(i / cols) * (CELL.height + CELL.gap) + CELL.height / 2,
+      });
+      i++;
+    }
+    // Room under the last row for a long name that opens on hover.
+    const height = Math.ceil(order.size / cols) * (CELL.height + CELL.gap) + 2 * CELL.pad + 40;
+    return { pos, w, height: Math.max(HEIGHT - 2, height), parts };
+  }, [grid, nodes, famNodes, width, sort]);
+
+  // The grid scrolls inside the map; the flower lies over it, at the card's place in the window of the map.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const scrollNow = () => (grid ? scrollRef.current?.scrollTop ?? 0 : 0);
+
+  // There are no lines in the grid: pointing at a card lights up what it was made from and what was made from it.
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const related = useMemo(() => {
+    const out = new Set<string>();
+    if (!grid || !hoverId) return out;
+    const up = new Map<string, string[]>();
+    const down = new Map<string, string[]>();
+    const link = (from: string, to: string) => {
+      up.set(to, [...(up.get(to) ?? []), from]);
+      down.set(from, [...(down.get(from) ?? []), to]);
+    };
+    for (const n of allNodes) for (const p of n.parents ?? []) link(p, n.id);
+    for (const f of families) {
+      if (f.parent) link(f.parent, f.id);
+      for (const m of f.members) link(f.id, m);
+    }
+    for (const dir of [up, down]) {
+      const stack = [hoverId];
+      while (stack.length) {
+        for (const id of dir.get(stack.pop()!) ?? []) if (!out.has(id)) {
+          out.add(id);
+          stack.push(id);
+        }
+      }
+    }
+    out.delete(hoverId);
+    return out;
+  }, [grid, hoverId, allNodes, families]);
+
   // Vertical scale: log10 of the size, from the largest corpus down to the smallest.
   const sizes = [...nodes.map((n) => Math.max(1, n.choice.corpus.size)), ...famNodes.map((x) => Math.max(1, x.size))];
   const logMax = Math.ceil(Math.log10(Math.max(10, ...sizes)) * 2) / 2;
@@ -524,6 +621,7 @@ export const CorpusMap: React.FC<{
   // Cards at about the same height push each other sideways until they no longer overlap.
   // Cards the user has placed move least.
   const xPx = useMemo(() => {
+    if (grid) return new Map<string, number>();
     const items = [
       ...nodes.map((n) => ({ id: n.id, size: n.choice.corpus.size, label: n.choice.label })),
       ...famNodes.map((x) => ({ id: x.family.id, size: x.size, label: x.family.label, firm: true })),
@@ -556,7 +654,11 @@ export const CorpusMap: React.FC<{
     }
     return new Map(items.map((it) => [it.id, it.x]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, famNodes, xFrac, stored, bandStored, width, logMin, logMax, weights]);
+  }, [nodes, famNodes, xFrac, stored, bandStored, width, logMin, logMax, weights, grid]);
+
+  /** Where a card stands at rest: in its cell in the grid, else by its size and sideways place. */
+  const restPos = (id: string, size: number) =>
+    (grid ? cells.pos.get(id) : null) ?? { x: xPx.get(id) ?? 0, y: cardY(id, size) };
 
   // ---------- Drag ----------
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; target: string | null } | null>(null);
@@ -569,13 +671,15 @@ export const CorpusMap: React.FC<{
     if (e.button !== 0) return;
     raise(id);
     const rect = wrapRef.current!.getBoundingClientRect();
+    const rest = restPos(id, size);
+    setHoverId(null);
     dragRef.current = {
       id,
       sx: e.clientX,
       sy: e.clientY,
       moved: false,
-      ox: (xPx.get(id) ?? 0) - (e.clientX - rect.left),
-      oy: cardY(id, size) - (e.clientY - rect.top),
+      ox: rest.x - (e.clientX - rect.left),
+      oy: rest.y - (e.clientY - rect.top + scrollNow()),
     };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -585,12 +689,18 @@ export const CorpusMap: React.FC<{
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
     d.moved = true;
     const rect = wrapRef.current!.getBoundingClientRect();
+    if (grid && scrollRef.current) {
+      // Near the top or bottom edge the grid scrolls along, so a card can reach one out of sight.
+      const y = e.clientY - rect.top;
+      if (y < 36) scrollRef.current.scrollTop -= 14;
+      else if (y > HEIGHT - 36) scrollRef.current.scrollTop += 14;
+    }
     const el = e.currentTarget as HTMLElement;
     el.style.pointerEvents = 'none';
     const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-map-node]');
     el.style.pointerEvents = '';
     const target = under?.dataset.mapNode && under.dataset.mapNode !== d.id ? under.dataset.mapNode : null;
-    setDrag({ id: d.id, x: e.clientX - rect.left + d.ox, y: e.clientY - rect.top + d.oy, target });
+    setDrag({ id: d.id, x: e.clientX - rect.left + d.ox, y: e.clientY - rect.top + scrollNow() + d.oy, target });
   };
   const onPointerUp = (e: React.PointerEvent, n: MapNode) => {
     const d = dragRef.current;
@@ -616,7 +726,7 @@ export const CorpusMap: React.FC<{
     } else if (cur?.target) {
       const b = byId.get(cur.target);
       if (b) void startCombine(n, b);
-    } else if (cur) {
+    } else if (cur && !grid) {
       savePos(n.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
       dropInBand(n.id, n.choice.corpus.size, cur.y);
     }
@@ -635,7 +745,7 @@ export const CorpusMap: React.FC<{
       setGhost(null);
       return;
     }
-    if (cur && !cur.target) {
+    if (cur && !cur.target && !grid) {
       savePos(x.family.id, Math.min(0.97, Math.max(0.03, (cur.x - PAD_LEFT) / plotW)));
       dropInBand(x.family.id, x.size, cur.y);
     }
@@ -779,7 +889,7 @@ export const CorpusMap: React.FC<{
 
   // ---------- Drawing ----------
   const posAt = (id: string, size: number) =>
-    drag?.id === id ? { x: drag.x, y: drag.y } : { x: xPx.get(id) ?? 0, y: cardY(id, size) };
+    drag?.id === id ? { x: drag.x, y: drag.y } : restPos(id, size);
   const posOf = (n: MapNode) => posAt(n.id, n.choice.corpus.size);
   const famPos = (x: FamNode) => posAt(x.family.id, x.size);
 
@@ -812,7 +922,28 @@ export const CorpusMap: React.FC<{
 
   const flowerNode = flowerId ? byId.get(flowerId) ?? null : null;
   const flowerFam = flowerId ? famById.get(flowerId) ?? null : null;
-  const flowerPos = flowerNode ? posOf(flowerNode) : null;
+  /** The flower lies over the scrolling grid, so its place is counted from the top of the map. */
+  const onScreen = (p: { x: number; y: number }) => (grid ? { x: p.x, y: p.y - scrollTop } : p);
+  const flowerPos = flowerNode ? onScreen(posOf(flowerNode)) : null;
+  // A flower that opens on a card half out of sight brings the whole card in first.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const p = flowerId && grid ? cells.pos.get(flowerId) : null;
+    if (!el || !p) return;
+    const half = CELL.height / 2 + CELL.pad;
+    if (p.y - half < el.scrollTop) el.scrollTop = p.y - half;
+    else if (p.y + half > el.scrollTop + el.clientHeight) el.scrollTop = p.y + half - el.clientHeight;
+    setScrollTop(el.scrollTop);
+  }, [flowerId, grid, cells]);
+  const onGridScroll = () => {
+    const el = scrollRef.current;
+    const p = flowerId ? cells.pos.get(flowerId) : null;
+    if (!grid || !el || !p) return;
+    if (p.y < el.scrollTop || p.y > el.scrollTop + el.clientHeight) {
+      setFlowerId(null);
+      setGhost(null);
+    } else setScrollTop(el.scrollTop);
+  };
 
   const ticks: number[] = [];
   for (let e = Math.ceil(logMin); e <= Math.floor(logMax); e++) ticks.push(e);
@@ -824,6 +955,35 @@ export const CorpusMap: React.FC<{
     <div className="corpus-map-panel">
       <div className="panel-head corpus-map-head">
         <ViewTileSlot />
+        <div className="corpus-map-layout" role="group" aria-label={t.corpusMapLayout}>
+          {(['graph', 'grid'] as const).map((l) => (
+            <button key={l} type="button" className={layout === l ? 'btn-tiny chosen' : 'btn-tiny'} aria-pressed={layout === l} onClick={() => pickLayout(l)}>
+              {l === 'graph' ? t.corpusMapGraph : t.corpusMapGrid}
+            </button>
+          ))}
+        </div>
+        {grid && (
+          <div className="corpus-map-layout sort" role="group" aria-label={t.corpusMapSort}>
+            {(['name', 'size'] as const).map((by) => {
+              const on = sort.by === by;
+              const name = by === 'name' ? t.corpusMapSortName : t.corpusMapSortSize;
+              return (
+                <button
+                  key={by}
+                  type="button"
+                  className={on ? 'btn-tiny chosen' : 'btn-tiny'}
+                  aria-pressed={on}
+                  aria-label={on ? `${name}, ${sort.desc ? t.corpusMapSortDesc : t.corpusMapSortAsc}` : name}
+                  title={on ? t.corpusMapSortTurn : undefined}
+                  onClick={() => pickSort(by)}
+                >
+                  {name}
+                  <span className="corpus-map-sort-arrow" aria-hidden="true">{on ? (sort.desc ? '↓' : '↑') : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {focusSet && (
           <div className="corpus-map-focus" role="status">
             <span className="muted">{t.corpusMapFocusOn(focusLabel)}</span>
@@ -845,12 +1005,12 @@ export const CorpusMap: React.FC<{
             {t.corpusMapView}
             {viewId ? `: ${views.find((v) => v.id === viewId)?.name ?? ''}` : hiddenCount ? ` (${t.corpusMapHidden(hiddenCount)})` : ''}
           </button>
-          {stretched && (
+          {!grid && stretched && (
             <button type="button" className="btn-tiny" onClick={() => setWeights({})}>
               {t.corpusMapResetScale}
             </button>
           )}
-          {Object.keys(bandStored).length > 0 && (
+          {!grid && Object.keys(bandStored).length > 0 && (
             <button type="button" className="btn-tiny" onClick={() => saveBandPos({})}>
               {t.corpusMapResetHeights}
             </button>
@@ -995,7 +1155,7 @@ export const CorpusMap: React.FC<{
       )}
       <div className="corpus-map-body">
       <div
-        className={flowerId ? 'corpus-map card-box has-flower' : 'corpus-map card-box'}
+        className={['corpus-map card-box', grid ? 'grid' : '', flowerId ? 'has-flower' : ''].join(' ')}
         ref={wrapRef}
         style={{ height: HEIGHT }}
         onPointerDown={(e) => {
@@ -1008,7 +1168,9 @@ export const CorpusMap: React.FC<{
           }
         }}
       >
-        {ticks.map((e) =>
+        <div className="corpus-map-scroll" ref={scrollRef} onScroll={onGridScroll}>
+        <div className="corpus-map-content" style={grid ? { height: cells.height } : undefined}>
+        {!grid && ticks.map((e) =>
           bands.some((b) => b.key === e) && bands.some((b) => b.key === e - 1) ? (
             <div
               key={`d${e}`}
@@ -1023,7 +1185,7 @@ export const CorpusMap: React.FC<{
             />
           ) : null
         )}
-        <svg className="corpus-map-svg" width={width} height={HEIGHT} aria-hidden="true">
+        {!grid && <svg className="corpus-map-svg" width={width} height={HEIGHT} aria-hidden="true">
           {ticks.map((e) => (
             <g key={e}>
               <line x1={PAD_LEFT - 6} x2={width - 8} y1={yOf(10 ** e)} y2={yOf(10 ** e)} className="corpus-map-grid" />
@@ -1044,7 +1206,7 @@ export const CorpusMap: React.FC<{
               />
             );
           })}
-        </svg>
+        </svg>}
         {nodes.map((n) => {
           const p = posOf(n);
           const whole = n.id.startsWith(WHOLE_COLLECTION_PREFIX);
@@ -1056,6 +1218,8 @@ export const CorpusMap: React.FC<{
             drag?.target === n.id || pepDrag?.target === n.id ? 'drop-target' : '',
             flowerId === n.id ? 'in-flower' : '',
             gathered.includes(n.id) ? 'gathered' : '',
+            cells.parts.has(n.id) ? 'part' : '',
+            related.has(n.id) ? 'related' : '',
           ].join(' ');
           return (
             <button
@@ -1063,9 +1227,13 @@ export const CorpusMap: React.FC<{
               type="button"
               data-map-node={n.id}
               className={cls}
-              style={{ left: p.x, top: p.y, zIndex: flowerId !== n.id && front.includes(n.id) ? 2 + front.indexOf(n.id) : undefined }}
+              style={{ left: p.x, top: p.y, width: grid ? cells.w : undefined, zIndex: flowerId !== n.id && front.includes(n.id) ? 2 + front.indexOf(n.id) : undefined }}
               title={`${n.choice.label} · ${fmt(n.choice.corpus.size)}${n.origin ? `\n${n.origin}` : ''}`}
               aria-pressed={n.id === activeId}
+              onPointerEnter={() => grid && !dragRef.current && setHoverId(n.id)}
+              onPointerLeave={() => setHoverId(null)}
+              onFocus={() => grid && setHoverId(n.id)}
+              onBlur={() => setHoverId(null)}
               onPointerDown={(e) => onPointerDown(e, n.id, n.choice.corpus.size)}
               onPointerMove={onPointerMove}
               onPointerUp={(e) => onPointerUp(e, n)}
@@ -1088,6 +1256,12 @@ export const CorpusMap: React.FC<{
               {n.op && OP_SYMBOL[n.op] && <span className="corpus-map-op">{OP_SYMBOL[n.op]}</span>}
               <span className="corpus-map-label">{n.choice.label}</span>
               <span className="corpus-map-size">{fmt(n.choice.corpus.size)}</span>
+              {/* The size on a log scale, as the height tells it in the graph. */}
+              {grid && (
+                <span className="corpus-map-bar" aria-hidden="true">
+                  <span style={{ width: `${(100 * Math.log10(Math.max(1, n.choice.corpus.size) + 1)) / logMax}%` }} />
+                </span>
+              )}
             </button>
           );
         })}
@@ -1107,10 +1281,15 @@ export const CorpusMap: React.FC<{
                 flowerId === f.id ? 'in-flower' : '',
                 drag?.id === f.id ? 'dragging' : '',
                 drag?.target === f.id ? 'drop-target' : '',
+                related.has(f.id) ? 'related' : '',
               ].join(' ')}
-              style={{ left: p.x, top: p.y, zIndex: flowerId !== f.id && front.includes(f.id) ? 2 + front.indexOf(f.id) : undefined }}
+              style={{ left: p.x, top: p.y, width: grid ? cells.w : undefined, zIndex: flowerId !== f.id && front.includes(f.id) ? 2 + front.indexOf(f.id) : undefined }}
               title={`${f.label} · ${t.familyParts(x.members.length)} · ${fmt(x.size)}`}
               aria-expanded={flowerId === f.id}
+              onPointerEnter={() => grid && !dragRef.current && setHoverId(f.id)}
+              onPointerLeave={() => setHoverId(null)}
+              onFocus={() => grid && setHoverId(f.id)}
+              onBlur={() => setHoverId(null)}
               onPointerDown={(e) => onPointerDown(e, f.id, x.size)}
               onPointerMove={onPointerMove}
               onPointerUp={(e) => onFamilyUp(e, x)}
@@ -1142,6 +1321,8 @@ export const CorpusMap: React.FC<{
             </button>
           );
         })}
+        </div>
+        </div>
 
         {flowerFam && (
           <FamilyFlower
@@ -1153,7 +1334,7 @@ export const CorpusMap: React.FC<{
               return { id, label: n.choice.label, size: n.choice.corpus.size };
             })}
             expanded={!!flowerFam.family.expanded}
-            {...famPos(flowerFam)}
+            {...onScreen(famPos(flowerFam))}
             mapWidth={width}
             mapHeight={HEIGHT}
             onUse={() => {
@@ -1193,7 +1374,7 @@ export const CorpusMap: React.FC<{
           />
         )}
 
-        {flowerNode && flowerPos && ghost && (
+        {!grid && flowerNode && flowerPos && ghost && (
           <div
             className="corpus-map-node ghost"
             style={{ left: flowerPos.x, top: yOf(ghost.size) }}

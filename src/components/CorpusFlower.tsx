@@ -54,8 +54,30 @@ export interface Ghost {
 
 const fmt = (n: number) => n.toLocaleString('nb-NO');
 
-/** Petals on a circle around a card; near the top or bottom edge on one half only, so none is cut off. */
+/**
+ * Petals on a circle around a card; near the top or bottom edge on one half only, so none is cut off.
+ * Near a side edge they stand in a column on the card's inner side, and on a narrow map in two
+ * columns under (or over) the card: squeezed against the edge they would cover each other.
+ */
 export function petalLayout(n: number, x: number, y: number, mapWidth: number, mapHeight: number) {
+  const GAP = 42;
+  if (mapWidth < 560) {
+    const rows = Math.ceil(n / 2);
+    const under = y + 62 + (rows - 1) * GAP <= mapHeight - 20;
+    return Array.from({ length: n }, (_, i) => ({
+      x: mapWidth * (i % 2 ? 0.74 : 0.26),
+      y: under ? y + 62 + Math.floor(i / 2) * GAP : y - 62 - (rows - 1 - Math.floor(i / 2)) * GAP,
+    }));
+  }
+  if (Math.min(x, mapWidth - x) < 170) {
+    const side = x < mapWidth / 2 ? 1 : -1;
+    const tall = (n - 1) * GAP;
+    const top = Math.min(mapHeight - 24 - tall, Math.max(24, y - tall / 2));
+    return Array.from({ length: n }, (_, i) => ({
+      x: x + side * (195 + 26 * Math.sin((Math.PI * i) / Math.max(1, n - 1))),
+      y: top + i * GAP,
+    }));
+  }
   const nearTop = y < 150;
   const nearBottom = y > mapHeight - 150;
   const r = nearTop || nearBottom ? 150 : 128;
@@ -93,6 +115,24 @@ function branchLayout(
   mapWidth: number,
   mapHeight: number
 ) {
+  const GAP = 36;
+  if (mapWidth < 560) {
+    // Two columns: past the petals where there is room, else on the card's other side.
+    const rows = Math.ceil(n / 2);
+    const tall = (rows - 1) * GAP;
+    const under = from.y > cy;
+    const past = under ? cy + 62 + 4 * 42 : cy - 62 - 4 * 42 - tall;
+    const other = under ? cy - 62 - tall : cy + 62;
+    const fits = (top: number) => top >= 20 && top + tall <= mapHeight - 20;
+    const top = fits(past) ? past : fits(other) ? other : Math.min(mapHeight - 20 - tall, Math.max(20, past));
+    return Array.from({ length: n }, (_, i) => ({ x: mapWidth * (i % 2 ? 0.74 : 0.26), y: top + Math.floor(i / 2) * GAP }));
+  }
+  if (Math.min(cx, mapWidth - cx) < 170) {
+    // Beside a column of petals the branch is a column too, one step further in.
+    const tall = (n - 1) * GAP;
+    const top = Math.min(mapHeight - 20 - tall, Math.max(20, from.y - tall / 2));
+    return Array.from({ length: n }, (_, i) => ({ x: from.x + (cx < mapWidth / 2 ? 145 : -145), y: top + i * GAP }));
+  }
   // Direction from the card to the build petal, in the flattened circle the petals stand on.
   const dir = Math.atan2((from.y - cy) / 0.8, (from.x - cx) / 1.35);
   const spread = Math.min(200, 32 * (n - 1));

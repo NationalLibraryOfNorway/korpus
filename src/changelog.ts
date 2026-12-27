@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-26.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-27.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-27.1',
+    date: '2026-12-27',
+    title: { no: 'Korpuskartet som grid', nn: 'Korpuskartet som grid', en: 'The corpus map as a grid' },
+    items: {
+      no: ['Med mange korpus kan kartet nå vises som en grid: velg «Grid» over kartet. Korpusene står som like store ruter, sortert etter navn eller størrelse; klikk én gang til for å snu rekkefølgen. Lange navn vises helt når du peker på ruta, og korpus som henger sammen, lyser opp.'],
+      nn: ['Med mange korpus kan kartet no visast som ein grid: vel «Grid» over kartet. Korpusa står som like store ruter, sorterte etter namn eller storleik; klikk ein gong til for å snu rekkjefølgja. Lange namn viser heilt når du peikar på ruta, og korpus som heng saman, lyser opp.'],
+      en: ['With many corpora the map can now be shown as a grid: choose «Grid» over the map. The corpora stand as equal tiles, sorted by name or size; click once more to turn the order. Long names show in full when you point at a tile, and corpora that belong together light up.'],
+    },
+  },
   {
     version: '2026-12-26.2',
     date: '2026-12-26',

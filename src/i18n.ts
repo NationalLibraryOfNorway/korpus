@@ -271,6 +271,15 @@ export interface UiStrings {
   corpusMapFocus: string;
   corpusMapFocusOn: (label: string) => string;
   corpusMapShowAll: string;
+  corpusMapLayout: string;
+  corpusMapGraph: string;
+  corpusMapGrid: string;
+  corpusMapSort: string;
+  corpusMapSortName: string;
+  corpusMapSortSize: string;
+  corpusMapSortAsc: string;
+  corpusMapSortDesc: string;
+  corpusMapSortTurn: string;
   corpusMapUnhide: (label: string) => string;
   corpusMapStretch: string;
   corpusMapResetScale: string;
@@ -959,6 +968,15 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapFocus: 'Bare denne',
     corpusMapFocusOn: (l) => `Viser bare «${l}» og det som henger sammen med det`,
     corpusMapShowAll: 'Vis alt',
+    corpusMapLayout: 'Kartets oppsett',
+    corpusMapGraph: 'Graf',
+    corpusMapGrid: 'Grid',
+    corpusMapSort: 'Sorter etter',
+    corpusMapSortName: 'Navn',
+    corpusMapSortSize: 'Størrelse',
+    corpusMapSortAsc: 'stigende',
+    corpusMapSortDesc: 'synkende',
+    corpusMapSortTurn: 'Klikk for å snu rekkefølgen',
     corpusMapUnhide: (label) => `Vis «${label}» igjen`,
     corpusMapStretch: 'Dra for å gi størrelsene her mer plass. Dobbeltklikk for å sette tilbake.',
     corpusMapResetScale: 'Like store bånd',
@@ -1757,6 +1775,15 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapFocus: 'Only this',
     corpusMapFocusOn: (l) => `Showing only «${l}» and what hangs together with it`,
     corpusMapShowAll: 'Show all',
+    corpusMapLayout: 'Map layout',
+    corpusMapGraph: 'Graph',
+    corpusMapGrid: 'Grid',
+    corpusMapSort: 'Sort by',
+    corpusMapSortName: 'Name',
+    corpusMapSortSize: 'Size',
+    corpusMapSortAsc: 'ascending',
+    corpusMapSortDesc: 'descending',
+    corpusMapSortTurn: 'Click to turn the order',
     corpusMapUnhide: (label) => `Show “${label}” again`,
     corpusMapStretch: 'Drag to give the sizes here more room. Double-click to reset.',
     corpusMapResetScale: 'Even bands',
