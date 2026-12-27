@@ -5620,6 +5620,9 @@ a.page-snippet-read {
 .family-strip > span:nth-child(even) {
   background: color-mix(in srgb, var(--accent) 30%, var(--surface));
 }
+.corpus-map-actions + .corpus-map-shelf {
+  margin-top: 0.6rem;
+}
 .corpus-map-shelf {
   display: flex;
   flex-wrap: wrap;

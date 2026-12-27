@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-27.1';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-27.2';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-27.2',
+    date: '2026-12-27',
+    title: { no: 'Ta med korpusene dine', nn: 'Ta med korpusa dine', en: 'Take your corpora with you' },
+    items: {
+      no: ['Alle korpusene dine kan lastes ned som én fil, en korpuspakke, og hentes inn igjen på en annen maskin eller i en annen nettleser. Navn, familier og plass på kartet følger med. Knappene ligger under valgene på korpuskartet; «+» i søkefeltet tar også imot pakken. Korpusene du har fra før, endres ikke.'],
+      nn: ['Alle korpusa dine kan lastast ned som éi fil, ei korpuspakke, og hentast inn att på ei anna maskin eller i ein annan nettlesar. Namn, familiar og plass på kartet følgjer med. Knappane ligg under vala på korpuskartet; «+» i søkjefeltet tek òg imot pakka. Korpusa du har frå før, blir ikkje endra.'],
+      en: ['All your corpora can be downloaded as one file, a corpus bundle, and read in again on another computer or in another browser. Names, families and places on the map come along. The buttons are in the options on the corpus map; «+» in the search field takes the bundle too. The corpora you already have are not changed.'],
+    },
+  },
   {
     version: '2026-12-27.1',
     date: '2026-12-27',

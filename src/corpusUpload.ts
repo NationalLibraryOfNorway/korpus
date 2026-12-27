@@ -1,6 +1,10 @@
 import { ActiveCorpus, buildCorpusRequest, CorpusResponse, extractCorpusToken, importCorpusToken } from './api';
+import { looksLikeCorpusBundle } from './corpusBundle';
 import { parseCorpusFile } from './excelCorpusParser';
 import type { UiStrings } from './i18n';
+
+/** A corpus bundle, or one corpus' token file. */
+export const CORPUS_BUNDLE_FILE_ACCEPT = '.json';
 
 /** File types a corpus can be read from: id/URN lists (.xlsx, .csv, .tsv, .txt) or a saved token. */
 export const CORPUS_FILE_ACCEPT = '.xlsx,.csv,.tsv,.txt,.json,.token';
@@ -17,7 +21,10 @@ export async function corpusFromFile(
   label?: string
 ): Promise<ActiveCorpus> {
   if (!/\.xlsx$/i.test(file.name)) {
-    const token = extractCorpusToken(await file.text());
+    const text = await file.text();
+    // Many corpora in one file: read in from the map or the search field, not as one corpus.
+    if (looksLikeCorpusBundle(text)) throw new Error(t.corpusBundleElsewhere);
+    const token = extractCorpusToken(text);
     if (token) {
       const { data, clientMs } = await importCorpusToken(baseUrl, token);
       return {

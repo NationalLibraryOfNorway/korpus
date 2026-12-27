@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import {
   ActiveCorpus,
   BookMetadataRow,
+  importCorpusToken,
   buildCorpusRequest,
   corpusFromHits,
   buildNearQueryPayload,
@@ -66,8 +67,10 @@ import { ConcordanceView } from './components/ConcordanceView';
 import { CorpusBuilder } from './components/CorpusBuilder';
 import { DispersionView } from './components/DispersionView';
 import { InspectCorpusView } from './components/InspectCorpusView';
-import { CorpusMap, MapNode, MapOp } from './components/CorpusMap';
+import { CorpusMap, MapNode, MapOp, addMapPlaces } from './components/CorpusMap';
 import { CorpusFamily, loadFamilies, newFamilyId, saveFamilies } from './corpusFamilies';
+import { BundleError, BundleMerge, BundlePlaces, CORPUS_BUNDLE_MAX_BYTES, corpusBundleName, looksLikeCorpusBundle, makeCorpusBundle, mergeCorpusBundle, readCorpusBundle } from './corpusBundle';
+import { downloadBlob } from './svgExport';
 import { SAVED_CORPORA_MAX, loadStores, loadWordListStore, writeAll } from './corpusStore';
 import { WordList, expandWordListsLabeled, loadLocalWordLists, saveLocalWordLists, wordListHandle } from './wordLists';
 import { WordListSuggest, matchingWordLists, wordListTokenAt } from './components/WordListSuggest';
@@ -652,6 +655,11 @@ export const App: React.FC = () => {
   const [compareTrends, setCompareTrends] = useState<Record<string, CompareTrend>>({});
   const [compareRan, setCompareRan] = useState<{ count: string; trend: string }>({ count: '', trend: '' });
   const [compareLoading, setCompareLoading] = useState<boolean>(false);
+  /** What the corpus map tells when it opens after a corpus bundle was read in from the search field. */
+  const [mapNote, setMapNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeTab !== 'corpusmap') setMapNote(null);
+  }, [activeTab]);
   const [compareError, setCompareError] = useState<string | null>(null);
 
   // The server queue is full: calls wait and try again; say so instead of showing an error.
@@ -1781,6 +1789,14 @@ export const App: React.FC = () => {
     setCorpusUploading(true);
     setCorpusUploadError(null);
     try {
+      // A corpus bundle is many corpora: read it in and show them on the map, with none taken into use.
+      if (/\.json$/i.test(file.name) && looksLikeCorpusBundle(await file.text())) {
+        const { note, places } = await importCorpora(file);
+        addMapPlaces(places);
+        setMapNote(note);
+        openCorpusMap();
+        return;
+      }
       handleCorpusUpdate(await corpusFromFile(baseUrl, file, t));
       // A table with more columns than the ids: offer to split it into groups to compare.
       try {
@@ -1912,6 +1928,41 @@ export const App: React.FC = () => {
       setHasSearched(true);
       void executeCompare('trend', parsedList, corpora);
     }
+  };
+
+  // ---------- Corpus bundle: My corpora and the families as one file ----------
+  /** Downloads a bundle of My corpora, or of the given corpora and families only. */
+  const exportCorpora = (places: BundlePlaces, only?: { corpora: Set<string>; families: Set<string> }): string => {
+    const corpora = savedCorpora.filter((c) => !only || only.corpora.has(c.id));
+    const fams = families.filter((f) => !only || only.families.has(f.id));
+    const blob = new Blob([JSON.stringify(makeCorpusBundle(corpora, fams, places))], { type: 'application/json' });
+    downloadBlob(blob, corpusBundleName());
+    return t.corpusBundleSaved(corpora.length, fams.length, blob.size / 1e6);
+  };
+  /**
+   * Reads a bundle in: adds what is new and changes nothing else. Nothing is added when there is no
+   * room for all of it, since the oldest corpora would then be pushed out.
+   */
+  const importCorpora = async (file: File): Promise<{ note: string; places: BundlePlaces }> => {
+    let m: BundleMerge;
+    try {
+      if (storeMode === 'pending') throw new Error(t.corpusBundleNotReady);
+      if (file.size > CORPUS_BUNDLE_MAX_BYTES) throw new BundleError('too-big');
+      m = mergeCorpusBundle(readCorpusBundle(await file.text()), savedCorpora, families);
+    } catch (err) {
+      if (err instanceof BundleError) throw new Error(t.corpusBundleProblem[err.problem]);
+      throw err;
+    }
+    const room = SAVED_CORPORA_MAX - savedCorpora.length;
+    if (m.corpora.length > room) throw new Error(t.corpusBundleNoRoom(m.corpora.length, room, SAVED_CORPORA_MAX));
+    // One token is tried on the server: a bundle from elsewhere may hold tokens it cannot read.
+    if (m.corpora.length > 0) await importCorpusToken(baseUrl, m.corpora[0].corpusToken);
+    setSavedCorpora((prev) => {
+      const tokens = new Set(prev.map((c) => c.corpusToken));
+      return [...m.corpora.filter((c) => !tokens.has(c.corpusToken)), ...prev].slice(0, SAVED_CORPORA_MAX);
+    });
+    updateFamilies((prev) => [...m.families, ...prev]);
+    return { note: t.corpusBundleRead(m.corpora.length, m.families.length, m.known), places: m.places };
   };
 
   const removeSavedCorpus = (id: string) => {
@@ -2937,6 +2988,9 @@ export const App: React.FC = () => {
                     savedMax={SAVED_CORPORA_MAX}
                     lang={uiLang}
                     onBack={mapReturn ? () => leaveCorpusMap() : undefined}
+                    onExport={exportCorpora}
+                    onImport={importCorpora}
+                    firstNote={mapNote}
                     families={families}
                     onFamilyCreate={createFamily}
                     onFamilyChange={(id, patch) =>

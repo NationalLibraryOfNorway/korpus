@@ -3,6 +3,8 @@ import { buildCorpusRequest } from '../api';
 import { useSeriesPalette } from '../chartTheme';
 import { CompareCorpus, MAX_COMPARE, MergeOp, WHOLE_COLLECTION_PREFIX, mergeDoctype, mergeQuery } from '../compare';
 import { CorpusFamily, FAMILY_PREFIX } from '../corpusFamilies';
+import type { BundlePlaces } from '../corpusBundle';
+import { CORPUS_BUNDLE_FILE_ACCEPT } from '../corpusUpload';
 import { UiLang, UiStrings } from '../i18n';
 import { CorpusFlower, Ghost } from './CorpusFlower';
 import { FamilyFlower } from './FamilyFlower';
@@ -84,6 +86,12 @@ const HEIGHT = 560;
 const PAD_Y = 44;
 const PAD_LEFT = 64;
 
+/** Puts the places of corpora read from a bundle among the remembered ones (before the map is opened). */
+export function addMapPlaces(places: BundlePlaces) {
+  saveJson(POS_KEY, { ...places.x, ...loadPositions(POS_KEY) });
+  saveJson(BAND_POS_KEY, { ...places.y, ...loadPositions(BAND_POS_KEY) });
+}
+
 function loadPositions(key = POS_KEY): Record<string, number> {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -122,6 +130,12 @@ export const CorpusMap: React.FC<{
   onDownload: (n: MapNode) => void;
   /** Back to the view the map was opened from, without picking a corpus. */
   onBack?: () => void;
+  /** Downloads the corpora and families as one file (all, or the given ones); returns what to tell. */
+  onExport: (places: BundlePlaces, only?: { corpora: Set<string>; families: Set<string> }) => string;
+  /** Reads such a file in; returns what to tell, and where the new cards stood. */
+  onImport: (file: File) => Promise<{ note: string; places: BundlePlaces }>;
+  /** Told when the map opens (a file read in from the search field). */
+  firstNote?: string | null;
   /** Gives a corpus a name of one's own. */
   onRename: (node: MapNode, label: string) => void;
   onRemove: (node: MapNode) => void;
@@ -156,6 +170,9 @@ export const CorpusMap: React.FC<{
   onShare,
   onDownload,
   onBack,
+  onExport,
+  onImport,
+  firstNote,
   onRename,
   onRemove,
   savedCount,
@@ -777,7 +794,39 @@ export const CorpusMap: React.FC<{
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(firstNote ?? null);
+  useEffect(() => {
+    if (!firstNote) return;
+    setNote(firstNote);
+    setStored(loadPositions());
+    setBandStored(loadPositions(BAND_POS_KEY));
+  }, [firstNote]);
+
+  // ---------- Corpus bundle ----------
+  const bundleRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  /** What stands on the map now, with the parts of its families whether they are shown or gathered. */
+  const onMap = useMemo(() => {
+    const corpora = new Set(nodes.filter((n) => n.removable).map((n) => n.id));
+    for (const x of famNodes) for (const id of x.members) if (allById.get(id)?.removable) corpora.add(id);
+    return { corpora, families: new Set(famNodes.map((x) => x.family.id)) };
+  }, [nodes, famNodes, allById]);
+  const readBundle = async (file: File) => {
+    setReading(true);
+    setNote(null);
+    try {
+      const r = await onImport(file);
+      addMapPlaces(r.places);
+      setStored(loadPositions());
+      setBandStored(loadPositions(BAND_POS_KEY));
+      setNote(r.note);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setReading(false);
+      if (bundleRef.current) bundleRef.current.value = '';
+    }
+  };
 
   // ---------- Peptides ----------
   /** The peptide dialog open, and the corpus it works on. */
@@ -1023,6 +1072,37 @@ export const CorpusMap: React.FC<{
               {t.corpusMapBack}
             </button>
           )}
+        </div>
+        <div className="corpus-map-shelf" role="group" aria-label={t.corpusBundle}>
+          <span className="muted">{t.corpusBundle}</span>
+          <button
+            type="button"
+            className="btn-tiny"
+            title={t.corpusBundleHint}
+            disabled={savedCount === 0}
+            onClick={() => setNote(onExport({ x: stored, y: bandStored }))}
+          >
+            {t.corpusBundleAll(savedCount)}
+          </button>
+          {onMap.corpora.size > 0 && onMap.corpora.size < savedCount && (
+            <button type="button" className="btn-tiny" title={t.corpusBundleHint} onClick={() => setNote(onExport({ x: stored, y: bandStored }, onMap))}>
+              {t.corpusBundleShown(onMap.corpora.size)}
+            </button>
+          )}
+          <button type="button" className="btn-tiny" title={t.corpusBundleImportHint} disabled={reading} onClick={() => bundleRef.current?.click()}>
+            {reading ? t.readingBtn : t.corpusBundleImport}
+          </button>
+          <input
+            ref={bundleRef}
+            type="file"
+            accept={CORPUS_BUNDLE_FILE_ACCEPT}
+            hidden
+            aria-label={t.corpusBundleImport}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void readBundle(f);
+            }}
+          />
         </div>
         <div className="corpus-map-shelf" role="group" aria-label={t.corpusMapShelf}>
           <span className="muted">{t.corpusMapShelf}</span>

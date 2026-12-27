@@ -271,6 +271,18 @@ export interface UiStrings {
   corpusMapFocus: string;
   corpusMapFocusOn: (label: string) => string;
   corpusMapShowAll: string;
+  corpusBundle: string;
+  corpusBundleHint: string;
+  corpusBundleAll: (n: number) => string;
+  corpusBundleShown: (n: number) => string;
+  corpusBundleImport: string;
+  corpusBundleImportHint: string;
+  corpusBundleSaved: (corpora: number, families: number, mb: number) => string;
+  corpusBundleRead: (corpora: number, families: number, known: number) => string;
+  corpusBundleNoRoom: (n: number, room: number, max: number) => string;
+  corpusBundleNotReady: string;
+  corpusBundleElsewhere: string;
+  corpusBundleProblem: Record<'not-a-bundle' | 'newer-version' | 'too-big', string>;
   corpusMapLayout: string;
   corpusMapGraph: string;
   corpusMapGrid: string;
@@ -968,6 +980,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapFocus: 'Bare denne',
     corpusMapFocusOn: (l) => `Viser bare «${l}» og det som henger sammen med det`,
     corpusMapShowAll: 'Vis alt',
+    corpusBundle: 'Korpuspakke:',
+    corpusBundleHint: 'Last ned korpusene med navn, familier og plass på kartet som én fil.',
+    corpusBundleAll: (n) => `Last ned alle (${n})`,
+    corpusBundleShown: (n) => `Last ned de på kartet (${n})`,
+    corpusBundleImport: 'Hent inn …',
+    corpusBundleImportHint: 'Les inn en korpuspakke. Korpusene du har fra før, endres ikke.',
+    corpusBundleSaved: (c, f, mb) => `Lastet ned ${c} korpus${f ? ` og ${f} ${f === 1 ? 'familie' : 'familier'}` : ''} (${mb < 0.1 ? 'under 0,1' : mb.toLocaleString('nb-NO', { maximumFractionDigits: 1 })} MB).`,
+    corpusBundleRead: (c, f, k) => !c && !f ? 'Du hadde alt i pakken fra før.' : `Hentet inn ${c} korpus${f ? ` og ${f} ${f === 1 ? 'familie' : 'familier'}` : ''}.${k ? ` ${k} hadde du fra før.` : ''}`,
+    corpusBundleNoRoom: (n, room, max) => `Pakken har ${n} nye korpus, men det er bare plass til ${room} til (høyst ${max}). Ingenting er hentet inn.`,
+    corpusBundleElsewhere: 'Dette er en korpuspakke med flere korpus. Hent den inn med + i søkefeltet, eller fra valgene på korpuskartet.',
+    corpusBundleNotReady: 'Mine korpus er ikke lastet ennå. Prøv igjen om litt.',
+    corpusBundleProblem: {
+      'not-a-bundle': 'Filen er ikke en korpuspakke, eller den er ødelagt.',
+      'newer-version': 'Korpuspakken er laget med en nyere versjon av appen. Last siden på nytt og prøv igjen.',
+      'too-big': 'Filen er for stor til å være en korpuspakke (over 100 MB).',
+    },
     corpusMapLayout: 'Kartets oppsett',
     corpusMapGraph: 'Graf',
     corpusMapGrid: 'Grid',
@@ -1775,6 +1803,22 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     corpusMapFocus: 'Only this',
     corpusMapFocusOn: (l) => `Showing only «${l}» and what hangs together with it`,
     corpusMapShowAll: 'Show all',
+    corpusBundle: 'Corpus bundle:',
+    corpusBundleHint: 'Download the corpora with their names, families and places on the map as one file.',
+    corpusBundleAll: (n) => `Download all (${n})`,
+    corpusBundleShown: (n) => `Download those on the map (${n})`,
+    corpusBundleImport: 'Read in …',
+    corpusBundleImportHint: 'Read in a corpus bundle. The corpora you already have are not changed.',
+    corpusBundleSaved: (c, f, mb) => `Downloaded ${c} ${c === 1 ? 'corpus' : 'corpora'}${f ? ` and ${f} ${f === 1 ? 'family' : 'families'}` : ''} (${mb < 0.1 ? 'under 0.1' : mb.toFixed(1)} MB).`,
+    corpusBundleRead: (c, f, k) => !c && !f ? 'You already had everything in the bundle.' : `Read in ${c} ${c === 1 ? 'corpus' : 'corpora'}${f ? ` and ${f} ${f === 1 ? 'family' : 'families'}` : ''}.${k ? ` You already had ${k}.` : ''}`,
+    corpusBundleNoRoom: (n, room, max) => `The bundle has ${n} new corpora, but there is only room for ${room} more (at most ${max}). Nothing was read in.`,
+    corpusBundleElsewhere: 'This is a corpus bundle with several corpora. Read it in with + in the search field, or from the options on the corpus map.',
+    corpusBundleNotReady: 'My corpora have not loaded yet. Try again in a moment.',
+    corpusBundleProblem: {
+      'not-a-bundle': 'The file is not a corpus bundle, or it is damaged.',
+      'newer-version': 'The corpus bundle was made with a newer version of the app. Reload the page and try again.',
+      'too-big': 'The file is too large to be a corpus bundle (over 100 MB).',
+    },
     corpusMapLayout: 'Map layout',
     corpusMapGraph: 'Graph',
     corpusMapGrid: 'Grid',
