@@ -166,7 +166,7 @@
         <li><a href="#om">Hva appen er</a></li>
         <li><a href="#forste-sok">Første søk</a></li>
         <li>
-          <a href="#visninger">De seks visningene</a>
+          <a href="#visninger">De åtte visningene</a>
           <ol>
             <li><a href="#telling">∑ Telling</a></li>
             <li><a href="#trender">📈 Trender</a></li>
@@ -177,12 +177,43 @@
           </ol>
         </li>
         <li>
-          <a href="#korpus">Korpus</a>
+          <a href="#korpus">◈ Korpus og korpuskartet</a>
           <ol>
+            <li><a href="#graf-grid">Graf og grid</a></li>
+            <li><a href="#blomst">Kronbladene</a></li>
+            <li><a href="#lage-korpus">Lage korpus</a></li>
+            <li><a href="#kombinere">Kombinere to korpus</a></li>
+            <li><a href="#rydde">Rydde på kartet</a></li>
             <li><a href="#lynvelger">Bytte korpus raskt</a></li>
+            <li><a href="#korpuspakke">Ta korpusene med seg</a></li>
           </ol>
         </li>
-        <li><a href="#sammenligne">Sammenligne korpus</a></li>
+        <li>
+          <a href="#peptider">Peptider</a>
+          <ol>
+            <li><a href="#dedup">Dedup</a></li>
+            <li><a href="#perioder">Perioder</a></li>
+            <li><a href="#aviser">Aviser</a></li>
+            <li><a href="#samle">Samle</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#sammenligne">Sammenligne korpus</a>
+          <ol>
+            <li><a href="#familier">Korpusfamilier</a></li>
+            <li><a href="#steg">Steg for steg</a></li>
+            <li><a href="#lese">Lese en sammenligning</a></li>
+            <li><a href="#per-del">Kollokasjoner per del</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#ordlister">❝ Ordlister</a>
+          <ol>
+            <li><a href="#skrive-liste">Skrive en liste</a></li>
+            <li><a href="#bruke-liste">Søke med @ og @@</a></li>
+            <li><a href="#liste-kollokasjoner">Ordlister og kollokasjoner</a></li>
+          </ol>
+        </li>
         <li><a href="#innstillinger">Valg og innstillinger</a></li>
         <li><a href="#oppdagelse">På oppdagelsesferd</a></li>
       </ol>
@@ -222,15 +253,16 @@
             <tr><td><code>(skib OR skip) storm</code> eller <code>skib|skip storm</code></td><td>ett av flere ord</td></tr>
             <tr><td><code>demokrati*</code></td><td>alle ord som begynner slik</td></tr>
             <tr><td><code>NEAR(skib storm, 10)</code></td><td>innenfor 10 ord, uansett vindu</td></tr>
+            <tr><td><code>@følelser</code></td><td>ordene i en <a href="#ordlister">ordliste</a> du har laget</td></tr>
           </tbody>
         </table>
         <p>«Hjelp» under tannhjulet viser flere eksempler, og et klikk på et eksempel kjører det.</p>
-        <p>Søkefeltet har fire små verktøy på linjen under teksten: <strong>+</strong> laster opp en korpusfil, <strong>Korpus</strong> og <strong>Vindu</strong> åpner valg for hva og hvor nært det søkes, og <strong>▽</strong> viser søkehistorikken.</p>
+        <p>Søkefeltet har fire små verktøy på linjen under teksten: <strong>+</strong> laster opp en korpusfil, <strong>Korpus</strong> åpner <a href="#korpus">korpuskartet</a>, <strong>Vindu</strong> bestemmer hvor nær hverandre ordene må stå, og <strong>▽</strong> viser søkehistorikken.</p>
       </section>
 
       <section id="visninger">
-        <h2>De seks visningene</h2>
-        <p>Samme søk kan ses på seks måter. Du bytter visning med flisen øverst til venstre i panelet, og søket kjøres på nytt i den nye visningen. Glidebryterne ved siden av flisen åpner valgene for visningen.</p>
+        <h2>De åtte visningene</h2>
+        <p>Appen har åtte visninger. To av dem er for det du søker <em>med</em>: <a href="#korpus">◈ Korpuskart</a> og <a href="#ordlister">❝ Ordlister</a>, som har egne kapitler. De seks andre viser samme søk på hver sin måte. Du bytter visning med flisen øverst til venstre i panelet, og søket kjøres på nytt i den nye visningen. Glidebryterne ved siden av flisen åpner valgene for visningen.</p>
 
         <div class="view" id="telling">
           <h3>∑ Telling</h3>
@@ -244,12 +276,15 @@
           <h3>📈 Trender</h3>
           <p>Bruk per år. Over figuren er det én nøkkel: et klikk på et navn skjuler eller viser kurven, og tallene bak den vises når du holder musen over, eller under navnet når ⓘ er på. Dra over figuren for å zoome inn på en periode, og trykk «Hele perioden» for å gå tilbake.</p>
           <p>Hyppige ord vises i prosent og sjeldnere ord i ppm (per million ord). Enheten står under tallene på y-aksen. ⬇ i nøkkelraden laster ned figuren som PNG, SVG, Excel eller talltabell.</p>
+          <p>Aviser har dato, så der kan kurven gå ned på måned, uke og dag. Med «Periode: Auto» i valgene får du finere oppløsning når du zoomer inn. Bøker telles per år.</p>
+          <p>«Korpus av utsnittet …» under figuren lager et korpus av perioden du ser, enten av alle dokumentene eller bare de med treff. Korpuset lagres, men tas ikke i bruk før du velger det.</p>
           <p class="note">Figuren står under <a href="#forste-sok">Første søk</a>.</p>
         </div>
 
         <div class="view" id="konkordans">
           <h3>≡ Konkordans</h3>
           <p>Treffene i sin sammenheng, én linje per bok, med lenke til boken i Nettbiblioteket. Godt til å lese hvordan ordet brukes. «Bue» viser hvor i boken ordene står.</p>
+          <p>«Side», eller et klikk på selve treffordet, viser et utsnitt av originalsiden med treffet merket. Er hele siden åpen, kan du lese videre med «Les i boka». Ellers går «Åpne i Nettbiblioteket» til samme side der. Noen bøker kan ikke vises i det hele tatt.</p>
           <figure>
             <img src="img/konkordans.png" alt="Konkordans for demokrati, med teksten rundt treffene gjort uskarp" width="800" height="410" />
             <figcaption>Teksten rundt treffene er gjort uskarp i dette bildet. I appen står den i klartekst.</figcaption>
@@ -259,6 +294,7 @@
         <div class="view" id="kollokasjoner">
           <h3>◎ Kollokasjoner</h3>
           <p>Ordene som står nær søkeordet, foran og etter, med antall, avstand og styrke. Et klikk på en kolonne sorterer etter den. G (log-likelihood) løfter fram ord som står oftere nær søkeordet enn i samlingen ellers.</p>
+          <p>Kollokasjonene kan også vises <a href="#per-del">per del</a> av en korpusfamilie, lagres som <a href="#liste-kollokasjoner">ordliste</a> eller holdes opp mot en. «Datapakke ⬇» laster ned rådataene for videre analyse.</p>
           <figure>
             <img src="img/kollokasjoner.png" alt="Kollokasjoner foran og etter demokrati, sortert etter G" width="800" height="370" />
             <figcaption>Ord foran og etter «demokrati», sortert etter G.</figcaption>
@@ -285,35 +321,213 @@
       </section>
 
       <section id="korpus">
-        <h2>Korpus</h2>
-        <p>Et korpus er utvalget av dokumenter du søker i. Brikken «Korpus» i søkefeltet viser hvilket som er valgt, og et klikk på den åpner korpuspanelet.</p>
+        <h2>Korpus og korpuskartet</h2>
+        <p>Et korpus er en samling dokumenter du har: alle romaner fra 1950 til 2025, avisene i jula, eller bøkene du selv har plukket ut. Det har et navn og en størrelse, og du kan bruke det i alle visningene, dele det opp og sette det sammen med andre.</p>
+        <p>Brikken <strong>Korpus</strong> i søkefeltet viser hvilket korpus du søker i. Et klikk på den åpner korpuskartet, der alle korpusene dine ligger sammen med hele samlingene («Alle bøker», «Alle aviser») og noen ferdige korpus.</p>
         <figure>
-          <img src="img/korpuspanel.jpg" alt="Korpuspanelet over søkefeltet" width="800" height="523" />
+          <img src="img/kart-graf.jpg" alt="Korpuskartet som graf, med hele samlingene øverst og mindre korpus under" width="1300" height="805" loading="lazy" />
+          <figcaption>Kartet som graf. Jo høyere et korpus ligger, jo flere dokumenter har det. Til høyre står peptidene.</figcaption>
         </figure>
+
+        <h3 id="graf-grid">Graf og grid</h3>
+        <p>De to knappene over kartet bytter mellom to måter å se korpusene på:</p>
         <ul>
-          <li><strong>Samling:</strong> Aviser, Bøker eller Begge.</li>
-          <li><strong>Mine korpus:</strong> ferdige korpus, korpus du har laget, og «Sist brukt» øverst.</li>
-          <li><strong>Definer korpus…:</strong> bygg et korpus fra katalogen (år, språk, litterær form, forfatter, emne, Dewey) eller fra en fil.</li>
-          <li><strong>Sammenlign korpus:</strong> se flere korpus side om side.</li>
+          <li><strong>Graf</strong> viser størrelse og opphav. Høyden er størrelsen, og hvert bånd er ti ganger så stort som det under. Heltrukne streker går fra et korpus til de som er laget av det. Du kan flytte kortene sidelengs, og opp og ned innenfor båndet sitt. Drar du i streken mellom to bånd, får det ene mer plass.</li>
+          <li><strong>Grid</strong> er best når du har mange korpus og skal finne ett. Korpusene står som like store ruter, sortert etter navn eller størrelse. Et klikk til på samme knapp snur rekkefølgen. Peker du på et korpus, vises hele navnet, og de det er laget av eller har gitt opphav til, lyser opp.</li>
         </ul>
-        <p>De ferdige korpusene er blant annet skjønnlitteratur, faglitteratur og historie fra 1950–2025, og aviser i julen, påsken og fellesferien.</p>
-        <p>En fil med en kolonne for dhlabid eller URN blir et korpus med <strong>+</strong> i søkefeltet. Har filen flere kolonner, kan du velge én av dem og få et korpus per verdi, for eksempel per tiår eller per forfatter. Korpusene sammenlignes da med en gang.</p>
+        <figure>
+          <img src="img/kart-grid.jpg" alt="Korpuskartet som grid, sortert etter navn" width="1300" height="805" loading="lazy" />
+          <figcaption>De samme korpusene som grid, sortert etter navn. Streken nederst i ruta viser størrelsen.</figcaption>
+        </figure>
+
+        <h3 id="blomst">Kronbladene</h3>
+        <p>Et klikk på et korpus åpner kronblader med det du kan gjøre med det. Et dobbeltklikk tar det rett i bruk.</p>
+        <table>
+          <thead><tr><th>Kronblad</th><th>Gjør</th></tr></thead>
+          <tbody>
+            <tr><td>Bruk i søket</td><td>søker i korpuset, i visningen du kom fra</td></tr>
+            <tr><td>Bygg</td><td>lager et mindre korpus av det (se under)</td></tr>
+            <tr><td>Bare denne</td><td>viser bare korpuset og de det henger sammen med; «Vis alt» eller Escape går tilbake</td></tr>
+            <tr><td>Endre navn</td><td>gir det et navn du selv velger</td></tr>
+            <tr><td>Del</td><td>sender korpuset til andre som en liten fil</td></tr>
+            <tr><td>Skjul</td><td>tar det av kartet, sammen med alt som er laget av det</td></tr>
+            <tr><td>Fjern korpus</td><td>sletter det fra dine korpus; de som er laget av det, blir stående</td></tr>
+          </tbody>
+        </table>
+        <p>Hele samlingene og de ferdige korpusene kan ikke få nytt navn eller slettes, så der mangler noen av bladene.</p>
+        <figure>
+          <img src="img/kart-blomst.jpg" alt="Kronbladene rundt et korpus, med Bygg åpnet" width="1300" height="805" loading="lazy" />
+          <figcaption>«Bygg» er åpnet for faglitteraturen og viser feltene du kan avgrense med.</figcaption>
+        </figure>
+
+        <h3 id="lage-korpus">Lage korpus</h3>
+        <ul>
+          <li><strong>Fra et annet korpus:</strong> velg «Bygg» og et felt. Bøker kan avgrenses med år, forfatter, emne, form, Dewey, forlag og språk, aviser med år, avistittel, by og ukedag. «Innhold» gir dokumentene som har treff på et søkeuttrykk. Du ser hvor mange dokumenter det blir, før du lager korpuset.</li>
+          <li><strong>Fra katalogen:</strong> «Bygg korpus …» i valgene for kartet kombinerer flere felt på én gang.</li>
+          <li><strong>Fra et søk:</strong> i Dokumenter kan du lage et korpus av alle treffene eller av dem du krysser av, og i Trender av perioden du ser.</li>
+          <li><strong>Fra en fil:</strong> last opp med <strong>+</strong> i søkefeltet. Filen må ha en kolonne med dhlabid eller URN. Har den flere kolonner, kan du velge én av dem og få et korpus per verdi, for eksempel per forfatter. Korpusene blir en <a href="#familier">familie</a> og sammenlignes med en gang.</li>
+        </ul>
+
+        <h3 id="kombinere">Kombinere to korpus</h3>
+        <p>Dra et korpus over på et annet og slipp det. Boksen som åpner seg, viser hvor mye de har felles, og du velger hva det nye korpuset skal være: begge sammen (∪), bare det de har felles (∩), eller det ene uten det andre (∖).</p>
+        <figure>
+          <img src="img/kart-kombiner.jpg" alt="Boksen Kombiner korpus med to sirkler og fire valg" width="1300" height="805" loading="lazy" />
+          <figcaption>Historie og religion har 55 bøker felles. Tallene viser hvor stort hvert av de fire korpusene blir.</figcaption>
+        </figure>
+        <p>Dette er også en måte å undersøke en avgrensning på: legg to forslag til samme litteratur oppå hverandre, og se hvilke bøker bare det ene har med.</p>
+
+        <h3 id="rydde">Rydde på kartet</h3>
+        <p>Kartet fylles fort. Valgene (glidebryterne ved siden av visningsflisen) har det du trenger for å rydde:</p>
+        <ul>
+          <li><strong>Skjult:</strong> alt du har skjult, ligger her. Et klikk henter det tilbake.</li>
+          <li><strong>Visning:</strong> velg hvilke korpus som skal stå på kartet, og lagre utvalget med et navn, for eksempel ett per prosjekt.</li>
+        </ul>
+        <p>Appen tar vare på inntil 500 korpus. Lager du flere, faller de eldste ut.</p>
 
         <h3 id="lynvelger">Bytte korpus raskt</h3>
-        <p>Pilen <strong>▾</strong> rett til høyre for korpusbrikken åpner en lynvelger med de fem siste korpusene du har søkt i, og hele samlingen. Ett klikk bytter korpus og kjører søket på nytt i samme visning, så du kan flippe mellom to eller tre korpus. Før du har brukt egne korpus, viser den tre ferdige korpus. Piltastene og Enter virker også.</p>
+        <p>Pilen <strong>▾</strong> rett til høyre for korpusbrikken åpner en lynvelger med de fem siste korpusene du har søkt i, og hele samlingen. Ett klikk bytter korpus og kjører søket på nytt i samme visning, så du kan flippe mellom to eller tre korpus. Før du har brukt egne korpus, viser den tre ferdige. Piltastene og Enter virker også.</p>
         <figure>
-          <img src="img/lynvelger.jpg" alt="Lynvelgeren åpnet fra pilen ved korpusbrikken" width="800" height="523" />
+          <img src="img/lynvelger.jpg" alt="Lynvelgeren åpnet fra pilen ved korpusbrikken" width="800" height="523" loading="lazy" />
         </figure>
+
+        <h3 id="korpuspakke">Ta korpusene med seg</h3>
+        <p>Korpusene lagres i nettleseren din, ikke på en server. Skal du bytte maskin eller nettleser, eller vil ha en sikkerhetskopi, laster du ned en <strong>korpuspakke</strong> fra valgene for kartet. Den har alle korpusene, eller bare de som er på kartet, med navn, familier og plassering.</p>
+        <p>«Hent inn …» samme sted leser pakken inn igjen, og det gjør også <strong>+</strong> i søkefeltet. Korpusene du har fra før, endres ikke. Ordlister er ikke med i pakken; de lastes ned hver for seg.</p>
+      </section>
+
+      <section id="peptider">
+        <h2>Peptider</h2>
+        <p>Peptidene er små verktøy som gjør noe med et korpus. De står i margen til høyre for kartet (under kartet på smale skjermer).</p>
+        <ul>
+          <li><strong>Bruke et peptid:</strong> dra et korpus bort til peptidet, eller dra peptidet over på korpuset. Det gir samme resultat.</li>
+          <li><strong>Lese hva det gjør:</strong> klikk på peptidet.</li>
+        </ul>
+        <p>Dedup, Perioder og Aviser viser hva som kommer til å skje, før noe lages. Korpuset du starter med, blir aldri endret. Resultatet er nye korpus, som står under det gamle på kartet.</p>
+        <table>
+          <thead><tr><th>Peptid</th><th>Gjør</th><th>Gjelder</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#dedup">Dedup</a></td><td>tar bort dubletter og slår sammen utgaver</td><td>bøker, høyst 50 000</td></tr>
+            <tr><td><a href="#perioder">Perioder</a></td><td>deler et korpus i tidsrom</td><td>bøker og aviser</td></tr>
+            <tr><td><a href="#aviser">Aviser</a></td><td>deler et aviskorpus i grupper av aviser</td><td>aviser</td></tr>
+            <tr><td><a href="#samle">Samle</a></td><td>gjør flere korpus til en familie</td><td>bøker og aviser</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="dedup">Dedup</h3>
+        <p>En roman som har kommet i ti opplag, teller ti ganger i et korpus. Noen ganger er det riktig, for eksempel når du vil vite hva som ble trykt. Andre ganger vil du at hver tittel skal telle én gang.</p>
+        <p>Dedup beholder én bok når samme bok er skannet flere ganger. Med «Slå sammen utgaver» beholder den også bare én utgave av hver tittel, den nyeste eller den eldste.</p>
+        <figure>
+          <img src="img/peptid-dedup.jpg" alt="Dedup-boksen for korpuset Kjemi 1950–2025" width="1300" height="805" loading="lazy" />
+          <figcaption>Kjemikorpuset går fra 868 til 807 bøker når utgavene slås sammen. Listen viser hva som slås sammen.</figcaption>
+        </figure>
+        <p class="note">Titlene må være like bortsett fra store og små bokstaver og tegnsetting. «Amtmandens døttre» og «Amtmannens døtre» regnes derfor som to bøker. Bøker uten forfatter eller tittel slås aldri sammen.</p>
+
+        <h3 id="perioder">Perioder</h3>
+        <p>Perioder deler et korpus på to måter:</p>
+        <ul>
+          <li><strong>Hvert n. år</strong> gir like lange perioder, som tiår. Da kan delene bli svært ulike i størrelse.</li>
+          <li><strong>n like store</strong> gir deler med omtrent like mange dokumenter. Da blir periodene ulike i lengde.</li>
+        </ul>
+        <p>Du kan også velge fra og til hvilket år. Delene blir en <a href="#familier">korpusfamilie</a>, klar til å sammenlignes. Høyst 50 perioder om gangen.</p>
+        <figure>
+          <img src="img/peptid-perioder.jpg" alt="Periodeboksen for skjønnlitteratur, delt i 25-årsperioder" width="1300" height="805" loading="lazy" />
+          <figcaption>Skjønnlitteratur i 25-årsperioder. Søylene er antall bøker per år, og fargen skifter der en ny periode begynner.</figcaption>
+        </figure>
+
+        <h3 id="aviser">Aviser</h3>
+        <p>Aviser deler et aviskorpus etter partipressen: høyrepresse, arbeiderpresse, venstrepresse, Senterpartiet, sosialistisk, kristen, næringsliv og uavhengig. Boksen viser hvilke aviser som er med i hver gruppe, og hvor mange numre det blir. Du krysser av for gruppene du vil ha, og kan ta med resten som «Andre aviser».</p>
+        <p class="note">Tilknytningene er historiske og endret seg over tid, og noen aviser skiftet side. Les derfor gruppene sammen med årene.</p>
+
+        <h3 id="samle">Samle</h3>
+        <p>De to forrige deler ett korpus. Samle går motsatt vei: dra det til ett korpus etter et annet, og det husker dem. Tallet på peptidet viser hvor mange det holder, og korpusene får en ring rundt seg. Møter det et korpus igjen, går korpuset ut.</p>
+        <p>Klikk så på peptidet. Du kan lage en familie av korpusene, eller bruke dem i søket og sammenligne dem uten å lagre noe. «Slukk» slipper dem.</p>
       </section>
 
       <section id="sammenligne">
         <h2>Sammenligne korpus</h2>
-        <p>Med «Sammenlign korpus» i korpuspanelet krysser du av to eller flere korpus. Telling og Trender viser dem da side om side, og korpusbrikken heter «Komp» med en fargeprikk per korpus. De andre visningene bruker fortsatt ett korpus.</p>
+        <p>Du kan søke i inntil sju korpus samtidig og se svarene ved siden av hverandre. En sammenligning starter på korpuskartet, som regel med en familie, eller når du laster opp en fil og deler den etter en kolonne.</p>
+
+        <h3 id="familier">Korpusfamilier</h3>
+        <p>En familie er flere korpus som hører sammen, for eksempel periodene i en litteratur. På kartet er den én firkantet flis med en stripe nederst som viser hvor store delene er. Peptidene Perioder og Aviser lager familier, og du kan sette sammen din egen med Samle. Slipper du et korpus på en familie, blir det med i den.</p>
+        <p>Et klikk på familien åpner kronblader. «Vis delene» legger delene ut på kartet, og «3 deler» (tallet varierer) viser dem som liste, så du kan søke i én av dem alene. «Slett» fjerner bare familien, eller delene med den. Det velger du selv.</p>
+        <figure>
+          <img src="img/familie-blomst.jpg" alt="Kronbladene rundt en korpusfamilie med tre deler" width="1300" height="805" loading="lazy" />
+          <figcaption>En familie med tre perioder. «Bruk i søket» starter sammenligningen.</figcaption>
+        </figure>
+
+        <h3 id="steg">Steg for steg</h3>
+        <ol>
+          <li>Åpne korpuskartet med brikken «Korpus».</li>
+          <li>Dra «Skjønnlitteratur 1950–2025» til peptidet Perioder, velg 25 år og «Til år» 2024, og trykk «Lag 3 korpus».</li>
+          <li>Klikk på familien som dukker opp på kartet, og velg «Bruk i søket». Brikken i søkefeltet heter nå «Komp» og har en farge per korpus.</li>
+          <li>Skriv <code>brev, telefon</code> og trykk Enter.</li>
+        </ol>
+        <figure>
+          <img src="img/sammenlign-trender.jpg" alt="Trender for brev i tre perioder av skjønnlitteraturen" width="1300" height="805" loading="lazy" />
+          <figcaption>«brev» i skjønnlitteraturen, én linje per periode. Hver linje går bare over sine egne år. «telefon» får sitt eget panel under.</figcaption>
+        </figure>
+        <p>Sammenligningen varer til du velger ett enkelt korpus på kartet.</p>
+
+        <h3 id="lese">Lese en sammenligning</h3>
+        <p>Telling og Trender viser alle korpusene. Under «Oppsett» i valgene bestemmer du hvordan:</p>
         <ul>
-          <li><strong>Grupper etter:</strong> ord eller korpus ytterst. I Trender gir «Ord» ett panel per uttrykk med en linje per korpus, og «Korpus» ett panel per korpus med en linje per uttrykk.</li>
-          <li><strong>Linjer eller varmekart</strong> (bare i Trender). Varmekartet viser mange uttrykk og korpus kompakt, enten over tid eller samlet.</li>
+          <li><strong>Grupper etter Ord</strong> gir ett panel per ord, med en linje per korpus. Bruk det når du vil vite hvordan korpusene skiller seg.</li>
+          <li><strong>Grupper etter Korpus</strong> gir ett panel per korpus, med en linje per ord. Bruk det når du vil se forholdet mellom ordene i hvert korpus.</li>
+          <li><strong>Varmekart</strong> i stedet for linjer (bare i Trender) er best med mange ord og korpus, enten over tid eller samlet.</li>
         </ul>
-        <p>Tallene er per million ord, så korpus av ulik størrelse kan sammenlignes. Sammenligningen avsluttes med knappen øverst i korpuspanelet.</p>
+        <p>Trender regner per million ord, så korpus av ulik størrelse kan sammenlignes. I Telling står både antall treff og per million. Antallet øker med størrelsen på korpuset, så bruk per million og dekning når du sammenligner. Små korpus gir mer tilfeldige utslag enn store.</p>
+        <p>Konkordans, Narrative buer og Dokumenter viser ett korpus om gangen. Med en familie bruker de korpuset den ble delt fra, og ellers den første delen.</p>
+
+        <h3 id="per-del">Kollokasjoner per del</h3>
+        <p>Med en familie i bruk får Kollokasjoner to knapper: «Hele» og «Per del». «Per del» setter de sterkeste ordene fra hver del i samme tabell, med en kolonne per del. Slik ser du hvilke ord som følger søkeordet hele veien, og hvilke som kommer til eller forsvinner.</p>
+        <figure>
+          <img src="img/kollokasjoner-deler.jpg" alt="Kollokasjoner til telefon i tre perioder, med farget tabell" width="1300" height="637" loading="lazy" />
+          <figcaption>Ordene rundt «telefon» i de tre periodene. Mørkere farge betyr sterkere kollokasjon.</figcaption>
+        </figure>
+        <p>«Spredning» er forskjellen mellom høyeste og laveste verdi, så ordene som endrer seg mest, står øverst. G og antall øker med størrelsen på delene. Nærhets-z og Lokal G/φ er tryggere når delene er ulike.</p>
+      </section>
+
+      <section id="ordlister">
+        <h2>Ordlister</h2>
+        <p>En ordliste er ord du vil bruke flere ganger, under ett navn. I stedet for å skrive tjue ord for følelser hver gang, skriver du <code>@følelser</code>. Visningen ❝ Ordlister har listene dine, og derfra kan du også søke med dem.</p>
+        <figure>
+          <img src="img/ordlister.jpg" alt="Visningen Ordlister med listen følelser" width="1300" height="805" loading="lazy" />
+          <figcaption>Listen «følelser» med fem poster. To av dem har flere former.</figcaption>
+        </figure>
+
+        <h3 id="skrive-liste">Skrive en liste</h3>
+        <p>Trykk «Ny ordliste», gi den et navn, og skriv én post per linje. «Last opp …» henter en liste fra en tekst- eller TSV-fil.</p>
+        <table>
+          <thead><tr><th>Linje</th><th>Betyr</th></tr></thead>
+          <tbody>
+            <tr><td><code>glede</code></td><td>ett ord</td></tr>
+            <tr><td><code>god morgen</code></td><td>et uttrykk på flere ord</td></tr>
+            <tr><td><code>sorg: sorg, sorgen, sorger</code></td><td>flere former som telles sammen, vist som «sorg»</td></tr>
+            <tr><td><code>krig ; 12.4</code></td><td>et ord med vekt, for eksempel en frekvens</td></tr>
+            <tr><td><code>fredsavtale = NEAR(fred avtale, 5)</code></td><td>et helt søkeuttrykk med eget navn</td></tr>
+            <tr><td><code># en kommentar</code></td><td>linjen hoppes over</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="bruke-liste">Søke med @ og @@</h3>
+        <p>Skriv <code>@</code> i søkefeltet, så kommer listene opp som forslag. Mellomrom i navnet blir understrek: listen «norske byer» heter <code>@norske_byer</code>.</p>
+        <ul>
+          <li><strong>@følelser</strong> søker på hver post for seg. I Trender får du én kurve per post.</li>
+          <li><strong>@@følelser</strong> slår alle sammen til én gruppe, så du får én kurve for hele listen.</li>
+          <li><strong>krig @følelser</strong> finner «krig» i nærheten av ett av ordene på listen.</li>
+        </ul>
+        <figure>
+          <img src="img/ordliste-trend.jpg" alt="Trender for fem følelsesord fra ordlisten" width="1300" height="805" loading="lazy" />
+          <figcaption><code>@følelser</code> i skjønnlitteraturen: én kurve per post.</figcaption>
+        </figure>
+        <p>Inne i en gruppe brukes bare enkeltordene på listen, ikke uttrykk på flere ord. Har listen mer enn 50 poster, spør appen først om du vil søke på dem som én gruppe i stedet.</p>
+
+        <h3 id="liste-kollokasjoner">Ordlister og kollokasjoner</h3>
+        <ul>
+          <li><strong>Fra kollokasjoner til liste:</strong> «Lagre som ordliste …» i Kollokasjoner lagrer de sterkeste ordene, med styrken som vekt. Da kan du søke videre med dem, også i et annet korpus.</li>
+          <li><strong>Mot ordliste:</strong> velg en av listene dine, så merkes ordene fra den i tabellen med ❝. Over tabellen står det hvor mange av dem som er blant kollokatene, hvor høyt de står, og hvilke som mangler.</li>
+        </ul>
+        <p>«Last ned (TSV)» lagrer en liste som fil. Som korpusene ligger ordlistene bare i nettleseren din.</p>
       </section>
 
       <section id="innstillinger">
@@ -335,11 +549,12 @@
           <li>Søk etter et par ord i Trender og se hvor kurvene skiller lag.</li>
           <li>Bytt til Konkordans for å lese hvordan ordene brukes i årene som skiller seg ut.</li>
           <li>Se i Kollokasjoner hvilke ord som følger med, og søk videre på dem.</li>
+          <li>Lagre de mest interessante som en ordliste, og se hvordan hele listen utvikler seg med <code>@@</code>.</li>
           <li>Lag et korpus av treffene i Dokumenter, eller bygg et etter år eller sjanger, og flipp mellom korpusene med ▾.</li>
-          <li>Sammenlign korpusene i Trender når du vil se dem side om side.</li>
+          <li>Del korpuset i perioder med et peptid, og sammenlign delene i Trender og Kollokasjoner.</li>
         </ol>
         <h3>Hva appen husker</h3>
-        <p>Appen husker i nettleseren hvor du var: siste korpus, «Sist brukt», korpusene dine, fargevalg og språk. Ingenting av dette sendes noe sted. Appen starter alltid i Trender. Korpus du lager, kan lastes ned som en liten fil og deles med andre.</p>
+        <p>Appen husker i nettleseren hvor du var: siste korpus, korpusene og familiene dine, ordlistene, plasseringen på kartet, fargevalg og språk. Ingenting av dette sendes noe sted. Appen starter alltid i Trender. Tømmer du nettleserdataene, forsvinner det, så ta en <a href="#korpuspakke">korpuspakke</a> av det du vil beholde.</p>
       </section>
     </main>
   </div>
