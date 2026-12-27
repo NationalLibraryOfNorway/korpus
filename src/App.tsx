@@ -226,6 +226,10 @@ function loadCacheEnabled(): boolean {
   }
 }
 
+/**
+ * The language one has chosen; before that, Norwegian when the browser lists any form of Norwegian among its
+ * languages, else English (Lars 2026-12-27). Only a choice is stored.
+ */
 function loadUiLang(): UiLang {
   try {
     const val = localStorage.getItem(UI_LANG_KEY) as UiLang | null;
@@ -233,7 +237,8 @@ function loadUiLang(): UiLang {
   } catch {
     // ignore storage errors
   }
-  return 'no';
+  const browser = navigator.languages?.length ? navigator.languages : [navigator.language ?? ''];
+  return browser.some((l) => /^(no|nb|nn)\b/i.test(l)) ? 'no' : 'en';
 }
 
 interface SavedCorpusEntry {
