@@ -59,6 +59,7 @@ export const NN_STRINGS: UiStrings = {
   updateAvailableBtn: '↻ Ny versjon klar – Oppdater',
   helpBtn: 'Hjelp',
   helpGuideLink: 'Les brukarrettleiinga (på bokmål) →',
+  helpGuideHref: 'help/index.html',
   corpusBadge: 'Korpus',
   compareChip: 'Komp',
   compareChipValue: (n) => `${n} korpus`,

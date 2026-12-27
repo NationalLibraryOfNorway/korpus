@@ -65,6 +65,8 @@ export interface UiStrings {
   updateAvailableBtn: string;
   helpBtn: string;
   helpGuideLink: string;
+  /** The guide's page: Bokmål (also for Nynorsk) or English. */
+  helpGuideHref: string;
   corpusBadge: string;
   compareChip: string;
   compareChipValue: (n: number) => string;
@@ -754,6 +756,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     updateAvailableBtn: '↻ Ny versjon klar – Oppdater',
     helpBtn: 'Hjelp',
     helpGuideLink: 'Les brukerveiledningen →',
+    helpGuideHref: 'help/index.html',
     corpusBadge: 'Korpus',
     compareChip: 'Komp',
     compareChipValue: (n) => `${n} korpus`,
@@ -1576,7 +1579,8 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     whatsNewTitle: "What's new in Neo-DHLAB",
     updateAvailableBtn: '↻ Update ready – Reload',
     helpBtn: 'Help',
-    helpGuideLink: 'Read the user guide (in Norwegian) →',
+    helpGuideLink: 'Read the user guide →',
+    helpGuideHref: 'help/en.html',
     corpusBadge: 'Corpus',
     compareChip: 'Comp',
     compareChipValue: (n) => `${n} corpora`,

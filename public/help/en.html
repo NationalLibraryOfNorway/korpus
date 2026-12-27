@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User guide · DHLAB Corpus Engine</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --surface: #ffffff;
+      --surface-subtle: #efebea;
+      --text: #17181b;
+      --text-muted: #55565c;
+      --accent: #550029;
+      --accent-soft: #ffeaea;
+      --border: #d6d0cf;
+      --border-subtle: #e4dfde;
+      --font-title: 'Sentinel', 'ITC Clearface Std', 'Iowan Old Style', 'Times New Roman', serif;
+      --font-body: 'STK Bureau Sans', 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'STK Gerhard', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 var(--font-body);
+    }
+    a { color: var(--accent); }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--surface-subtle);
+      padding: 0.05em 0.35em;
+      border-radius: 4px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.6rem 1.25rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topbar .brand { font-weight: 700; }
+    .topbar .brand span { font-family: var(--font-mono); font-weight: 400; color: var(--text-muted); margin-inline-start: 0.4rem; }
+    .topbar .to-lang { margin-inline-start: auto; font-size: 0.9rem; }
+    .topbar .to-app { font-size: 0.9rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: 2rem;
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    /* The contents: a fixed menu on the left, the current section marked. */
+    nav.toc {
+      position: sticky;
+      top: 4.25rem;
+      align-self: start;
+      max-height: calc(100vh - 5.5rem);
+      overflow: auto;
+      font-size: 0.92rem;
+    }
+    nav.toc .toc-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0 0 0.5rem 0.75rem;
+    }
+    nav.toc ol { list-style: none; margin: 0; padding: 0; }
+    nav.toc ol ol { margin: 0.1rem 0 0.35rem 0.75rem; }
+    nav.toc a {
+      display: block;
+      padding: 0.3rem 0.75rem;
+      border-radius: 0.5rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    nav.toc ol ol a { color: var(--text-muted); padding-block: 0.2rem; }
+    nav.toc a:hover { background: var(--surface-subtle); }
+    nav.toc a.is-current {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    main { min-width: 0; }
+    main > header h1 {
+      font-family: var(--font-title);
+      font-size: 2.1rem;
+      line-height: 1.2;
+      margin: 0 0 0.25rem;
+    }
+    main > header p { color: var(--text-muted); margin: 0 0 1.5rem; }
+
+    /* Each section is a white card, like the panels in the app. */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.25rem;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+    section h2 { font-family: var(--font-title); font-size: 1.5rem; margin: 0 0 0.75rem; }
+    section h3 { font-size: 1.1rem; margin: 1.75rem 0 0.5rem; }
+    section p, section li { max-width: 46rem; }
+
+    figure { margin: 1.25rem 0; }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+      background: var(--bg);
+    }
+    figcaption { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.95rem; }
+    th, td { text-align: start; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+
+    .view {
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 1.75rem;
+      padding-top: 0.25rem;
+    }
+    .view h3 { margin-top: 1.25rem; }
+    .note { font-size: 0.9rem; color: var(--text-muted); }
+
+    @media (max-width: 52rem) {
+      .layout { grid-template-columns: 1fr; gap: 0; padding-top: 0.75rem; }
+      nav.toc {
+        position: static;
+        max-height: none;
+        background: var(--surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 1rem;
+        padding: 0.75rem 0.5rem;
+        margin-bottom: 1.25rem;
+      }
+      section { padding: 1.25rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">Nasjonalbiblioteket<span>DHLAB · Corpus Engine</span></span>
+    <a class="to-lang" href="index.html" lang="nb" hreflang="nb">Norsk</a>
+    <a class="to-app" href="../">To the app →</a>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">
+      <p class="toc-title">Contents</p>
+      <ol>
+        <li><a href="#about">What the app is</a></li>
+        <li><a href="#first-search">Your first search</a></li>
+        <li>
+          <a href="#views">The eight views</a>
+          <ol>
+            <li><a href="#counts">∑ Counts</a></li>
+            <li><a href="#trends">📈 Trends</a></li>
+            <li><a href="#concordance">≡ Concordance</a></li>
+            <li><a href="#collocations">◎ Collocations</a></li>
+            <li><a href="#arcs">〰 Narrative arcs</a></li>
+            <li><a href="#documents">▤ Documents</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#corpora">◈ Corpora and the corpus map</a>
+          <ol>
+            <li><a href="#graph-grid">Graph and grid</a></li>
+            <li><a href="#petals">The petals</a></li>
+            <li><a href="#making-corpora">Making corpora</a></li>
+            <li><a href="#combining">Combining two corpora</a></li>
+            <li><a href="#tidying">Tidying the map</a></li>
+            <li><a href="#quick-switch">Switching corpus quickly</a></li>
+            <li><a href="#corpus-bundle">Taking your corpora with you</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#peptides">Peptides</a>
+          <ol>
+            <li><a href="#dedup">Dedup</a></li>
+            <li><a href="#periods">Periods</a></li>
+            <li><a href="#newspapers">Newspapers</a></li>
+            <li><a href="#gather">Gather</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#comparing">Comparing corpora</a>
+          <ol>
+            <li><a href="#families">Corpus families</a></li>
+            <li><a href="#steps">Step by step</a></li>
+            <li><a href="#reading">Reading a comparison</a></li>
+            <li><a href="#per-part">Collocations per part</a></li>
+          </ol>
+        </li>
+        <li>
+          <a href="#word-lists">❝ Word lists</a>
+          <ol>
+            <li><a href="#writing-list">Writing a list</a></li>
+            <li><a href="#using-list">Searching with @ and @@</a></li>
+            <li><a href="#lists-collocations">Word lists and collocations</a></li>
+          </ol>
+        </li>
+        <li><a href="#settings">Options and settings</a></li>
+        <li><a href="#exploring">Exploring</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <header>
+        <h1>User guide</h1>
+        <p>Draft, December 2026. The screenshots show the app as it was then, and some details may change.</p>
+      </header>
+
+      <section id="about">
+        <h2>What the app is</h2>
+        <p>The Corpus Engine lets you look at words in the digitised books and newspapers of the National Library of Norway: how often they are used, how their use changes over time, which words they keep company with, and which documents they occur in. The books run from 1473 to the present.</p>
+        <p>Most answers come in under a second, so the app is made for trying, looking and trying again. It needs no login.</p>
+        <p><strong>The app opens in Norwegian the first time.</strong> Choose ENG from the globe at the top right, and it remembers your choice. The collection is mostly in Norwegian, so the examples here use Norwegian words, with a translation.</p>
+        <figure>
+          <img src="img/en/start.jpg" alt="The start page with the search field under “Which words would you like to look at?”" width="1300" height="522" loading="lazy" />
+          <figcaption>The start page. The search field stands in the middle until your first search.</figcaption>
+        </figure>
+      </section>
+
+      <section id="first-search">
+        <h2>Your first search</h2>
+        <p>Type one or more words in the search field and press Enter. The app opens in Trends and draws one line per expression. A comma separates expressions: <code>demokrati, diktatur</code> (democracy, dictatorship) gives two lines.</p>
+        <figure>
+          <img src="img/en/trender.jpg" alt="Trends for demokrati and diktatur in books, 1473–2025" width="1300" height="805" loading="lazy" />
+          <figcaption><code>demokrati, diktatur</code> in the whole book collection. After a search, the search field moves below the result.</figcaption>
+        </figure>
+        <p>Several words without a comma are searched together, within the window shown on the “Window” chip (±5 words by default):</p>
+        <table>
+          <thead><tr><th>Expression</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>demokrati</code></td><td>the word alone</td></tr>
+            <tr><td><code>demokrati diktatur</code></td><td>both words near each other</td></tr>
+            <tr><td><code>demokrati ^diktatur</code></td><td>count “diktatur” when “demokrati” is near</td></tr>
+            <tr><td><code>"i forhold til"</code></td><td>exactly this word order (“in relation to”)</td></tr>
+            <tr><td><code>(skib OR skip) storm</code> or <code>skib|skip storm</code></td><td>one of several words (two spellings of “ship”)</td></tr>
+            <tr><td><code>demokrati*</code></td><td>every word that begins this way</td></tr>
+            <tr><td><code>NEAR(skib storm, 10)</code></td><td>within 10 words, whatever the window</td></tr>
+            <tr><td><code>@feelings</code></td><td>the words in a <a href="#word-lists">word list</a> you have made</td></tr>
+          </tbody>
+        </table>
+        <p>“Help” under the gear shows more examples, and a click on an example runs it.</p>
+        <p>The search field has four small tools below the text: <strong>+</strong> uploads a corpus file, <strong>Corpus</strong> opens the <a href="#corpora">corpus map</a>, <strong>Window</strong> sets how close together the words must be, and <strong>▽</strong> shows your search history.</p>
+      </section>
+
+      <section id="views">
+        <h2>The eight views</h2>
+        <p>The app has eight views. Two of them hold what you search <em>with</em>: the <a href="#corpora">◈ Corpus map</a> and <a href="#word-lists">❝ Word lists</a>, which have chapters of their own. The other six show the same search in different ways. You change view with the tile at the top left of the panel, and the search runs again in the new view. The sliders button beside the tile opens the options for the view.</p>
+
+        <div class="view" id="counts">
+          <h3>∑ Counts</h3>
+          <p>The number of hits and documents per expression, with coverage (the share of documents with hits) and intensity (hits per document). Good for comparing sizes. “View →” goes straight to the concordance for the expression.</p>
+          <figure>
+            <img src="img/en/telling.jpg" alt="Table of counts for demokrati and diktatur in books" width="1300" height="498" loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="view" id="trends">
+          <h3>📈 Trends</h3>
+          <p>Use per year. There is one key above the figure: a click on a name hides or shows its line, and the numbers behind it appear when you point at it, or under the name when ⓘ is on. Drag across the figure to zoom in on a period.</p>
+          <p>Frequent words are shown in per cent and rarer words in ppm (per million words). The unit stands below the numbers on the y axis. ⬇ in the key row downloads the figure as PNG, SVG, Excel or a table of numbers.</p>
+          <p>Newspapers are dated, so there the line can go down to months, weeks and days. With “Period: Auto” in the options, the resolution becomes finer as you zoom in. Books are counted per year.</p>
+          <p>“Corpus from this view …” under the figure makes a corpus of the period you see, either of every document or only those with hits. The corpus is saved, but not used until you choose it.</p>
+          <p class="note">The figure is under <a href="#first-search">Your first search</a>.</p>
+        </div>
+
+        <div class="view" id="concordance">
+          <h3>≡ Concordance</h3>
+          <p>The hits in context, one line per book, with a link to the book in the National Library’s online library. Good for reading how the word is used. “Arc” shows where in the book the words stand.</p>
+          <p>“Page”, or a click on the hit word itself, shows a cut from the original page with the hit marked. If the whole page is open, “Read in the book” lets you read on. Otherwise, “Open in the National Library” goes to the same page there. Some books cannot be shown at all.</p>
+          <figure>
+            <img src="img/en/konkordans.jpg" alt="Concordance for demokrati, with the text around the hits blurred" width="1300" height="805" loading="lazy" />
+            <figcaption>The text around the hits has been replaced and blurred in this picture. In the app it is readable.</figcaption>
+          </figure>
+        </div>
+
+        <div class="view" id="collocations">
+          <h3>◎ Collocations</h3>
+          <p>The words that stand near the search word, before and after it, with count, distance and strength. A click on a column sorts by it. G (log-likelihood) brings out words that stand near the search word more often than in the rest of the collection.</p>
+          <p>Collocations can also be shown <a href="#per-part">per part</a> of a corpus family, saved as a <a href="#lists-collocations">word list</a> or held against one. “Data bundle ⬇” downloads the raw data for further analysis.</p>
+          <figure>
+            <img src="img/en/kollokasjoner.jpg" alt="Collocations before and after demokrati, sorted by G" width="1300" height="805" loading="lazy" />
+            <figcaption>Words before and after “demokrati”, sorted by G.</figcaption>
+          </figure>
+        </div>
+
+        <div class="view" id="arcs">
+          <h3>〰 Narrative arcs</h3>
+          <p>Where in a book the words stand, from the first page to the last. Choose one to ten books from the corpus, or press “Arc” in the concordance. Good for following characters or themes through a novel.</p>
+          <figure>
+            <img src="img/en/buer.jpg" alt="Narrative arc for demokrati through one book" width="1300" height="979" loading="lazy" />
+            <figcaption>“demokrati” through one book. The horizontal axis is the position in the book.</figcaption>
+          </figure>
+        </div>
+
+        <div class="view" id="documents">
+          <h3>▤ Documents</h3>
+          <p>The books and newspapers with hits, as a list, covers or clusters. You can make a new corpus of all the hits, or of the documents you tick. The clusters group the documents by the words around the search word and show the most typical ones in each group.</p>
+          <figure>
+            <img src="img/en/dokumenter.jpg" alt="List of randomly chosen books with hits on demokrati" width="1300" height="805" loading="lazy" />
+            <figcaption>A random sample of the 70,219 books with hits on “demokrati”.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="corpora">
+        <h2>Corpora and the corpus map</h2>
+        <p>A corpus is a collection of documents that you have: all fiction from 1950 to 2025, the newspapers at Christmas, or books you have picked yourself. It has a name and a size, and you can use it in every view, split it and put it together with others.</p>
+        <p>The <strong>Corpus</strong> chip in the search field shows which corpus you are searching. A click on it opens the corpus map, where all your corpora stand together with the whole collections (“All books”, “All newspapers”) and some ready-made corpora.</p>
+        <figure>
+          <img src="img/en/kart-graf.jpg" alt="The corpus map as a graph, with the whole collections at the top and smaller corpora below" width="1300" height="805" loading="lazy" />
+          <figcaption>The map as a graph. The higher a corpus stands, the more documents it has. The peptides are on the right.</figcaption>
+        </figure>
+
+        <h3 id="graph-grid">Graph and grid</h3>
+        <p>The two buttons above the map switch between two ways of seeing the corpora:</p>
+        <ul>
+          <li><strong>Graph</strong> shows size and origin. Height is size, and each band is ten times as large as the one below. Solid lines run from a corpus to those made from it. You can move the cards sideways, and up and down within their band. Drag the line between two bands to give one of them more room.</li>
+          <li><strong>Grid</strong> is best when you have many corpora and want to find one. They stand as equal tiles, sorted by name or size. Another click on the same button turns the order. Point at a corpus to see its full name; the corpora it was made from, and those made from it, light up.</li>
+        </ul>
+        <figure>
+          <img src="img/en/kart-grid.jpg" alt="The corpus map as a grid, sorted by name" width="1300" height="805" loading="lazy" />
+          <figcaption>The same corpora as a grid, sorted by name. The bar at the foot of each tile shows its size.</figcaption>
+        </figure>
+
+        <h3 id="petals">The petals</h3>
+        <p>A click on a corpus opens petals with what you can do with it. A double-click uses it in the search straight away.</p>
+        <table>
+          <thead><tr><th>Petal</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Use in search</td><td>searches the corpus, in the view you came from</td></tr>
+            <tr><td>Build</td><td>makes a smaller corpus from it (see below)</td></tr>
+            <tr><td>Only this</td><td>shows only the corpus and those it is connected to; “Show all” or Escape goes back</td></tr>
+            <tr><td>Rename</td><td>gives it a name of your choice</td></tr>
+            <tr><td>Share</td><td>sends the corpus to others as a small file</td></tr>
+            <tr><td>Hide</td><td>takes it off the map, with everything made from it</td></tr>
+            <tr><td>Remove corpus</td><td>deletes it from your corpora; those made from it stay</td></tr>
+          </tbody>
+        </table>
+        <p>The whole collections and the ready-made corpora cannot be renamed or deleted, so some of the petals are missing there.</p>
+        <figure>
+          <img src="img/en/kart-blomst.jpg" alt="The petals around a corpus, with Build opened" width="1300" height="805" loading="lazy" />
+          <figcaption>“Build” is open for the non-fiction corpus and shows the fields you can narrow it by.</figcaption>
+        </figure>
+
+        <h3 id="making-corpora">Making corpora</h3>
+        <ul>
+          <li><strong>From another corpus:</strong> choose “Build” and a field. Books can be narrowed by year, author, subject, form, Dewey, publisher and language, newspapers by year, newspaper, town and weekday. “Content” gives the documents with hits on a search expression. You see how many documents there will be before you make the corpus.</li>
+          <li><strong>From the catalogue:</strong> “Build corpus …” in the options for the map combines several fields at once.</li>
+          <li><strong>From a search:</strong> in Documents you can make a corpus of all the hits or of those you tick, and in Trends of the period you see.</li>
+          <li><strong>From a file:</strong> upload it with <strong>+</strong> in the search field. The file needs a column with dhlabid or URN, the library’s identifiers. If it has more columns, you can pick one of them and get one corpus per value, for example per author. The corpora become a <a href="#families">family</a> and are compared at once.</li>
+        </ul>
+
+        <h3 id="combining">Combining two corpora</h3>
+        <p>Drag one corpus onto another and let go. The box that opens shows how much they share, and you choose what the new corpus should be: both together (∪), only what they share (∩), or one without the other (∖).</p>
+        <figure>
+          <img src="img/en/kart-kombiner.jpg" alt="The Combine corpora box with two circles and four choices" width="1300" height="805" loading="lazy" />
+          <figcaption>History and religion share 55 books. The numbers show how large each of the four corpora would be.</figcaption>
+        </figure>
+        <p>This is also a way of examining a definition: lay two proposals for the same literature on top of each other, and see which books only one of them includes.</p>
+
+        <h3 id="tidying">Tidying the map</h3>
+        <p>The map fills up quickly. The options (the sliders button beside the view tile) have what you need to tidy it:</p>
+        <ul>
+          <li><strong>Hidden:</strong> everything you have hidden is here. A click brings it back.</li>
+          <li><strong>View:</strong> choose which corpora stand on the map, and save the selection under a name, for example one per project.</li>
+        </ul>
+        <p>The app keeps up to 500 corpora. If you make more, the oldest drop out.</p>
+
+        <h3 id="quick-switch">Switching corpus quickly</h3>
+        <p>The arrow <strong>▾</strong> just right of the corpus chip opens a short list of the last five corpora you searched, and the whole collection. One click changes corpus and runs the search again in the same view, so you can flip between two or three corpora. Until you have used corpora of your own, it shows three ready-made ones. The arrow keys and Enter work too.</p>
+        <figure>
+          <img src="img/en/lynvelger.jpg" alt="The quick list opened from the arrow by the corpus chip" width="1300" height="805" loading="lazy" />
+        </figure>
+
+        <h3 id="corpus-bundle">Taking your corpora with you</h3>
+        <p>Your corpora are stored in your browser, not on a server. If you change machine or browser, or want a backup, download a <strong>corpus bundle</strong> from the options for the map. It holds all your corpora, or only those on the map, with names, families and positions.</p>
+        <p>“Read in …” in the same place reads the bundle back, and so does <strong>+</strong> in the search field. The corpora you already have are not changed. Word lists are not in the bundle; they are downloaded one by one.</p>
+      </section>
+
+      <section id="peptides">
+        <h2>Peptides</h2>
+        <p>Peptides are small tools that do something to a corpus. They stand in the margin to the right of the map (below it on narrow screens).</p>
+        <ul>
+          <li><strong>To use a peptide:</strong> drag a corpus to the peptide, or drag the peptide onto the corpus. The result is the same.</li>
+          <li><strong>To read what it does:</strong> click the peptide.</li>
+        </ul>
+        <p>Dedup, Periods and Newspapers show what will happen before anything is made. The corpus you start from is never changed. The result is new corpora, which stand under the old one on the map.</p>
+        <table>
+          <thead><tr><th>Peptide</th><th>What it does</th><th>Works on</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#dedup">Dedup</a></td><td>removes duplicates and merges editions</td><td>books, at most 50,000</td></tr>
+            <tr><td><a href="#periods">Periods</a></td><td>cuts a corpus into spans of time</td><td>books and newspapers</td></tr>
+            <tr><td><a href="#newspapers">Newspapers</a></td><td>splits a newspaper corpus into groups of papers</td><td>newspapers</td></tr>
+            <tr><td><a href="#gather">Gather</a></td><td>makes several corpora into a family</td><td>books and newspapers</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="dedup">Dedup</h3>
+        <p>A novel that has come out in ten editions counts ten times in a corpus. Sometimes that is right, for instance when you want to know what was printed. At other times you want each title to count once.</p>
+        <p>Dedup keeps one book when the same book has been scanned several times. With “Merge editions” it also keeps only one edition of each title, the newest or the oldest.</p>
+        <figure>
+          <img src="img/en/peptid-dedup.jpg" alt="The Dedup box for the corpus Chemistry 1950–2025" width="1300" height="805" loading="lazy" />
+          <figcaption>The chemistry corpus goes from 868 to 807 books when editions are merged. The list shows what is merged.</figcaption>
+        </figure>
+        <p class="note">Titles must be the same apart from case and punctuation. Two spellings of one title, such as “Amtmandens døttre” and “Amtmannens døtre”, therefore count as two books. Books without an author or a title are never merged.</p>
+
+        <h3 id="periods">Periods</h3>
+        <p>Periods cuts a corpus in one of two ways:</p>
+        <ul>
+          <li><strong>Every n years</strong> gives periods of the same length, such as decades. The parts may then differ greatly in size.</li>
+          <li><strong>n equal parts</strong> gives parts with about as many documents in each. The periods then differ in length.</li>
+        </ul>
+        <p>You can also choose the first and last year. The parts become a <a href="#families">corpus family</a>, ready to be compared. At most 50 periods at a time.</p>
+        <figure>
+          <img src="img/en/peptid-perioder.jpg" alt="The Periods box for fiction, cut into 25-year periods" width="1300" height="805" loading="lazy" />
+          <figcaption>Fiction in 25-year periods. The bars are the number of books per year, and the colour changes where a new period begins.</figcaption>
+        </figure>
+
+        <h3 id="newspapers">Newspapers</h3>
+        <p>Many Norwegian newspapers used to be tied to a political party. Newspapers splits a newspaper corpus by this party press: conservative, labour, liberal (Venstre), Centre Party, socialist, Christian, business and independent. The box shows which papers are in each group and how many issues there will be. You tick the groups you want, and can add the rest as “Other papers”.</p>
+        <p class="note">The ties are historical and changed over time, and some papers changed sides. Read the groups together with the years.</p>
+
+        <h3 id="gather">Gather</h3>
+        <p>The previous two split one corpus. Gather goes the other way: drag it to one corpus after another, and it remembers them. The number on the peptide shows how many it holds, and the corpora get a ring around them. If it meets a corpus again, that corpus goes out.</p>
+        <p>Then click the peptide. You can make a family of the corpora, or use them in the search and compare them without saving anything. “Put out” lets them go.</p>
+      </section>
+
+      <section id="comparing">
+        <h2>Comparing corpora</h2>
+        <p>You can search up to seven corpora at once and see the answers side by side. A comparison starts on the corpus map, usually with a family, or when you upload a file and split it by a column.</p>
+
+        <h3 id="families">Corpus families</h3>
+        <p>A family is several corpora that belong together, for example the periods of a literature. On the map it is one square tile with a strip at the foot showing how large the parts are. The Periods and Newspapers peptides make families, and you can put together your own with Gather. Drop a corpus on a family, and it joins it.</p>
+        <p>A click on the family opens petals. “Show the parts” lays the parts out on the map, and “3 parts” (the number varies) lists them, so you can search one of them alone. “Delete” removes only the family, or its parts as well. You choose which.</p>
+        <figure>
+          <img src="img/en/familie-blomst.jpg" alt="The petals around a corpus family with three parts" width="1300" height="805" loading="lazy" />
+          <figcaption>A family of three periods. “Use in search” starts the comparison.</figcaption>
+        </figure>
+
+        <h3 id="steps">Step by step</h3>
+        <ol>
+          <li>Open the corpus map with the “Corpus” chip.</li>
+          <li>Drag “Fiction 1950–2025” to the Periods peptide, choose 25 years and “To year” 2024, and press “Make 3 corpora”.</li>
+          <li>Click the family that appears on the map, and choose “Use in search”. The chip in the search field now says “Comp” and has a colour per corpus.</li>
+          <li>Type <code>brev, telefon</code> (letter, telephone) and press Enter.</li>
+        </ol>
+        <figure>
+          <img src="img/en/sammenlign-trender.jpg" alt="Trends for brev in three periods of fiction" width="1300" height="805" loading="lazy" />
+          <figcaption>“brev” (letter) in fiction, one line per period. Each line covers only its own years. “telefon” gets a panel of its own below.</figcaption>
+        </figure>
+        <p>The comparison lasts until you choose a single corpus on the map.</p>
+
+        <h3 id="reading">Reading a comparison</h3>
+        <p>Counts and Trends show all the corpora. “Layout” in the options decides how:</p>
+        <ul>
+          <li><strong>Group by Word</strong> gives one panel per word, with a line per corpus. Use it to see how the corpora differ.</li>
+          <li><strong>Group by Corpus</strong> gives one panel per corpus, with a line per word. Use it to see how the words relate to each other in each corpus.</li>
+          <li><strong>Heatmap</strong> instead of lines (Trends only) is best with many words and corpora, either over time or overall.</li>
+        </ul>
+        <p>Trends counts per million words, so corpora of different size can be compared. Counts gives both the number of hits and per million. The number of hits grows with the size of the corpus, so use per million and coverage when you compare. Small corpora vary more by chance than large ones.</p>
+        <p>Concordance, Narrative arcs and Documents show one corpus at a time. With a family they use the corpus it was split from, or else its first part.</p>
+
+        <h3 id="per-part">Collocations per part</h3>
+        <p>With a family in use, Collocations gets two buttons: “Whole” and “Per part”. “Per part” puts the strongest words from each part in one table, with a column per part. That shows which words follow the search word all the way, and which come or go.</p>
+        <figure>
+          <img src="img/en/kollokasjoner-deler.jpg" alt="Collocations of telefon in three periods, in a shaded table" width="1300" height="637" loading="lazy" />
+          <figcaption>The words around “telefon” (telephone) in the three periods. A darker colour means a stronger collocation.</figcaption>
+        </figure>
+        <p>“Spread” is the difference between the highest and the lowest value, so the words that change most stand at the top. G and counts grow with the size of the parts. Proximity z and local G/φ are safer when the parts differ in size.</p>
+      </section>
+
+      <section id="word-lists">
+        <h2>Word lists</h2>
+        <p>A word list is a set of words you want to use more than once, under one name. Instead of typing twenty words for feelings every time, you type <code>@feelings</code>. The ❝ Word lists view holds your lists, and you can search with them from there too.</p>
+        <figure>
+          <img src="img/en/ordlister.jpg" alt="The Word lists view with the list feelings" width="1300" height="805" loading="lazy" />
+          <figcaption>The list “feelings” with five entries: joy, sorrow, fear, anger and love. Two of them have several forms.</figcaption>
+        </figure>
+
+        <h3 id="writing-list">Writing a list</h3>
+        <p>Press “New word list”, give it a name, and write one entry per line. “Upload …” fetches a list from a text or TSV file.</p>
+        <table>
+          <thead><tr><th>Line</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>glede</code></td><td>one word (joy)</td></tr>
+            <tr><td><code>god morgen</code></td><td>a phrase (good morning)</td></tr>
+            <tr><td><code>sorg: sorg, sorgen, sorger</code></td><td>several forms counted together, shown as “sorg” (sorrow)</td></tr>
+            <tr><td><code>krig ; 12.4</code></td><td>a word (war) with a weight, such as a frequency</td></tr>
+            <tr><td><code>fredsavtale = NEAR(fred avtale, 5)</code></td><td>a whole search expression with a name of its own (peace agreement)</td></tr>
+            <tr><td><code># a comment</code></td><td>the line is skipped</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="using-list">Searching with @ and @@</h3>
+        <p>Type <code>@</code> in the search field, and your lists come up as suggestions. Spaces in the name become underscores: the list “Norwegian towns” is called <code>@norwegian_towns</code>.</p>
+        <ul>
+          <li><strong>@feelings</strong> searches each entry on its own. In Trends you get one line per entry.</li>
+          <li><strong>@@feelings</strong> puts them all in one group, so you get one line for the whole list.</li>
+          <li><strong>krig @feelings</strong> finds “krig” (war) near one of the words on the list.</li>
+        </ul>
+        <figure>
+          <img src="img/en/ordliste-trend.jpg" alt="Trends for five words for feelings from the word list" width="1300" height="805" loading="lazy" />
+          <figcaption><code>@feelings</code> in fiction: one line per entry.</figcaption>
+        </figure>
+        <p>In a group, only the single words on the list are used, not phrases. If the list has more than 50 entries, the app first asks whether you would rather search them as one group.</p>
+
+        <h3 id="lists-collocations">Word lists and collocations</h3>
+        <ul>
+          <li><strong>From collocations to a list:</strong> “Save as word list …” in Collocations saves the strongest words, with their strength as weight. You can then search on with them, in another corpus too.</li>
+          <li><strong>Against word list:</strong> choose one of your lists, and its words are marked with ❝ in the table. Above the table you see how many of them are among the collocates, how high they stand, and which are missing.</li>
+        </ul>
+        <p>“Download (TSV)” saves a list as a file. Like the corpora, word lists are stored only in your browser.</p>
+      </section>
+
+      <section id="settings">
+        <h2>Options and settings</h2>
+        <p>Each view has its options behind the sliders button beside the view tile. They open as a box over the results, so you see the change as you adjust. Escape or × closes the box.</p>
+        <ul>
+          <li><strong>Downloads:</strong> ⬇ in the key row above a figure gives PNG, SVG, Excel or a table of numbers. Tables in the other views can be downloaded as Excel.</li>
+          <li><strong>The gear</strong> at the top right has colours, “Help”, news and the cache.</li>
+          <li><strong>The globe</strong> changes language: Norwegian Bokmål (NOB), Norwegian Nynorsk (NNO) or English (ENG).</li>
+          <li><strong>The light and the milliseconds</strong> at the top show how fast the server answers, and a click shows how busy it is right now.</li>
+        </ul>
+        <p>The cache remembers answers during the session. With “Cache on”, a search you have already run comes back at once, also when you flip between views and corpora. Turn it off only when you want to measure response times.</p>
+      </section>
+
+      <section id="exploring">
+        <h2>Exploring</h2>
+        <p>A good round starts wide and narrows down:</p>
+        <ol>
+          <li>Search for a couple of words in Trends and see where the lines part.</li>
+          <li>Change to Concordance to read how the words are used in the years that stand out.</li>
+          <li>See in Collocations which words go with them, and search on with those.</li>
+          <li>Save the most interesting ones as a word list, and see how the whole list develops with <code>@@</code>.</li>
+          <li>Make a corpus of the hits in Documents, or build one by year or genre, and flip between the corpora with ▾.</li>
+          <li>Cut the corpus into periods with a peptide, and compare the parts in Trends and Collocations.</li>
+        </ol>
+        <h3>What the app remembers</h3>
+        <p>The app remembers where you were, in your browser: your last corpus, your corpora and families, the word lists, the positions on the map, colours and language. None of this is sent anywhere. The app always starts in Trends. If you clear your browser data, it is gone, so make a <a href="#corpus-bundle">corpus bundle</a> of what you want to keep.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Mark the section in view in the contents menu.
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+      var byId = {};
+      links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+      var targets = Object.keys(byId).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      function update() {
+        var current = targets[0];
+        for (var i = 0; i < targets.length; i++) {
+          if (targets[i].getBoundingClientRect().top <= 110) current = targets[i];
+        }
+        if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = targets[targets.length - 1];
+        links.forEach(function (a) { a.classList.remove('is-current'); a.removeAttribute('aria-current'); });
+        var a = current && byId[current.id];
+        if (a) { a.classList.add('is-current'); a.setAttribute('aria-current', 'location'); }
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
+  </script>
+</body>
+</html>
