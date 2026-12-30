@@ -2110,10 +2110,6 @@ export const App: React.FC = () => {
 
   const isBusy = countLoading || trendLoading || concLoading;
 
-  const anyMultiWord =
-    !activeDialect &&
-    parsedList.some((p) => p.matchMode !== 'sequence' && p.terms.length >= 2);
-
 
   // The corpus line and the window options: at the top as before, or in the search panel in tile mode.
   const corpusSummary =
@@ -2147,7 +2143,6 @@ export const App: React.FC = () => {
                       min={1}
                       max={50}
                       value={windowSize}
-                      disabled={!anyMultiWord}
                       onChange={(e) => setWindowSize(Number(e.target.value))}
                     />
                   </div>
@@ -2156,7 +2151,6 @@ export const App: React.FC = () => {
                       type="checkbox"
                       id={symmetricCheckId}
                       checked={symmetric}
-                      disabled={!anyMultiWord}
                       onChange={(e) => setSymmetric(e.target.checked)}
                     />
                     <label htmlFor={symmetricCheckId}>{t.symmetricLabel}</label>
