@@ -96,7 +96,7 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
     const countable: ParsedQuery[] = [];
     const seen = new Set<string>();
     for (const p of parsedList) {
-      if (p.parseError || p.terms.length === 0) continue;
+      if (p.parseError || p.terms.length === 0 || p.anyOf) continue;
       const q = buildDispersionQuery(p);
       const { label: _label, ...shape } = q;
       const key = JSON.stringify(shape).toLowerCase();
@@ -1155,6 +1155,12 @@ export const DispersionView: React.FC<DispersionViewProps> = ({
             />
             <label htmlFor={`${strokeAlphaSliderId}-fill`}>{t.curveFillLabel}</label>
           </div>
+        </div>
+      )}
+
+      {parsedList.some((p) => p.anyOf) && (
+        <div role="alert" className="error-banner">
+          {t.unionNotHere}
         </div>
       )}
 

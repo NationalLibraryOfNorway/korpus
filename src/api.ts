@@ -1,3 +1,5 @@
+import { runPooled } from './pool';
+
 /** The public instance. `npm run dev:avis` sets VITE_API_BASE to a local proxy for testing other instances. */
 export const DEFAULT_BASE_URL: string =
   (import.meta.env.VITE_API_BASE as string | undefined) || 'https://api.nb.no/dhlab/imag/ft_bok';
@@ -18,6 +20,8 @@ export interface ParsedQuery {
   canComparePairAnchor: boolean;
   pairWords: string[] | null;
   corpusFilterClauses?: ParsedQuery[];
+  /** OR between whole expressions: searched one by one and added up (searchCount, searchTrend). `terms` then only names the words. */
+  anyOf?: ParsedQuery[];
   syntaxDialect: SyntaxDialect;
   parseError: string | null;
   /** Count exact forms («Søren» is not «søren»); set by the app's switch, not by the parser. */
@@ -328,7 +332,9 @@ export function hasWildcard(parsed: ParsedQuery): boolean {
 
 /** Marks every expression as case sensitive or not (the app's switch). */
 export function withCaseSensitive(list: ParsedQuery[], on: boolean): ParsedQuery[] {
-  return on ? list.map((p) => ({ ...p, caseSensitive: true })) : list;
+  return on
+    ? list.map((p) => ({ ...p, caseSensitive: true, ...(p.anyOf ? { anyOf: withCaseSensitive(p.anyOf, true) } : {}) }))
+    : list;
 }
 
 export function parseMultiSearchQuery(
@@ -657,6 +663,15 @@ export function splitTopLevelWhere(
  * Deler et uttrykk på toppnivå ALL-CAPS 'AND' (utenfor parenteser og anførselstegn).
  */
 export function splitTopLevelAnd(expr: string): string[] {
+  return splitTopLevelOperator(expr, ' AND ');
+}
+
+/** The sides of an OR outside quotes and parentheses. */
+export function splitTopLevelOr(expr: string): string[] {
+  return splitTopLevelOperator(expr, ' OR ');
+}
+
+function splitTopLevelOperator(expr: string, op: ' AND ' | ' OR '): string[] {
   const parts: string[] = [];
   let current = '';
   let inQuotes = false;
@@ -689,12 +704,13 @@ export function splitTopLevelAnd(expr: string): string[] {
       }
       if (
         parenDepth === 0 &&
-        expr.slice(i, i + 5) === ' AND '
+        expr.slice(i, i + op.length) === op
       ) {
         const trimmed = current.trim();
         if (trimmed) parts.push(trimmed);
         current = '';
-        i += 4;
+        // The space after the operator may begin the next one.
+        i += op.length - 2;
         continue;
       }
     }
@@ -949,6 +965,163 @@ function parseCnfGroups(
 /**
  * Oversetter søkefeltet (vanlig dhlab-syntaks, FTS5, Elastic/Nettbiblioteket eller NB N-gram) til ft_bok-payload.
  */
+/** Most expressions in one OR (each is a search of its own). */
+export const UNION_MAX = 20;
+
+/** The inside of an expression wrapped in one matching pair, else null. */
+function unwrap(s: string, open: string, close: string): string | null {
+  if (!s.startsWith(open) || !s.endsWith(close)) return null;
+  let depth = 0;
+  let inQuotes = false;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '"' || s[i] === '«' || s[i] === '»') inQuotes = !inQuotes;
+    if (inQuotes) continue;
+    if (s[i] === open) depth++;
+    else if (s[i] === close && --depth === 0 && i < s.length - 1) return null;
+  }
+  return depth === 0 ? s.slice(1, -1).trim() : null;
+}
+
+/**
+ * What stands on one side of an OR: a word or a group of words, a whole expression, or something open
+ * (words beside each other without parentheses, where OR belongs to the nearest word: a b OR c d).
+ */
+function unionOperand(part: string): { kind: 'words' | 'whole' | 'open'; text: string } {
+  const p = part.trim();
+  const braces = unwrap(p, '{', '}');
+  // {ground | predicate} is an expression of its own; other braces only hold an expression together.
+  if (braces !== null) return { kind: 'whole', text: /^[^|{}]+\s\|\s[^{}]+$/.test(braces) ? p : braces };
+  if (/^(?:"[^"]+"|«[^»]+»)(?:\s*~\s*\d+)?$/.test(p)) return { kind: /\s/.test(p) ? 'whole' : 'words', text: p };
+  if (/^\^?NEAR\s*\(/.test(p) && unwrap(p.replace(/^\^?NEAR\s*/, ''), '(', ')') !== null) return { kind: 'whole', text: p };
+  const inner = unwrap(p, '(', ')');
+  if (inner !== null) {
+    // (hund katt) and (hund OR katt) are groups of words, as before.
+    return /[(){}"«^~]|\b(?:NEAR|AND|WHERE)\b/.test(inner) ? { kind: 'whole', text: inner } : { kind: 'words', text: p };
+  }
+  return { kind: /[\s(){}"«»]/.test(p) ? 'open' : 'words', text: p };
+}
+
+const queryGroups = (p: ParsedQuery): string[][] =>
+  p.hasWildcardOrGroup && p.termGroups ? p.termGroups : p.terms.map((w) => [w]);
+
+/**
+ * Two expressions that differ in one group only are one search: (a) ^x OR (b) ^x is (a OR b) ^x. That is
+ * both cheaper and exact, since a place that fits both is then counted once.
+ */
+function mergeUnionMembers(a: ParsedQuery, b: ParsedQuery): ParsedQuery | null {
+  if (a.matchMode !== b.matchMode || a.window !== b.window || a.symmetric !== b.symmetric) return null;
+  if (a.corpusFilterClauses?.length || b.corpusFilterClauses?.length || a.anyOf || b.anyOf) return null;
+  const order = (p: ParsedQuery) => {
+    const groups = queryGroups(p);
+    if (p.matchMode === 'sequence' || !p.symmetric) return groups;
+    // Order means nothing in a symmetric search: the anchor first, the rest by their words.
+    const key = (g: string[]) => `${g.some((w) => w.startsWith('^')) ? 0 : 1}${g.join('|')}`;
+    return [...groups].sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
+  };
+  const ga = order(a);
+  const gb = order(b);
+  if (ga.length !== gb.length) return null;
+  const same = (x: string[], y: string[]) => x.length === y.length && x.every((w) => y.includes(w));
+  const differ = ga.map((g, i) => (same(g, gb[i]) ? -1 : i)).filter((i) => i >= 0);
+  if (differ.length > 1) return null;
+  if (differ.length === 0) return a;
+  const at = differ[0];
+  const anchored = (g: string[]) => g.some((w) => w.startsWith('^'));
+  if (anchored(ga[at]) !== anchored(gb[at])) return null;
+  const termGroups = ga.map((g, i) => (i === at ? [...new Set([...g, ...gb[i]])] : g));
+  return {
+    ...a,
+    terms: termGroups.map((g) => g[0]),
+    termGroups,
+    hasWildcardOrGroup: true,
+    hasOrGroup: true,
+    canComparePairAnchor: false,
+    pairWords: null,
+  };
+}
+
+/** Reads an OR between whole expressions; null when the text is something else. */
+function parseUnion(trimmed: string, raw: string, windowSize: number, symmetric: boolean): ParsedQuery | null {
+  const parts = splitTopLevelOperator(trimmed, ' OR ');
+  if (parts.length < 2) {
+    // One pair of parentheses around the whole of it.
+    const inner = unwrap(trimmed, '(', ')') ?? (/^\{[^|]*\}$/.test(trimmed) ? unwrap(trimmed, '{', '}') : null);
+    const nested = inner && splitTopLevelOperator(inner, ' OR ').length > 1 ? parseUnion(inner, raw, windowSize, symmetric) : null;
+    return nested;
+  }
+  const operands = parts.map(unionOperand);
+  const fail = (parseError: string): ParsedQuery => ({
+    raw,
+    terms: [],
+    matchMode: 'near',
+    window: windowSize,
+    symmetric,
+    anchorWord: null,
+    hasWildcardOrGroup: false,
+    hasOrGroup: false,
+    predictedModeLabel: parseError,
+    canComparePairAnchor: false,
+    pairWords: null,
+    syntaxDialect: 'native',
+    parseError,
+  });
+  const open = operands.filter((o) => o.kind === 'open');
+  if (open.length > 0) {
+    // «(a OR b) ^x OR (c OR d) ^y»: two whole expressions without parentheses around them.
+    const looksWhole = open.filter((o) => /\(/.test(o.text) && /(?:^|[\s(])\^\S/.test(o.text)).length > 1;
+    if (!looksWhole && !operands.some((o) => o.kind === 'whole')) return null;
+    return fail('Sett parentes rundt hvert uttrykk som skal slås sammen med OR: (a ^b) OR (c ^d).');
+  }
+  if (!operands.some((o) => o.kind === 'whole')) return null;
+  const words = operands.filter((o) => o.kind === 'words').map((o) => o.text);
+  const texts = operands.filter((o) => o.kind === 'whole').map((o) => o.text);
+  if (words.length > 0) texts.push(words.join(' OR '));
+  let members: ParsedQuery[] = [];
+  for (const text of texts) {
+    const m = parseSearchQuery(text, windowSize, symmetric);
+    if (m.parseError) return fail(m.parseError);
+    if (m.terms.length === 0) continue;
+    members.push(...(m.anyOf ?? [m]));
+  }
+  for (let i = 0; i < members.length; i++) {
+    for (let j = i + 1; j < members.length; j++) {
+      const merged = mergeUnionMembers(members[i], members[j]);
+      if (!merged) continue;
+      members = members.map((m, k) => (k === i ? merged : m)).filter((_, k) => k !== j);
+      i = -1;
+      break;
+    }
+  }
+  if (members.length === 0) return null;
+  if (members.length > UNION_MAX) return fail(`Høyst ${UNION_MAX} uttrykk kan slås sammen med OR (her er det ${members.length}).`);
+  const dialect = members.find((m) => m.syntaxDialect !== 'native')?.syntaxDialect ?? 'fts5';
+  if (members.length === 1) return { ...members[0], raw, syntaxDialect: dialect };
+  return {
+    raw,
+    terms: [...new Set(members.flatMap((m) => queryGroups(m).flat()))].map((w) => (w.length > 1 ? w.replace(/^\^/, '') : w)),
+    matchMode: 'near',
+    window: windowSize,
+    symmetric,
+    anchorWord: null,
+    hasWildcardOrGroup: false,
+    hasOrGroup: true,
+    predictedModeLabel: `${members.length} uttrykk slått sammen med OR`,
+    canComparePairAnchor: false,
+    pairWords: null,
+    syntaxDialect: dialect,
+    parseError: null,
+    anyOf: members,
+  };
+}
+
+/** Said by the views that take one expression at a time; set in the language of the interface. */
+export const unionNote = { text: 'Denne visningen kan ikke slå sammen hele uttrykk med OR ennå. Søk på ett uttrykk om gangen.' };
+
+/** Stops a search that would only have used the words of an OR between whole expressions. */
+function refuseUnion(parsed: ParsedQuery): void {
+  if (parsed.anyOf) throw new Error(unionNote.text);
+}
+
 export function parseSearchQuery(
   rawInput: string,
   windowSize: number,
@@ -1158,6 +1331,10 @@ export function parseSearchQuery(
       predictedModeLabel: decodeEscapedChars(`{${rawGround} | ${rawPred}}`),
     };
   }
+
+  // 0a2. OR between whole expressions: (a ^b) OR (c ^d), NEAR(a b, 5) OR NEAR(c d, 5)
+  const union = parseUnion(trimmed, displayRaw, windowSize, symmetric);
+  if (union) return union;
 
   // 0b. Sjekk om uttrykket er sammensatt med toppnivå AND der minst ett ledd er NEAR(...) / "..."~N / frase
   // f.eks. NEAR(a b, 5) AND NEAR(c d, 10) -> kjedes på korpus-/dokumentnivå via returnCorpus!
@@ -1394,6 +1571,7 @@ export function buildNearQueryPayload(
   corpus: ActiveCorpus,
   extra?: Record<string, unknown>
 ): Record<string, unknown> {
+  refuseUnion(parsed);
   const payload: Record<string, unknown> = {};
 
   if (parsed.hasWildcardOrGroup && parsed.termGroups) {
@@ -1918,6 +2096,7 @@ export async function fetchConcordancePublic(
   clientMs: number;
   payload: Record<string, unknown>;
 }> {
+  refuseUnion(parsed);
   const hitTokenCount =
     parsed.matchMode === 'sequence' ? parsed.terms.length : 1;
   const maxContextBudget = Math.max(0, 25 - hitTokenCount);
@@ -2122,6 +2301,7 @@ export interface DispersionQuery {
  * /near_query with ^ on that group.
  */
 export function buildDispersionQuery(parsed: ParsedQuery): DispersionQuery {
+  refuseUnion(parsed);
   const q: DispersionQuery = { label: parsed.raw.trim() };
   if (parsed.hasWildcardOrGroup && parsed.termGroups) {
     q.termGroups = parsed.termGroups;
@@ -2345,6 +2525,7 @@ export async function fetchCollocationsDist(
   },
   signal?: AbortSignal
 ): Promise<{ data: CollocationsDistResponse; clientMs: number }> {
+  refuseUnion(parsed);
   const payload: Record<string, unknown> = {
     before: Math.min(50, Math.max(0, options.before)),
     after: Math.min(50, Math.max(0, options.after)),
@@ -2474,6 +2655,8 @@ export function describeCountMode(
   parsed: ParsedQuery
 ): string {
   switch (countMode) {
+    case 'union':
+      return `Sum av ${parsed.anyOf?.length ?? 0} uttrykk; et sted som passer flere, telles én gang for hvert. Dokumentene telles én gang.`;
     case 'tf':
       return parsed.hasOrGroup
         ? `OR-gruppe – sum av posisjoner (tf)`
@@ -2588,6 +2771,148 @@ export async function fetchDocsInOrder(
   return ids.map((id) => byId.get(id)).filter((r): r is BookMetadataRow => Boolean(r));
 }
 
+export interface SearchOptions {
+  /** Collection to search when it is not the app's choice (corpus comparison). */
+  doctype?: string[];
+  /** Also give the documents with hits as a token. */
+  returnCorpus?: boolean;
+}
+
+/** Hits and documents for an expression in a corpus, with its AND clauses, and with OR between whole expressions. */
+export async function searchCount(
+  baseUrl: string,
+  parsed: ParsedQuery,
+  corpus: ActiveCorpus,
+  signal?: AbortSignal,
+  opts: SearchOptions = {}
+): Promise<{ data: NearQueryResponse; clientMs: number; payload: Record<string, unknown> }> {
+  if (!parsed.anyOf) {
+    const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, parsed, corpus, signal, opts.doctype);
+    const payload = buildNearQueryPayload(parsed, eff, {
+      ...(opts.doctype ? { doctype: opts.doctype } : {}),
+      ...(opts.returnCorpus ? { returnCorpus: true, maxCorpusDocs: HITS_CORPUS_MAX } : {}),
+    });
+    const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
+    return { data, clientMs: clientMs + extraMs, payload };
+  }
+  const t0 = performance.now();
+  const parts: Awaited<ReturnType<typeof searchCount>>[] = [];
+  await runPooled(parsed.anyOf, UNION_CONCURRENCY, async (m, i) => {
+    parts[i] = await searchCount(baseUrl, m, corpus, signal, { ...opts, returnCorpus: true });
+  });
+  const union = await unionOfHits(baseUrl, parts.map((p) => p.data), signal);
+  return {
+    data: {
+      total: parts.reduce((n, p) => n + p.data.total, 0),
+      docs: union?.size ?? 0,
+      countMode: 'union',
+      ...(union ? { corpusToken: union.corpusToken, corpusSize: union.size } : {}),
+      sampled: parts.some((p) => p.data.sampled),
+    },
+    clientMs: Math.round(performance.now() - t0),
+    payload: { anyOf: parts.map((p) => p.payload) },
+  };
+}
+
+const UNION_CONCURRENCY = 3;
+
+/** The documents with hits for any of the expressions, put together by the server. */
+async function unionOfHits(
+  baseUrl: string,
+  hits: { corpusToken?: string; docs: number }[],
+  signal?: AbortSignal
+): Promise<{ corpusToken: string; size: number } | null> {
+  const found = hits.filter((h) => h.corpusToken && h.docs > 0);
+  if (found.length === 0) return null;
+  if (found.length === 1) return { corpusToken: found[0].corpusToken!, size: found[0].docs };
+  const { data } = await buildCorpusRequest(baseUrl, { query: { or: found.map((h) => ({ token: h.corpusToken })) } });
+  signal?.throwIfAborted();
+  return { corpusToken: data.corpusToken, size: data.size };
+}
+
+/**
+ * Counts per period for an expression in a corpus. For OR between whole expressions the hits are added up,
+ * and a document counts once: what expression i shares with those before it is found by counting i again
+ * inside their documents, and taken away period by period.
+ */
+export async function searchTrend(
+  baseUrl: string,
+  parsed: ParsedQuery,
+  corpus: ActiveCorpus,
+  range: Record<string, unknown>,
+  signal?: AbortSignal,
+  opts: { doctype?: string[] } = {}
+): Promise<{ data: YearCountResponse; clientMs: number }> {
+  const extra = { ...range, ...(opts.doctype ? { doctype: opts.doctype } : {}) };
+  if (!parsed.anyOf) {
+    const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, parsed, corpus, signal, opts.doctype);
+    const { data, clientMs } = await fetchYearTrend(baseUrl, buildNearQueryPayload(parsed, eff, extra), signal);
+    return { data, clientMs: clientMs + extraMs };
+  }
+  const t0 = performance.now();
+  const members = parsed.anyOf;
+  const trends: YearCountResponse[] = [];
+  const hits: NearQueryResponse[] = [];
+  const effective: ActiveCorpus[] = [];
+  await runPooled(members, UNION_CONCURRENCY, async (m, i) => {
+    effective[i] = (await resolveEffectiveCorpus(baseUrl, m, corpus, signal, opts.doctype)).corpus;
+    const count = buildNearQueryPayload(m, effective[i], {
+      returnCorpus: true,
+      maxCorpusDocs: HITS_CORPUS_MAX,
+      ...(opts.doctype ? { doctype: opts.doctype } : {}),
+    });
+    [trends[i], hits[i]] = await Promise.all([
+      fetchYearTrend(baseUrl, buildNearQueryPayload(m, effective[i], extra), signal).then((r) => r.data),
+      fetchNearCount(baseUrl, count, signal).then((r) => r.data),
+    ]);
+  });
+  // Documents an expression shares with the ones before it.
+  const shared: (YearCountRow[] | null)[] = members.map(() => null);
+  await runPooled(members, UNION_CONCURRENCY, async (m, i) => {
+    if (i === 0 || hits[i].docs === 0) return;
+    const before = await unionOfHits(baseUrl, hits.slice(0, i), signal);
+    if (!before) return;
+    let token = before.corpusToken;
+    if (m.corpusFilterClauses?.length && effective[i].corpusToken) {
+      const both = { and: [{ token }, { token: effective[i].corpusToken }] };
+      const { data } = await buildCorpusRequest(baseUrl, { query: both });
+      if (!data.size) return;
+      token = data.corpusToken;
+    }
+    const inside: ActiveCorpus = { enabled: true, label: '', corpusToken: token, filterIds: [], size: before.size, sourceDescription: '' };
+    shared[i] = (await fetchYearTrend(baseUrl, buildNearQueryPayload(m, inside, extra), signal)).data.rows;
+  });
+  // Books and tokens per period belong to the corpus, not to an expression's own AND clauses.
+  let base = members.findIndex((m) => !m.corpusFilterClauses?.length);
+  let baseRows = base >= 0 ? trends[base].rows : null;
+  if (!baseRows) {
+    const all = parseSearchQuery('og', 5, true);
+    baseRows = (await fetchYearTrend(baseUrl, buildNearQueryPayload(all, corpus, extra), signal)).data.rows;
+    base = 0;
+  }
+  const keyOf = (r: YearCountRow) => r.date ?? String(r.year);
+  const rows = new Map(baseRows.map((r) => [keyOf(r), { ...r, total: 0, docs: 0 }]));
+  const add = (list: YearCountRow[], sign: 1 | -1) => {
+    for (const r of list) {
+      if (!r.total && !r.docs) continue;
+      const row = rows.get(keyOf(r));
+      if (!row) continue;
+      if (sign === 1) row.total += r.total;
+      row.docs += sign * r.docs;
+    }
+  };
+  trends.forEach((tr) => add(tr.rows, 1));
+  shared.forEach((s) => s && add(s, -1));
+  return {
+    data: {
+      ...trends[base],
+      countMode: 'union',
+      rows: [...rows.values()].map((r) => ({ ...r, perMillion: r.tokens > 0 ? (r.total / r.tokens) * 1e6 : r.perMillion })),
+    },
+    clientMs: Math.round(performance.now() - t0),
+  };
+}
+
 /** At most this many documents go into a corpus made from all hits (the server's cap for returnCorpus). */
 export const HITS_CORPUS_MAX = 1000000;
 
@@ -2604,9 +2929,7 @@ export async function corpusFromHits(
   doctype?: string[]
 ): Promise<{ corpusToken: string; size: number; ms: number }> {
   const t0 = performance.now();
-  const { corpus: eff } = await resolveEffectiveCorpus(baseUrl, parsed, corpus, signal);
-  const payload = buildNearQueryPayload(parsed, eff, { returnCorpus: true, maxCorpusDocs: HITS_CORPUS_MAX });
-  const { data } = await fetchNearCount(baseUrl, doctype ? { ...payload, doctype } : payload, signal);
+  const { data } = await searchCount(baseUrl, parsed, corpus, signal, { doctype, returnCorpus: true });
   if (!data.corpusToken || data.docs === 0) throw new Error('No documents with hits.');
   return {
     corpusToken: data.corpusToken,

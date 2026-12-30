@@ -256,6 +256,7 @@
             <tr><td><code>(skib OR skip) storm</code> or <code>skib|skip storm</code></td><td>one of several words (two spellings of “ship”)</td></tr>
             <tr><td><code>demokrati*</code></td><td>every word that begins this way</td></tr>
             <tr><td><code>NEAR(skib storm, 10)</code></td><td>within 10 words, whatever the window</td></tr>
+            <tr><td><code>(tegning ^aktier) OR (emisjon ^aksjer)</code></td><td>two whole expressions added up to one line, in Counts and Trends</td></tr>
             <tr><td><code>@feelings</code></td><td>the words in a <a href="#word-lists">word list</a> you have made</td></tr>
           </tbody>
         </table>
@@ -516,8 +517,8 @@
         <p>Type <code>@</code> in the search field, and your lists come up as suggestions. Spaces in the name become underscores: the list “Norwegian towns” is called <code>@norwegian_towns</code>.</p>
         <ul>
           <li><strong>@feelings</strong> searches each entry on its own. In Trends you get one line per entry.</li>
-          <li><strong>@@feelings</strong> puts them all in one group, so you get one line for the whole list. Only single words can be grouped; search expressions and phrases on the list are left out.</li>
-          <li><strong>@feelings:joy</strong> uses only the entry “joy” from the list. Once you have typed the list’s name, the search field suggests its entries.</li>
+          <li><strong>@@feelings</strong> puts them all in one group, so you get one line for the whole list. If the list has phrases or search expressions, this works in Counts and Trends only.</li>
+          <li><strong>@feelings:joy</strong> uses only the entry “joy” from the list. Once you have typed the list’s name, the search field suggests its entries. Two entries can be added up: <code>@feelings:joy OR @feelings:sorrow</code>.</li>
           <li><strong>krig @feelings</strong> finds “krig” (war) near one of the words on the list.</li>
         </ul>
         <figure>

@@ -10,7 +10,7 @@
  * `@name:entry` (one entry).
  */
 
-import { decodeEscapedChars, splitSearchExpressions } from './api';
+import { decodeEscapedChars, splitSearchExpressions, splitTopLevelOr } from './api';
 
 export interface WordEntry {
   /** The word, the phrase, or the name of the entry. */
@@ -105,6 +105,22 @@ export function findEntry(list: WordList, handle: string): WordEntry | undefined
   return list.entries.find((e) => wordListHandle(e.label) === h);
 }
 
+/**
+ * Entries as one expression: single words as one OR group, each phrase and each search expression as an
+ * operand of its own ({…} holds an expression together). What the parser reads as one search per part.
+ */
+export function entriesUnion(entries: WordEntry[]): string {
+  const words = listOrGroup({ entries } as WordList);
+  const wholes = new Set<string>();
+  for (const e of entries) {
+    if (e.expr) wholes.add(`{${e.expr}}`);
+    else for (const f of entryForms(e)) if (isMultiword(f)) wholes.add(quoted(f));
+  }
+  if (wholes.size === 0) return words;
+  if (wholes.size === 1 && !words) return [...wholes][0].replace(/^\{([\s\S]*)\}$/, '$1');
+  return [...wholes, ...(words ? [words] : [])].join(' OR ');
+}
+
 /** @name, @@name, @name:entry or @@name:entry. */
 const LIST_REF = '(@@?)([\\p{L}\\p{N}_-]+)(?::([\\p{L}\\p{N}_-]+))?';
 
@@ -118,9 +134,11 @@ export interface WordListRefError {
 /**
  * Replaces @name and @@name in the search text with the list's words.
  * A standalone @name (a whole comma-separated expression) becomes one expression per entry;
- * @@name, or @name inside a larger expression, becomes one OR group of the list's single words.
+ * @@name becomes one expression for the whole list (OR between everything on it, see entriesUnion), and so
+ * does a name that is one side of an OR: @name:a OR @name:b.
+ * @name inside a larger expression becomes one OR group of the list's single words.
  * @name:entry is one entry of the list: its own expression when it stands alone, else its forms as
- * an OR group (an entry that is a whole search expression can only stand alone).
+ * an OR group (an entry that is a whole search expression cannot have other words beside it).
  * Unknown names are left as they are; a known list that cannot be used as written is reported in `errors`.
  * `labels` has one name per expression of the new text (null where nothing was replaced): the
  * entry's label for a standalone @name, else the expression as written, so results are named by it.
@@ -158,6 +176,29 @@ export function expandWordListsLabeled(
         errors.push(null);
       }
       continue;
+    }
+    // Where every reference is a whole side of an OR (or the whole text), whole expressions fit too.
+    const sides = splitTopLevelOr(part);
+    if (sides.some((s) => alone.test(s))) {
+      let used = false;
+      const joined = sides.map((s) => {
+        const r = s.match(alone);
+        const list = r ? byHandle.get(r[2].toLowerCase()) : undefined;
+        const entry = list && r![3] ? findEntry(list, r![3]) : undefined;
+        if (!list || (r![3] && !entry)) return s;
+        const union = entriesUnion(entry ? [entry] : list.entries);
+        if (!union) return s;
+        used = true;
+        // One expression among several sides keeps its braces.
+        return entry?.expr && sides.length > 1 ? `{${entry.expr}}` : union;
+      });
+      if (used && !joined.some((s) => /@/.test(s) && new RegExp(LIST_REF, 'u').test(s) && s.startsWith('@'))) {
+        changed = true;
+        exprs.push(joined.join(' OR '));
+        labels.push(shown);
+        errors.push(null);
+        continue;
+      }
     }
     let hit = false;
     let error: WordListRefError | null = null;

@@ -255,6 +255,7 @@
             <tr><td><code>(skib OR skip) storm</code> eller <code>skib|skip storm</code></td><td>ett av flere ord</td></tr>
             <tr><td><code>demokrati*</code></td><td>alle ord som begynner slik</td></tr>
             <tr><td><code>NEAR(skib storm, 10)</code></td><td>innenfor 10 ord, uansett vindu</td></tr>
+            <tr><td><code>(tegning ^aktier) OR (emisjon ^aksjer)</code></td><td>to hele uttrykk lagt sammen til én kurve, i Telling og Trender</td></tr>
             <tr><td><code>@følelser</code></td><td>ordene i en <a href="#ordlister">ordliste</a> du har laget</td></tr>
           </tbody>
         </table>
@@ -515,8 +516,8 @@
         <p>Skriv <code>@</code> i søkefeltet, så kommer listene opp som forslag. Mellomrom i navnet blir understrek: listen «norske byer» heter <code>@norske_byer</code>.</p>
         <ul>
           <li><strong>@følelser</strong> søker på hver post for seg. I Trender får du én kurve per post.</li>
-          <li><strong>@@følelser</strong> slår alle sammen til én gruppe, så du får én kurve for hele listen. Bare enkeltord kan slås sammen; søkeuttrykk og fraser på listen blir ikke med.</li>
-          <li><strong>@følelser:glede</strong> bruker bare posten «glede» fra listen. Når du har skrevet ferdig navnet på listen, foreslår søkefeltet postene.</li>
+          <li><strong>@@følelser</strong> slår alle sammen til én gruppe, så du får én kurve for hele listen. Har listen fraser eller søkeuttrykk, virker det bare i Telling og Trender.</li>
+          <li><strong>@følelser:glede</strong> bruker bare posten «glede» fra listen. Når du har skrevet ferdig navnet på listen, foreslår søkefeltet postene. To poster kan legges sammen: <code>@følelser:glede OR @følelser:sorg</code>.</li>
           <li><strong>krig @følelser</strong> finner «krig» i nærheten av ett av ordene på listen.</li>
         </ul>
         <figure>

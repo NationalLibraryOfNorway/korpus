@@ -7,7 +7,6 @@ import {
   entryExpression,
   entryForms,
   formatEntries,
-  listOrGroup,
   newWordListId,
   parseEntries,
   wordListHandle,
@@ -147,10 +146,9 @@ export function WordListsView({ t, lists, onChange }: Props) {
   const handle = wordListHandle(draftName || selected?.name || '');
   const clash = !!selected && lists.some((l) => l.id !== selected.id && wordListHandle(l.name) === handle);
   const kindLabel = (l: WordList) => t.wordListKind(wordListKind(l));
-  const canGroup = !!selected && listOrGroup({ ...selected, entries: draftEntries }) !== '';
 
-  /** Expressions and phrases cannot join the @@ group. */
-  const groupLeavesOut = draftEntries.some((e) => e.expr || entryForms(e).some((f) => /\s/.test(f.trim())));
+  /** With expressions or phrases on the list, @@ is several searches added up (Counts and Trends only). */
+  const groupIsUnion = draftEntries.some((e) => e.expr || entryForms(e).some((f) => /\s/.test(f.trim())));
   // How the list is written in the search field, with one of its own entries as the example.
   const entryHandle = draftEntries.length > 1 ? draftEntries.map((e) => wordListHandle(e.label)).find(Boolean) : undefined;
 
@@ -235,10 +233,10 @@ export function WordListsView({ t, lists, onChange }: Props) {
                   <dl>
                     <dt>@{handle}</dt>
                     <dd>{t.wordListUsageEach}</dd>
-                    {canGroup && (
+                    {draftEntries.length > 1 && (
                       <>
                         <dt>@@{handle}</dt>
-                        <dd>{groupLeavesOut ? t.wordListUsageGroupPart : t.wordListUsageGroup}</dd>
+                        <dd>{groupIsUnion ? t.wordListUsageGroupPart : t.wordListUsageGroup}</dd>
                       </>
                     )}
                     {entryHandle && (

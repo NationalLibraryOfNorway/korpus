@@ -30,8 +30,9 @@ import {
   fetchCorpusTextStats,
   fetchCorpusTotals,
   fetchMetadata,
-  fetchNearCount,
-  fetchYearTrend,
+  searchCount,
+  searchTrend,
+  unionNote,
   fetchYearTrendMulti,
   onServerBusy,
   ServerBusyInfo,
@@ -158,8 +159,8 @@ function parseWithWordLists(text: string, lists: WordList[], windowSize: number,
         e.kind === 'no-entry'
           ? `Ordlista @${e.list} har ingen post som heter «${e.entry}».`
           : e.kind === 'no-words'
-            ? `Ordlista @${e.list} har ingen enkeltord å slå sammen til en gruppe, bare søkeuttrykk eller fraser. Skriv @${e.list} alene for å søke på hver post for seg.`
-            : `Posten @${e.list}:${e.entry} er et helt søkeuttrykk og må stå alene, uten andre ord ved siden av.`;
+            ? `Ordlista @${e.list} har bare søkeuttrykk eller fraser, og de kan ikke ha andre ord ved siden av seg. Skriv @${e.list} eller @@${e.list} alene.`
+            : `Posten @${e.list}:${e.entry} er et helt søkeuttrykk og kan ikke ha andre ord ved siden av seg. Den kan stå alene eller slås sammen med OR.`;
       return { ...p, raw: labels[i]!, parseError };
     }
     return labels[i] && !p.parseError ? { ...p, raw: labels[i]! } : p;
@@ -885,6 +886,9 @@ export const App: React.FC = () => {
     return null;
   }, [allParsedList]);
 
+  // The views that take one expression at a time say so in the language of the interface.
+  unionNote.text = t.unionNotHere;
+
   const parsedList = useMemo(
     () => allParsedList.filter((p) => p.terms.length > 0 && !p.parseError),
     [allParsedList]
@@ -1023,17 +1027,9 @@ export const App: React.FC = () => {
         const done: (CountSeriesItem | undefined)[] = new Array(list.length);
         await runPooled(list, QUERY_CONCURRENCY, async (itemParsed, i) => {
           if (signal.aborted) return;
-          const { corpus: effCorpus, extraMs } = await resolveEffectiveCorpus(
-            baseUrl,
-            itemParsed,
-            customCorpus,
-            signal
-          );
+          const { data, clientMs, payload } = await searchCount(baseUrl, itemParsed, customCorpus, signal);
           if (signal.aborted) return;
-          const payload = buildNearQueryPayload(itemParsed, effCorpus);
-          const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
-          if (signal.aborted) return;
-          done[i] = { parsed: itemParsed, result: data, clientMs: clientMs + extraMs, payload };
+          done[i] = { parsed: itemParsed, result: data, clientMs, payload };
           setCountItems(done.filter((x): x is CountSeriesItem => x !== undefined));
           setPendingCountQueries(list.filter((_, j) => done[j] === undefined).map((p) => p.raw));
         });
@@ -1083,22 +1079,16 @@ export const App: React.FC = () => {
         const done: (TrendSeriesItem | undefined)[] = new Array(list.length);
         await runPooled(list, QUERY_CONCURRENCY, async (itemParsed, i) => {
           if (signal.aborted) return;
-          const { corpus: effCorpus, extraMs } = await resolveEffectiveCorpus(
+          const { data, clientMs } = await searchTrend(
             baseUrl,
             itemParsed,
             customCorpus,
-            signal
-          );
-          if (signal.aborted) return;
-          const payload = buildNearQueryPayload(
-            itemParsed,
-            effCorpus,
             bucket === 'year'
               ? { startYear: sYear, endYear: eYear }
               : // Without dates the server runs from the corpus' first to its last dated paper.
-                { bucket, ...(datesSet ? { startDate: trendDates.from, endDate: trendDates.to } : {}) }
+                { bucket, ...(datesSet ? { startDate: trendDates.from, endDate: trendDates.to } : {}) },
+            signal
           );
-          const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
           if (signal.aborted) return;
 
           const color = SERIES_COLORS[i % SERIES_COLORS.length];
@@ -1107,7 +1097,7 @@ export const App: React.FC = () => {
             color,
             rows: data.rows,
             countMode: data.countMode,
-            clientMs: clientMs + extraMs,
+            clientMs,
             serverMs: data.responseMs,
           };
           setTrendSeries(done.filter((x): x is TrendSeriesItem => x !== undefined));
@@ -1193,16 +1183,14 @@ export const App: React.FC = () => {
       try {
         const series: TrendSeriesItem[] = new Array(q.list.length);
         await runPooled(q.list, QUERY_CONCURRENCY, async (p, i) => {
-          const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, q.corpus, ctl.signal);
+          const { data, clientMs } = await searchTrend(baseUrl, p, q.corpus, { bucket: want, startDate: from, endDate: to }, ctl.signal);
           if (ctl.signal.aborted) return;
-          const payload = buildNearQueryPayload(p, eff, { bucket: want, startDate: from, endDate: to });
-          const { data, clientMs } = await fetchYearTrend(baseUrl, payload, ctl.signal);
           series[i] = {
             query: p.raw,
             color: SERIES_COLORS[i % SERIES_COLORS.length],
             rows: data.rows,
             countMode: data.countMode,
-            clientMs: clientMs + extraMs,
+            clientMs,
             serverMs: data.responseMs,
           };
         });
@@ -1392,26 +1380,20 @@ export const App: React.FC = () => {
         }
       }
       const countOne = async (p: ParsedQuery, i: number, c: CompareCorpus) => {
-        const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
-        if (signal.aborted) return;
-        const payload = { ...buildNearQueryPayload(p, eff), doctype: c.doctype };
-        const { data, clientMs } = await fetchNearCount(baseUrl, payload, signal);
+        const { data, clientMs } = await searchCount(baseUrl, p, c.corpus, signal, { doctype: c.doctype });
         if (!signal.aborted) {
-          setCompareCounts((prev) => ({ ...prev, [compareKey(i, c.id)]: { result: data, clientMs: clientMs + extraMs } }));
+          setCompareCounts((prev) => ({ ...prev, [compareKey(i, c.id)]: { result: data, clientMs } }));
         }
       };
       const trendOne = async (p: ParsedQuery, i: number, c: CompareCorpus) => {
-        const { corpus: eff, extraMs } = await resolveEffectiveCorpus(baseUrl, p, c.corpus, signal, c.doctype);
-        if (signal.aborted) return;
-        const payload = { ...buildNearQueryPayload(p, eff, range), doctype: c.doctype };
-        const { data, clientMs } = await fetchYearTrend(baseUrl, payload, signal);
+        const { data, clientMs } = await searchTrend(baseUrl, p, c.corpus, range, signal, { doctype: c.doctype });
         if (!signal.aborted) {
           setCompareTrends((prev) => ({
             ...prev,
             [compareKey(i, c.id)]: {
               rows: data.rows,
               countMode: data.countMode,
-              clientMs: clientMs + extraMs,
+              clientMs,
               serverMs: data.responseMs,
             },
           }));
@@ -1459,7 +1441,7 @@ export const App: React.FC = () => {
           corpora.forEach((c) => tasks.push(() => countOne(p, i, c)));
           return;
         }
-        const plain = !p.corpusFilterClauses || p.corpusFilterClauses.length === 0;
+        const plain = !p.anyOf && (!p.corpusFilterClauses || p.corpusFilterClauses.length === 0);
         const groups = new Map<string, CompareCorpus[]>();
         for (const c of corpora) {
           if (plain && c.corpus.enabled && c.corpus.corpusToken) {
@@ -1592,8 +1574,9 @@ export const App: React.FC = () => {
   }, [queryText]);
   const guardSearch = (q: string, list: ParsedQuery[], tab: TabId): boolean => {
     const counted = tab === 'trends' || tab === 'overview';
-    if (!counted || list.length <= SEARCH_GUARD) return false;
-    setSearchGuard({ q, n: list.length });
+    const n = list.reduce((sum, p) => sum + (p.anyOf?.length ?? 1), 0);
+    if (!counted || n <= SEARCH_GUARD) return false;
+    setSearchGuard({ q, n });
     return true;
   };
 
