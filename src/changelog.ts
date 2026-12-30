@@ -19,9 +19,19 @@ export interface ChangelogRelease {
  * Øk `CURRENT_CHANGELOG_VERSION` (og legg til et nytt innslag øverst i `CHANGELOG_RELEASES`)
  * når du vil at alle brukere skal få en «ulest nyhet»-prikk på «Nyheter»-knappen i toppfeltet.
  */
-export const CURRENT_CHANGELOG_VERSION = '2026-12-27.2';
+export const CURRENT_CHANGELOG_VERSION = '2026-12-30.1';
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2026-12-30.1',
+    date: '2026-12-30',
+    title: { no: 'Bedre ordlister', nn: 'Betre ordlister', en: 'Better word lists' },
+    items: {
+      no: ['Søk med én post fra en ordliste: @liste:post. Ordlister lastes ned og opp som JSON, én eller alle på én gang.', 'Kollokasjoner mot ordliste finner nå også de sjeldne ordene, og ordene i søkeuttrykk på lista. Velg én post om du vil, og se hvilke ord som er med i selve søket.', 'Vinduet kan alltid justeres, uansett søkeuttrykk.'],
+      nn: ['Søk med éin post frå ei ordliste: @liste:post. Ordlister blir lasta ned og opp som JSON, éi eller alle på éin gong.', 'Kollokasjonar mot ordliste finn no òg dei sjeldne orda, og orda i søkjeuttrykk på lista. Vel éin post om du vil, og sjå kva ord som er med i sjølve søket.', 'Vindauget kan alltid justerast, uansett søkjeuttrykk.'],
+      en: ['Search with one entry of a word list: @list:entry. Word lists are downloaded and uploaded as JSON, one or all at once.', 'Collocations against a word list now also find the rare words, and the words of search expressions on the list. Pick one entry if you like, and see which words are part of the search itself.', 'The window can always be adjusted, whatever the search expression.'],
+    },
+  },
   {
     version: '2026-12-27.2',
     date: '2026-12-27',

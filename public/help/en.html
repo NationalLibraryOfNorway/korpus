@@ -395,7 +395,7 @@
 
         <h3 id="corpus-bundle">Taking your corpora with you</h3>
         <p>Your corpora are stored in your browser, not on a server. If you change machine or browser, or want a backup, download a <strong>corpus bundle</strong> from the options for the map. It holds all your corpora, or only those on the map, with names, families and positions.</p>
-        <p>“Read in …” in the same place reads the bundle back, and so does <strong>+</strong> in the search field. The corpora you already have are not changed. Word lists are not in the bundle; they are downloaded one by one.</p>
+        <p>“Read in …” in the same place reads the bundle back, and so does <strong>+</strong> in the search field. The corpora you already have are not changed. Word lists are not in the bundle; they have a file of their own, see <a href="#lists-collocations">Word lists</a>.</p>
       </section>
 
       <section id="peptides">
@@ -499,7 +499,7 @@
         </figure>
 
         <h3 id="writing-list">Writing a list</h3>
-        <p>Press “New word list”, give it a name, and write one entry per line. “Upload …” fetches a list from a text or TSV file.</p>
+        <p>Press “New word list”, give it a name, and write one entry per line. “Upload …” fetches lists from a JSON file downloaded from here, or one list from a text or TSV file.</p>
         <table>
           <thead><tr><th>Line</th><th>Meaning</th></tr></thead>
           <tbody>
@@ -517,6 +517,7 @@
         <ul>
           <li><strong>@feelings</strong> searches each entry on its own. In Trends you get one line per entry.</li>
           <li><strong>@@feelings</strong> puts them all in one group, so you get one line for the whole list.</li>
+          <li><strong>@feelings:joy</strong> uses only the entry “joy” from the list. Once you have typed the list’s name, the search field suggests its entries.</li>
           <li><strong>krig @feelings</strong> finds “krig” (war) near one of the words on the list.</li>
         </ul>
         <figure>
@@ -528,9 +529,9 @@
         <h3 id="lists-collocations">Word lists and collocations</h3>
         <ul>
           <li><strong>From collocations to a list:</strong> “Save as word list …” in Collocations saves the strongest words, with their strength as weight. You can then search on with them, in another corpus too.</li>
-          <li><strong>Against word list:</strong> choose one of your lists, and its words are marked with ❝ in the table. Above the table you see how many of them are among the collocates, how high they stand, and which are missing.</li>
+          <li><strong>Against word list:</strong> choose one of your lists, and its words are marked with ❝ in the table. Above the table you see how many of them are among the collocates, how high they stand, and which are missing. “Entry” picks one entry of the list, and “Only the list’s words” shows only those. Words that are part of the search itself can never be collocates: search for <code>aktier</code>, not <code>(tegning OR emission) aktier</code>, to see whether “tegning” is among them.</li>
         </ul>
-        <p>“Download (TSV)” saves a list as a file. Like the corpora, word lists are stored only in your browser.</p>
+        <p>“Download (JSON)” saves a list as a file with everything in it, and “Download all” puts all your lists in one file. “Upload …” reads them back. “TSV for spreadsheets” gives a table. Like the corpora, word lists are stored only in your browser.</p>
       </section>
 
       <section id="settings">

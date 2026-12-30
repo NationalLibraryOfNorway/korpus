@@ -1,44 +1,78 @@
 /**
  * Collocations evaluated against a word list (Lars 2026-12-25): which of the list's entries are among
  * the collocates, how high they stand, and, for a weighted list, how well the list's weights agree
- * with the measure. An entry counts as found when one of its single-word forms is a collocate; its
- * rank is the best rank among its forms. Phrases and search expressions cannot be collocates and are
- * left out.
+ * with the measure. An entry counts as found when one of its single words is a collocate; its rank is
+ * the best rank among them. The words of a search expression count too, without its anchor (^word) and
+ * its phrases. A word may belong to several entries.
  */
 
-import { entryForms, WordList } from './wordLists';
+import { parseSearchQuery } from './api';
+import { entryForms, WordEntry, WordList } from './wordLists';
 
 export interface ListLookup {
-  /** Word (lower case when folded) → index of the entry it belongs to. */
-  byWord: Map<string, number>;
+  /** Word (lower case when folded) → indexes of the entries it belongs to. */
+  byWord: Map<string, number[]>;
+  /** Forms with a wildcard (aksje*). */
+  patterns: { re: RegExp; entry: number }[];
   labels: string[];
   weights: (number | null)[];
   fold: boolean;
 }
 
-export function listLookup(list: WordList, fold: boolean): ListLookup {
-  const byWord = new Map<string, number>();
+/** The single words of an entry that can stand among the collocates. */
+export function entryWords(e: WordEntry): string[] {
+  let words = entryForms(e);
+  if (e.expr) {
+    const p = parseSearchQuery(e.expr, 5, true);
+    if (p.parseError || p.matchMode === 'sequence') return [];
+    words = (p.termGroups ?? p.terms.map((w) => [w])).flat().filter((w) => !w.startsWith('^') && w !== p.anchorWord);
+  }
+  return [...new Set(words.map((w) => w.trim()).filter((w) => w && !/\s/.test(w)))];
+}
+
+/** The list for matching; with `only`, that entry alone, each of its words as an entry of its own. */
+export function listLookup(list: WordList, fold: boolean, only?: WordEntry): ListLookup {
+  const byWord = new Map<string, number[]>();
+  const patterns: ListLookup['patterns'] = [];
   const labels: string[] = [];
   const weights: (number | null)[] = [];
-  for (const e of list.entries) {
-    if (e.expr) continue;
-    const forms = entryForms(e)
-      .map((f) => f.trim())
-      .filter((f) => f && !/\s/.test(f));
-    if (forms.length === 0) continue;
+  const entries = only ? entryWords(only).map((label): WordEntry => ({ label })) : list.entries;
+  for (const e of entries) {
+    const words = entryWords(e);
+    if (words.length === 0) continue;
     const i = labels.length;
     labels.push(e.label);
     weights.push(e.weight ?? null);
-    for (const f of forms) {
-      const k = fold ? f.toLowerCase() : f;
-      if (!byWord.has(k)) byWord.set(k, i);
+    for (const w of words) {
+      const k = fold ? w.toLowerCase() : w;
+      if (k.includes('*')) {
+        const source = k.split('*').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+        patterns.push({ re: new RegExp(`^${source}$`, 'u'), entry: i });
+      } else {
+        const at = byWord.get(k);
+        if (!at) byWord.set(k, [i]);
+        else if (!at.includes(i)) at.push(i);
+      }
     }
   }
-  return { byWord, labels, weights, fold };
+  return { byWord, patterns, labels, weights, fold };
+}
+
+/** The entries a collocate belongs to. */
+function entriesOf(lookup: ListLookup, word: string): number[] {
+  const k = lookup.fold ? word.toLowerCase() : word;
+  const exact = lookup.byWord.get(k) ?? [];
+  if (lookup.patterns.length === 0) return exact;
+  return [...new Set([...exact, ...lookup.patterns.filter((p) => p.re.test(k)).map((p) => p.entry)])];
 }
 
 export const onList = (lookup: ListLookup | null, word: string): boolean =>
-  Boolean(lookup && lookup.byWord.has(lookup.fold ? word.toLowerCase() : word));
+  Boolean(lookup && entriesOf(lookup, word).length > 0);
+
+/** The list's words that the search itself looks for: the server never gives those as collocates. */
+export function wordsInQuery(lookup: ListLookup, queryWords: string[]): string[] {
+  return [...new Set(queryWords.map((w) => w.replace(/^\^/, '')))].filter((w) => !w.includes('*') && onList(lookup, w));
+}
 
 export interface ListEval {
   /** Entries that can be collocates (single words). */
@@ -105,10 +139,10 @@ export function evaluateList(
   const best = new Map<number, number>();
   let topOnList = 0;
   words.forEach((w, i) => {
-    const e = lookup.byWord.get(lookup.fold ? w.toLowerCase() : w);
-    if (e === undefined) return;
+    const es = entriesOf(lookup, w);
+    if (es.length === 0) return;
     if (i < k) topOnList++;
-    if (!best.has(e)) best.set(e, i);
+    for (const e of es) if (!best.has(e)) best.set(e, i);
   });
   const entries = lookup.labels.length;
   const rankList = [...best.values()].sort((a, b) => a - b);

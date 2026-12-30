@@ -99,6 +99,8 @@ export const CollocationsByPart: React.FC<{
     }
   }, [measure, top]);
 
+  /** With a word list the rare collocates are needed too. */
+  const limit = lookup ? 3000 : 600;
   const partKey = parts.map((p) => p.corpus.corpusToken ?? p.id).join('|');
   useEffect(() => {
     if (!parsed || parsed.terms.length === 0 || parts.length === 0) return;
@@ -116,6 +118,7 @@ export const CollocationsByPart: React.FC<{
       sampleSize,
       perBook,
       local,
+      limit,
     });
     const got: Record<string, CollocationsDistResponse | null> = {};
     setResults({});
@@ -131,7 +134,7 @@ export const CollocationsByPart: React.FC<{
             baseUrl,
             parsed,
             eff,
-            { before, after, fold, sampleSize, perBook, limit: 600, local },
+            { before, after, fold, sampleSize, perBook, limit, local },
             ctrl.signal
           );
           data = res.data;
@@ -173,7 +176,7 @@ export const CollocationsByPart: React.FC<{
     })();
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseUrl, parsed, partKey, before, after, fold, sampleSize, perBook, local]);
+  }, [baseUrl, parsed, partKey, before, after, fold, sampleSize, perBook, local, limit]);
 
   useEffect(() => {
     if (!onResults) return;
@@ -211,6 +214,10 @@ export const CollocationsByPart: React.FC<{
       const res = results[p.id]?.data;
       const m = index.get(p.id);
       if (!res || !m) continue;
+      if (onlyList) {
+        for (const w of m.keys()) if (onList(lookup, w)) words.add(w);
+        continue;
+      }
       [...m.values()]
         .map((r) => [r.word, measureOf(r, res, activeMeasure)] as const)
         .filter((x): x is readonly [string, number] => x[1] != null)
@@ -243,7 +250,7 @@ export const CollocationsByPart: React.FC<{
     const max = Math.max(1e-9, ...rows.flatMap((r) => r.values.filter((v): v is number => v != null && v > 0)));
     const min = activeMeasure === 'ratio' ? 1 : 0;
     return { rows, max, min };
-  }, [results, parts, activeMeasure, top, sort, skip]);
+  }, [results, parts, activeMeasure, top, sort, skip, onlyList, lookup]);
 
   // Column names without what all parts share («Biologi 1950–2025 · 1950–1974» → «1950–1974»).
   const shortLabel = useMemo(() => {
@@ -391,9 +398,7 @@ export const CollocationsByPart: React.FC<{
             </tr>
           </thead>
           <tbody>
-            {table.rows
-              .filter((r) => !onlyList || onList(lookup, r.word))
-              .map((r) => (
+            {table.rows.map((r) => (
               <tr key={r.word}>
                 <th scope="row">
                   <strong>{r.word}</strong>

@@ -72,8 +72,8 @@ import { CorpusFamily, loadFamilies, newFamilyId, saveFamilies } from './corpusF
 import { BundleError, BundleMerge, BundlePlaces, CORPUS_BUNDLE_MAX_BYTES, corpusBundleName, looksLikeCorpusBundle, makeCorpusBundle, mergeCorpusBundle, readCorpusBundle } from './corpusBundle';
 import { downloadBlob } from './svgExport';
 import { SAVED_CORPORA_MAX, loadStores, loadWordListStore, writeAll } from './corpusStore';
-import { WordList, expandWordListsLabeled, loadLocalWordLists, saveLocalWordLists, wordListHandle } from './wordLists';
-import { WordListSuggest, matchingWordLists, wordListTokenAt } from './components/WordListSuggest';
+import { WordList, expandWordListsLabeled, loadLocalWordLists, saveLocalWordLists } from './wordLists';
+import { WordListMatch, WordListSuggest, matchingWordLists, wordListTokenAt } from './components/WordListSuggest';
 import { WordListsView } from './components/WordListsView';
 import { HelpDialog } from './components/HelpDialog';
 import { CountSeriesItem, OverviewTab } from './components/OverviewTab';
@@ -148,10 +148,20 @@ const WHOLE_COLLECTION: ActiveCorpus = {
  * tables, keys and charts show; the terms sent to the server come from the expanded text.
  */
 function parseWithWordLists(text: string, lists: WordList[], windowSize: number, symmetric: boolean) {
-  const { text: expanded, labels } = expandWordListsLabeled(text, lists);
+  const { text: expanded, labels, errors } = expandWordListsLabeled(text, lists);
   const list = parseMultiSearchQuery(expanded, windowSize, symmetric);
   if (!labels || labels.length !== list.length) return list;
-  return list.map((p, i) => (labels[i] && !p.parseError ? { ...p, raw: labels[i]! } : p));
+  return list.map((p, i) => {
+    const e = errors[i];
+    if (e) {
+      const parseError =
+        e.kind === 'no-entry'
+          ? `Ordlista @${e.list} har ingen post som heter «${e.entry}».`
+          : `Posten @${e.list}:${e.entry} er et helt søkeuttrykk og må stå alene, uten andre ord ved siden av.`;
+      return { ...p, raw: labels[i]!, parseError };
+    }
+    return labels[i] && !p.parseError ? { ...p, raw: labels[i]! } : p;
+  });
 }
 
 function loadLastCorpus(): ActiveCorpus {
@@ -575,9 +585,9 @@ export const App: React.FC = () => {
     [wordLists, wordListToken?.partial]
   );
   /** Writes the chosen list's @name in place of what was typed, and leaves the caret after it. */
-  const pickWordList = (list: WordList) => {
+  const pickWordList = (match: WordListMatch) => {
     if (!wordListToken || searchCaret == null) return;
-    const insert = `${wordListToken.at}${wordListHandle(list.name)}`;
+    const insert = `${wordListToken.at}${match.handle}`;
     const next = queryText.slice(0, wordListToken.start) + insert + queryText.slice(searchCaret);
     const caret = wordListToken.start + insert.length;
     setQueryText(next);
@@ -2469,7 +2479,7 @@ export const App: React.FC = () => {
                         setSuggestIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
                       } else if (e.key === 'Enter' || e.key === 'Tab') {
                         // Enter on a finished name searches as usual.
-                        const exact = wordListMatches.some((l) => wordListHandle(l.name) === wordListToken.partial);
+                        const exact = wordListMatches.some((m) => m.handle === wordListToken.partial);
                         if (e.key === 'Enter' && exact && suggestIndex < wordListMatches.length) return;
                         e.preventDefault();
                         if (suggestIndex < wordListMatches.length) pickWordList(wordListMatches[suggestIndex]);

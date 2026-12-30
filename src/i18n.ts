@@ -101,6 +101,13 @@ export interface UiStrings {
   wordListSearchEach: string;
   wordListSearchGroup: string;
   wordListDownload: string;
+  wordListDownloadAll: string;
+  wordListDownloadTsv: string;
+  wordListDownloadTsvTitle: string;
+  wordListBadJson: (file: string) => string;
+  listEvalEntry: string;
+  listEvalEntryAll: string;
+  listEvalInQuery: (n: number, words: string) => string;
   wordListDelete: string;
   wordListDeleteConfirm: string;
   wordListCancel: string;
@@ -783,7 +790,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListEntries: (n) => (n === 1 ? '1 post' : `${n.toLocaleString('nb-NO')} poster`),
     wordListKind: (k) => ({ words: 'ord', forms: 'med former', weighted: 'vektet', expressions: 'søkeuttrykk' })[k],
     wordListName: 'Navn',
-    wordListHandleNote: (h) => `I søkefeltet: @${h} (hver post for seg) eller @@${h} (alle som én gruppe)`,
+    wordListHandleNote: (h) => `I søkefeltet: @${h} (hver post for seg) eller @@${h} (alle som én gruppe). @${h}:post gir bare én post.`,
     wordListClash: (h) => `En annen ordliste heter også @${h}. Gi denne et annet navn.`,
     wordListEntriesLabel: 'Poster',
     wordListSource: (kind, corpus, query, measure) =>
@@ -793,7 +800,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListPreview: 'Blir søkt som',
     wordListSearchEach: 'Søk, hver post for seg',
     wordListSearchGroup: 'Søk som én gruppe',
-    wordListDownload: 'Last ned (TSV)',
+    wordListDownload: 'Last ned (JSON)',
+    wordListDownloadAll: 'Last ned alle',
+    wordListDownloadTsv: 'TSV for regneark',
+    wordListDownloadTsvTitle: 'En tabell med kolonnene label, forms, weight og expression. En post fyller bare de kolonnene den bruker.',
+    wordListBadJson: (f) => `Kunne ikke lese ordlister fra ${f}. Fila må være lastet ned herfra som JSON.`,
+    listEvalEntry: 'Post',
+    listEvalEntryAll: 'hele lista',
+    listEvalInQuery: (n, w) => `${n === 1 ? 'Ett ord' : `${n} ord`} på lista er med i selve søket (${w}) og kan derfor ikke stå blant kollokatene. Søk uten ${n === 1 ? 'det' : 'dem'} for å se ${n === 1 ? 'det' : 'dem'} her.`,
     wordListDelete: 'Slett …',
     wordListDeleteConfirm: 'Slett ordlista',
     wordListCancel: 'Avbryt',
@@ -806,7 +820,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     listEvalNote: (m) => `Ordenes plass følger tabellens rekkefølge; vektene sammenlignes med ${m}.`,
     listEvalFound: (f, e) => `${f} av ${e} poster er blant kollokatene`,
     listEvalTop: (n, k) => `${n} i topp ${k}`,
-    listEvalTopTitle: 'Poster på lista som står blant de første kollokatene. En post teller med når en av formene er kollokat.',
+    listEvalTopTitle: 'Poster på lista som står blant de første kollokatene. En post teller med når ett av ordene i den er kollokat.',
     listEvalPrecision: 'presisjon',
     listEvalPrecisionTitle: 'Andelen av de første kollokatene som står på lista.',
     listEvalRecall: 'dekning',
@@ -1607,7 +1621,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListEntries: (n) => (n === 1 ? '1 entry' : `${n.toLocaleString('en-GB')} entries`),
     wordListKind: (k) => ({ words: 'words', forms: 'with forms', weighted: 'weighted', expressions: 'expressions' })[k],
     wordListName: 'Name',
-    wordListHandleNote: (h) => `In the search field: @${h} (each entry on its own) or @@${h} (all as one group)`,
+    wordListHandleNote: (h) => `In the search field: @${h} (each entry on its own) or @@${h} (all as one group). @${h}:entry gives one entry only.`,
     wordListClash: (h) => `Another word list is also called @${h}. Give this one another name.`,
     wordListEntriesLabel: 'Entries',
     wordListSource: (kind, corpus, query, measure) =>
@@ -1617,7 +1631,14 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListPreview: 'Searched as',
     wordListSearchEach: 'Search, each entry on its own',
     wordListSearchGroup: 'Search as one group',
-    wordListDownload: 'Download (TSV)',
+    wordListDownload: 'Download (JSON)',
+    wordListDownloadAll: 'Download all',
+    wordListDownloadTsv: 'TSV for spreadsheets',
+    wordListDownloadTsvTitle: 'A table with the columns label, forms, weight and expression. An entry fills only the columns it uses.',
+    wordListBadJson: (f) => `Could not read word lists from ${f}. The file must have been downloaded from here as JSON.`,
+    listEvalEntry: 'Entry',
+    listEvalEntryAll: 'the whole list',
+    listEvalInQuery: (n, w) => `${n === 1 ? 'One word' : `${n} words`} on the list ${n === 1 ? 'is' : 'are'} part of the search itself (${w}) and cannot be among the collocates. Search without ${n === 1 ? 'it' : 'them'} to see ${n === 1 ? 'it' : 'them'} here.`,
     wordListDelete: 'Delete …',
     wordListDeleteConfirm: 'Delete the word list',
     wordListCancel: 'Cancel',
@@ -1630,7 +1651,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     listEvalNote: (m) => `A word’s place follows the table’s order; the weights are compared with ${m}.`,
     listEvalFound: (f, e) => `${f} of ${e} entries are among the collocates`,
     listEvalTop: (n, k) => `${n} in the top ${k}`,
-    listEvalTopTitle: 'Entries on the list among the first collocates. An entry counts when one of its forms is a collocate.',
+    listEvalTopTitle: 'Entries on the list among the first collocates. An entry counts when one of its words is a collocate.',
     listEvalPrecision: 'precision',
     listEvalPrecisionTitle: 'The share of the first collocates that are on the list.',
     listEvalRecall: 'recall',

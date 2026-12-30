@@ -6,7 +6,8 @@
  *   3. weighted lists (`weight`: a frequency, G, a p value …),
  *   4. lists of search expressions (`expr`).
  * Inside an entry the forms are an OR; the list is an OR of its entries. A list is used in the
- * search field as `@name` (one expression per entry) or `@@name` (the whole list as one OR group).
+ * search field as `@name` (one expression per entry), `@@name` (the whole list as one OR group) or
+ * `@name:entry` (one entry).
  */
 
 import { decodeEscapedChars, splitSearchExpressions } from './api';
@@ -98,46 +99,91 @@ export function listOrGroup(list: WordList): string {
   return [...words].join('|');
 }
 
+/** Entries as they are picked in the search field, @list:entry: the label in handle form. */
+export function findEntry(list: WordList, handle: string): WordEntry | undefined {
+  const h = handle.toLowerCase();
+  return list.entries.find((e) => wordListHandle(e.label) === h);
+}
+
+/** @name, @@name, @name:entry or @@name:entry. */
+const LIST_REF = '(@@?)([\\p{L}\\p{N}_-]+)(?::([\\p{L}\\p{N}_-]+))?';
+
+/** An @name:entry that cannot be used as written. */
+export interface WordListRefError {
+  kind: 'no-entry' | 'expression';
+  list: string;
+  entry: string;
+}
+
 /**
  * Replaces @name and @@name in the search text with the list's words.
  * A standalone @name (a whole comma-separated expression) becomes one expression per entry;
  * @@name, or @name inside a larger expression, becomes one OR group of the list's single words.
- * Unknown names are left as they are, so the parser reports them.
+ * @name:entry is one entry of the list: its own expression when it stands alone, else its forms as
+ * an OR group (an entry that is a whole search expression can only stand alone).
+ * Unknown names are left as they are; an unknown entry of a known list is reported in `errors`.
  * `labels` has one name per expression of the new text (null where nothing was replaced): the
  * entry's label for a standalone @name, else the expression as written, so results are named by it.
  */
-export function expandWordListsLabeled(text: string, lists: WordList[]): { text: string; labels: (string | null)[] | null } {
-  if (!text.includes('@') || lists.length === 0) return { text, labels: null };
+export function expandWordListsLabeled(
+  text: string,
+  lists: WordList[]
+): { text: string; labels: (string | null)[] | null; errors: (WordListRefError | null)[] } {
+  if (!text.includes('@') || lists.length === 0) return { text, labels: null, errors: [] };
   const byHandle = new Map(lists.map((l) => [wordListHandle(l.name), l]));
-  const ref = /(@@?)([\p{L}\p{N}_-]+)/gu;
+  const ref = new RegExp(LIST_REF, 'gu');
+  const alone = new RegExp(`^${LIST_REF}$`, 'u');
   const exprs: string[] = [];
   const labels: (string | null)[] = [];
+  const errors: (WordListRefError | null)[] = [];
   let changed = false;
   for (const part of splitSearchExpressions(text)) {
     const shown = decodeEscapedChars(part);
-    const m = part.match(/^@([\p{L}\p{N}_-]+)$/u);
-    const whole = m ? byHandle.get(m[1].toLowerCase()) : undefined;
-    if (whole && whole.entries.length > 0) {
+    const m = part.match(alone);
+    const whole = m ? byHandle.get(m[2].toLowerCase()) : undefined;
+    if (m && whole && m[3]) {
+      const entry = findEntry(whole, m[3]);
+      if (entry) {
+        changed = true;
+        exprs.push(entryExpression(entry));
+        labels.push(shown);
+        errors.push(null);
+        continue;
+      }
+    } else if (m && m[1] === '@' && whole && whole.entries.length > 0) {
       changed = true;
       for (const e of whole.entries) {
         exprs.push(entryExpression(e));
         labels.push(e.label);
+        errors.push(null);
       }
       continue;
     }
     let hit = false;
-    const out = part.replace(ref, (all, _at: string, name: string) => {
+    let error: WordListRefError | null = null;
+    const out = part.replace(ref, (all, _at: string, name: string, entryName?: string) => {
       const list = byHandle.get(name.toLowerCase());
-      const group = list ? listOrGroup(list) : '';
+      if (!list) return all;
+      let entries = list.entries;
+      if (entryName) {
+        const entry = findEntry(list, entryName);
+        if (!entry || entry.expr) {
+          error = { kind: entry ? 'expression' : 'no-entry', list: wordListHandle(list.name), entry: entryName };
+          return all;
+        }
+        entries = [entry];
+      }
+      const group = listOrGroup({ ...list, entries });
       if (!group) return all;
       hit = true;
       return group;
     });
-    changed ||= hit;
+    changed ||= hit || error !== null;
     exprs.push(out);
-    labels.push(hit ? shown : null);
+    labels.push(hit || error ? shown : null);
+    errors.push(error);
   }
-  return changed ? { text: exprs.join(', '), labels } : { text, labels: null };
+  return changed ? { text: exprs.join(', '), labels, errors } : { text, labels: null, errors: [] };
 }
 
 /** The search text with @name and @@name replaced (see expandWordListsLabeled). */
@@ -212,6 +258,57 @@ export function wordListTsv(list: WordList): string {
   const rows = [['label', 'forms', 'weight', 'expression']];
   for (const e of list.entries) rows.push([e.label, (e.forms ?? []).join('|'), e.weight != null ? String(e.weight) : '', e.expr ?? '']);
   return rows.map((r) => r.map((c) => c.replace(/[\t\n]/g, ' ')).join('\t')).join('\n') + '\n';
+}
+
+export const WORD_LISTS_FORMAT = 'neo-dhlab.wordlists';
+export const WORD_LISTS_VERSION = 1;
+
+/** Word lists as JSON: everything a list holds, one or many lists in a file. */
+export function wordListsJson(lists: WordList[]): string {
+  return JSON.stringify(
+    {
+      format: WORD_LISTS_FORMAT,
+      version: WORD_LISTS_VERSION,
+      lists: lists.map(({ name, entries, source, note }) => ({
+        name,
+        entries,
+        ...(source ? { source } : {}),
+        ...(note ? { note } : {}),
+      })),
+    },
+    null,
+    2
+  );
+}
+
+/** Reads the file wordListsJson writes; throws when it is something else. */
+export function readWordListsJson(text: string): Pick<WordList, 'name' | 'entries' | 'source' | 'note'>[] {
+  const data = JSON.parse(text) as { format?: unknown; version?: unknown; lists?: unknown };
+  if (data?.format !== WORD_LISTS_FORMAT || !Array.isArray(data.lists)) throw new Error('not a word list file');
+  if (typeof data.version !== 'number' || data.version > WORD_LISTS_VERSION) throw new Error('unknown version');
+  return data.lists.flatMap((l: Partial<WordList> | null) => {
+    if (!l || typeof l.name !== 'string' || !Array.isArray(l.entries)) return [];
+    const entries = l.entries.flatMap((e: Partial<WordEntry> | null): WordEntry[] => {
+      if (!e || typeof e.label !== 'string' || !e.label.trim()) return [];
+      const forms = Array.isArray(e.forms) ? e.forms.filter((f): f is string => typeof f === 'string' && f.trim() !== '') : [];
+      return [
+        {
+          label: e.label,
+          ...(forms.length ? { forms } : {}),
+          ...(typeof e.weight === 'number' && Number.isFinite(e.weight) ? { weight: e.weight } : {}),
+          ...(typeof e.expr === 'string' && e.expr.trim() ? { expr: e.expr } : {}),
+        },
+      ];
+    });
+    return [
+      {
+        name: l.name,
+        entries,
+        ...(l.source && typeof l.source.kind === 'string' ? { source: l.source } : {}),
+        ...(typeof l.note === 'string' ? { note: l.note } : {}),
+      },
+    ];
+  });
 }
 
 export function newWordListId(): string {

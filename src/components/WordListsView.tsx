@@ -12,6 +12,8 @@ import {
   wordListHandle,
   wordListKind,
   wordListTsv,
+  wordListsJson,
+  readWordListsJson,
 } from '../wordLists';
 
 interface Props {
@@ -101,9 +103,38 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
     setSelectedId(list.id);
   };
 
+  /** Lists from a JSON file: added as new lists, a taken name gets a number. */
+  const addLists = (read: ReturnType<typeof readWordListsJson>) => {
+    const current = commit();
+    const taken = new Set(current.map((l) => wordListHandle(l.name)));
+    const now = Date.now();
+    const added = read.map((l): WordList => {
+      let name = l.name;
+      for (let i = 2; taken.has(wordListHandle(name)); i++) name = `${l.name} ${i}`;
+      taken.add(wordListHandle(name));
+      return { ...l, id: newWordListId(), name, createdAt: now, updatedAt: now };
+    });
+    onChange([...added, ...current]);
+    setSelectedId(added[0].id);
+  };
+  const saveJson = (which: WordList[], name: string) =>
+    downloadBlob(new Blob([wordListsJson(which)], { type: 'application/json' }), `${name}.wordlists.json`);
+
+  const [fileError, setFileError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const onFile = async (file: File) => {
     const text = await file.text();
+    setFileError(null);
+    if (/\.json$/i.test(file.name) || /^\s*\{\s*"/.test(text)) {
+      try {
+        const read = readWordListsJson(text);
+        if (read.length === 0) throw new Error('empty');
+        addLists(read);
+      } catch {
+        setFileError(t.wordListBadJson(file.name));
+      }
+      return;
+    }
     const entries = entriesFromFile(text);
     create(entries, file.name.replace(/\.[^.]+$/, ''), { kind: 'upload' });
   };
@@ -136,10 +167,15 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
           <button type="button" className="btn-tiny" onClick={() => fileRef.current?.click()}>
             {t.wordListUpload}
           </button>
+          {lists.length > 1 && (
+            <button type="button" className="btn-tiny" onClick={() => saveJson(commit(), 'ordlister')}>
+              {t.wordListDownloadAll}
+            </button>
+          )}
           <input
             ref={fileRef}
             type="file"
-            accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values"
+            accept=".json,.txt,.tsv,.csv,application/json,text/plain,text/tab-separated-values"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -149,6 +185,12 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
           />
         </div>
       </div>
+
+      {fileError && (
+        <div role="alert" className="error-banner">
+          {fileError}
+        </div>
+      )}
 
       {lists.length === 0 ? (
         <div className="card-box wordlists-empty">
@@ -230,6 +272,15 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
                   type="button"
                   className="btn-tiny"
                   disabled={draftEntries.length === 0}
+                  onClick={() => saveJson([{ ...selected, name: draftName.trim() || selected.name, entries: draftEntries }], handle || 'ordliste')}
+                >
+                  {t.wordListDownload}
+                </button>
+                <button
+                  type="button"
+                  className="btn-tiny"
+                  title={t.wordListDownloadTsvTitle}
+                  disabled={draftEntries.length === 0}
                   onClick={() =>
                     downloadBlob(
                       new Blob([wordListTsv({ ...selected, name: draftName, entries: draftEntries })], { type: 'text/tab-separated-values' }),
@@ -237,7 +288,7 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
                     )
                   }
                 >
-                  {t.wordListDownload}
+                  {t.wordListDownloadTsv}
                 </button>
                 {confirmDelete ? (
                   <>

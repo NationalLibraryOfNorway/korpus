@@ -394,7 +394,7 @@
 
         <h3 id="korpuspakke">Ta korpusene med seg</h3>
         <p>Korpusene lagres i nettleseren din, ikke på en server. Skal du bytte maskin eller nettleser, eller vil ha en sikkerhetskopi, laster du ned en <strong>korpuspakke</strong> fra valgene for kartet. Den har alle korpusene, eller bare de som er på kartet, med navn, familier og plassering.</p>
-        <p>«Hent inn …» samme sted leser pakken inn igjen, og det gjør også <strong>+</strong> i søkefeltet. Korpusene du har fra før, endres ikke. Ordlister er ikke med i pakken; de lastes ned hver for seg.</p>
+        <p>«Hent inn …» samme sted leser pakken inn igjen, og det gjør også <strong>+</strong> i søkefeltet. Korpusene du har fra før, endres ikke. Ordlister er ikke med i pakken; de har sin egen fil, se <a href="#liste-kollokasjoner">Ordlister</a>.</p>
       </section>
 
       <section id="peptider">
@@ -498,7 +498,7 @@
         </figure>
 
         <h3 id="skrive-liste">Skrive en liste</h3>
-        <p>Trykk «Ny ordliste», gi den et navn, og skriv én post per linje. «Last opp …» henter en liste fra en tekst- eller TSV-fil.</p>
+        <p>Trykk «Ny ordliste», gi den et navn, og skriv én post per linje. «Last opp …» henter lister fra en JSON-fil du har lastet ned herfra, eller én liste fra en tekst- eller TSV-fil.</p>
         <table>
           <thead><tr><th>Linje</th><th>Betyr</th></tr></thead>
           <tbody>
@@ -516,6 +516,7 @@
         <ul>
           <li><strong>@følelser</strong> søker på hver post for seg. I Trender får du én kurve per post.</li>
           <li><strong>@@følelser</strong> slår alle sammen til én gruppe, så du får én kurve for hele listen.</li>
+          <li><strong>@følelser:glede</strong> bruker bare posten «glede» fra listen. Når du har skrevet ferdig navnet på listen, foreslår søkefeltet postene.</li>
           <li><strong>krig @følelser</strong> finner «krig» i nærheten av ett av ordene på listen.</li>
         </ul>
         <figure>
@@ -527,9 +528,9 @@
         <h3 id="liste-kollokasjoner">Ordlister og kollokasjoner</h3>
         <ul>
           <li><strong>Fra kollokasjoner til liste:</strong> «Lagre som ordliste …» i Kollokasjoner lagrer de sterkeste ordene, med styrken som vekt. Da kan du søke videre med dem, også i et annet korpus.</li>
-          <li><strong>Mot ordliste:</strong> velg en av listene dine, så merkes ordene fra den i tabellen med ❝. Over tabellen står det hvor mange av dem som er blant kollokatene, hvor høyt de står, og hvilke som mangler.</li>
+          <li><strong>Mot ordliste:</strong> velg en av listene dine, så merkes ordene fra den i tabellen med ❝. Over tabellen står det hvor mange av dem som er blant kollokatene, hvor høyt de står, og hvilke som mangler. «Post» velger én post fra listen, og «Bare ordene på lista» viser bare dem. Ord som er med i selve søket, kan aldri være kollokater: søk på <code>aktier</code>, ikke på <code>(tegning OR emission) aktier</code>, når du vil se om «tegning» er blant dem.</li>
         </ul>
-        <p>«Last ned (TSV)» lagrer en liste som fil. Som korpusene ligger ordlistene bare i nettleseren din.</p>
+        <p>«Last ned (JSON)» lagrer en liste som fil med alt den inneholder, og «Last ned alle» tar alle listene i én fil. «Last opp …» leser dem inn igjen. «TSV for regneark» gir en tabell. Som korpusene ligger ordlistene bare i nettleseren din.</p>
       </section>
 
       <section id="innstillinger">

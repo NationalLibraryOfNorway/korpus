@@ -6022,6 +6022,11 @@ a.page-snippet-read {
 .list-eval-note {
   font-size: 0.8rem;
 }
+.list-eval-in-query {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 .list-eval-line {
   display: flex;
   flex-wrap: wrap;

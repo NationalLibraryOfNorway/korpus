@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { UiStrings } from '../i18n';
-import { ListEval } from '../wordListEval';
-import { WordList } from '../wordLists';
+import { ListEval, entryWords } from '../wordListEval';
+import { WordList, wordListHandle } from '../wordLists';
 
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
@@ -42,6 +42,11 @@ export const ListEvalBar: React.FC<{
   lists: WordList[];
   listId: string | null;
   onListId: (id: string | null) => void;
+  /** One entry of the list instead of the whole (its handle), null for the whole list. */
+  entry: string | null;
+  onEntry: (handle: string | null) => void;
+  /** The list's words that stand in the search itself. */
+  inQuery: string[];
   k: number;
   onK: (k: number) => void;
   onlyList: boolean;
@@ -49,12 +54,15 @@ export const ListEvalBar: React.FC<{
   /** The measure the weights are compared with, named for the reader. */
   measureLabel: string;
   results: { label?: string; ev: ListEval }[];
-}> = ({ t, lists, listId, onListId, k, onK, onlyList, onOnlyList, measureLabel, results }) => {
+}> = ({ t, lists, listId, onListId, entry, onEntry, inQuery, k, onK, onlyList, onOnlyList, measureLabel, results }) => {
   const listSel = useId();
   const kSel = useId();
+  const entrySel = useId();
   const onlyId = useId();
   if (lists.length === 0) return null;
   const list = lists.find((l) => l.id === listId) ?? null;
+  // Entries with several words can be used on their own, as @list:entry in the search field.
+  const pickable = list && list.entries.length <= 200 ? list.entries.filter((e) => wordListHandle(e.label) && entryWords(e).length > 1) : [];
   return (
     <div className="list-eval">
       <div className="list-eval-head">
@@ -71,6 +79,19 @@ export const ListEvalBar: React.FC<{
         </div>
         {list && (
           <>
+            {pickable.length > 0 && (
+              <div className="field-inline">
+                <label htmlFor={entrySel}>{t.listEvalEntry}</label>
+                <select id={entrySel} value={entry ?? ''} onChange={(e) => onEntry(e.target.value || null)}>
+                  <option value="">{t.listEvalEntryAll}</option>
+                  {pickable.map((e, i) => (
+                    <option key={i} value={wordListHandle(e.label)}>
+                      {e.label} ({entryWords(e).length})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="field-inline">
               <label htmlFor={kSel}>{t.listEvalK}</label>
               <select id={kSel} value={k} onChange={(e) => onK(Number(e.target.value))}>
@@ -89,6 +110,7 @@ export const ListEvalBar: React.FC<{
           </>
         )}
       </div>
+      {list && inQuery.length > 0 && <p className="list-eval-in-query">{t.listEvalInQuery(inQuery.length, inQuery.slice(0, 8).join(', ') + (inQuery.length > 8 ? ' …' : ''))}</p>}
       {list && results.map((r, i) => <ListEvalLine key={i} t={t} label={r.label} ev={r.ev} />)}
     </div>
   );

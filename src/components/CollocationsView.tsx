@@ -13,11 +13,11 @@ import { downloadExcelFile } from '../excelExport';
 import { UiStrings } from '../i18n';
 import { ToolPill } from '../PillMode';
 import { ViewTileSlot } from '../ViewTileSlot';
-import { WordList } from '../wordLists';
+import { WordList, findEntry } from '../wordLists';
 import { CollSaveWordList, CollWeightKey } from './CollSaveWordList';
 import { CollocationsByPart } from './CollocationsByPart';
 import { ListEvalBar } from './ListEvalBar';
-import { evaluateList, listLookup, onList } from '../wordListEval';
+import { evaluateList, listLookup, onList, wordsInQuery } from '../wordListEval';
 import { collWeight } from './CollSaveWordList';
 import { BundleBlock, bundleBlock, downloadBundle, makeBundle } from '../collocationBundle';
 import { CURRENT_BUILD_ID } from '../changelog';
@@ -42,6 +42,8 @@ type DirectionMode = 'both' | 'before' | 'after' | 'split';
 /** Largest sample for local measures: 50 000 newspaper hits take 33 s with them against 13 s without. */
 const LOCAL_MAX_SAMPLE = 10000;
 const BY_PARTS_KEY = 'neo-dhlab-coll-byparts';
+/** Every collocate the server has (about 3,000 for the largest samples), so a word list finds the rare ones too. */
+const COLL_LIMIT = 5000;
 const EVAL_LIST_KEY = 'neo-dhlab-coll-eval-list';
 const EVAL_K_KEY = 'neo-dhlab-coll-eval-k';
 
@@ -123,8 +125,11 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
   const [evalListId, setEvalListIdState] = useState<string | null>(() => localStorage.getItem(EVAL_LIST_KEY));
   const [evalK, setEvalKState] = useState<number>(() => Number(localStorage.getItem(EVAL_K_KEY)) || 50);
   const [onlyList, setOnlyList] = useState(false);
+  /** One entry of the list instead of the whole (its handle). */
+  const [evalEntry, setEvalEntry] = useState<string | null>(null);
   const setEvalListId = (id: string | null) => {
     setEvalListIdState(id);
+    setEvalEntry(null);
     if (!id) setOnlyList(false);
     try {
       if (id) localStorage.setItem(EVAL_LIST_KEY, id);
@@ -142,10 +147,12 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
     }
   };
   const evalList = wordLists.find((l) => l.id === evalListId) ?? null;
-  const lookup = useMemo(() => (evalList ? listLookup(evalList, foldCase) : null), [evalList, foldCase]);
+  const lookup = useMemo(
+    () => (evalList ? listLookup(evalList, foldCase, evalEntry ? findEntry(evalList, evalEntry) : undefined) : null),
+    [evalList, evalEntry, foldCase]
+  );
   /** Each part's run, reported by CollocationsByPart, for the data bundle. */
   const [partData, setPartData] = useState<Record<string, CollocationsDistResponse>>({});
-  const hideRow = (word: string) => onlyList && !onList(lookup, word);
   /** «Per del»: one table with a column per part of the family in use, instead of the whole. */
   const [byPartsChoice, setByPartsChoice] = useState<boolean>(() => localStorage.getItem(BY_PARTS_KEY) === '1');
   const byParts = byPartsChoice && parts.length >= 2;
@@ -306,7 +313,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 fold: foldCase,
                 sampleSize,
                 perBook,
-                limit: 1000,
+                limit: COLL_LIMIT,
                 expected: includeExpected,
                 local: useLocal,
               },
@@ -322,7 +329,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 fold: foldCase,
                 sampleSize,
                 perBook,
-                limit: 1000,
+                limit: COLL_LIMIT,
                 expected: includeExpected,
                 local: useLocal,
               },
@@ -357,7 +364,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
               fold: foldCase,
               sampleSize,
               perBook,
-              limit: 1500,
+              limit: COLL_LIMIT,
               expected: includeExpected,
               local: useLocal,
             },
@@ -637,6 +644,17 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
     return [{ ev: run(processedMain) }];
   }, [lookup, byParts, dirMode, processedMain, processedBefore, processedAfter, evalK, evalMeasure, t]);
 
+  /** What the tables show: with «only the list», its words from the whole result, each with its own place. */
+  const listed = (word: string) => !onlyList || onList(lookup, word);
+  const shownMain = processedMain.map((row, idx) => ({ row, idx })).filter((x) => listed(x.row.word));
+  const shownBefore = processedBefore.filter((r) => listed(r.word));
+  const shownAfter = processedAfter.filter((r) => listed(r.word));
+  /** The list's words that stand in the search itself are never collocates. */
+  const evalInQuery = useMemo(
+    () => (lookup && parsed ? wordsInQuery(lookup, (parsed.termGroups ?? parsed.terms.map((w) => [w])).flat()) : []),
+    [lookup, parsed]
+  );
+
   /** «Datapakke»: the raw numbers of what is shown, as a versioned JSON file (collocationBundle.ts). */
   const exportBundle = () => {
     const side: BundleBlock['side'] = dirMode === 'before' ? 'before' : dirMode === 'after' ? 'after' : 'both';
@@ -879,9 +897,9 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
             {saveOpen && (
               <CollSaveWordList
                 t={t}
-                main={dirMode === 'split' ? null : processedMain}
-                before={dirMode === 'split' ? processedBefore : null}
-                after={dirMode === 'split' ? processedAfter : null}
+                main={dirMode === 'split' ? null : shownMain.map((x) => x.row)}
+                before={dirMode === 'split' ? shownBefore : null}
+                after={dirMode === 'split' ? shownAfter : null}
                 measures={saveMeasures}
                 defaultMeasure={saveMeasures.some((m) => m.key === sortBy) ? (sortBy as CollWeightKey) : 'counts'}
                 query={parsed.raw}
@@ -905,6 +923,9 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
           lists={wordLists}
           listId={evalList?.id ?? null}
           onListId={setEvalListId}
+          entry={evalEntry}
+          onEntry={setEvalEntry}
+          inQuery={evalInQuery}
           k={evalK}
           onK={setEvalK}
           onlyList={onlyList}
@@ -1131,8 +1152,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {processedMain.slice(0, 400).map((row, idx) => {
-                if (hideRow(row.word)) return null;
+              {shownMain.slice(0, 400).map(({ row, idx }) => {
                 const validDist = row.dist !== null;
                 const sharePct =
                   mainData.hits > 0
@@ -1349,7 +1369,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {processedBefore.filter((r) => !hideRow(r.word)).slice(0, 200).map((row) => (
+                {shownBefore.slice(0, 200).map((row) => (
                   <tr key={row.word}>
                     <th scope="row">
                       <code>{row.word}</code>
@@ -1520,7 +1540,7 @@ export const CollocationsView: React.FC<CollocationsViewProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {processedAfter.filter((r) => !hideRow(r.word)).slice(0, 200).map((row) => (
+                {shownAfter.slice(0, 200).map((row) => (
                   <tr key={row.word}>
                     <th scope="row">
                       <code>{row.word}</code>
