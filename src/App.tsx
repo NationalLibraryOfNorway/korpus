@@ -157,7 +157,9 @@ function parseWithWordLists(text: string, lists: WordList[], windowSize: number,
       const parseError =
         e.kind === 'no-entry'
           ? `Ordlista @${e.list} har ingen post som heter «${e.entry}».`
-          : `Posten @${e.list}:${e.entry} er et helt søkeuttrykk og må stå alene, uten andre ord ved siden av.`;
+          : e.kind === 'no-words'
+            ? `Ordlista @${e.list} har ingen enkeltord å slå sammen til en gruppe, bare søkeuttrykk eller fraser. Skriv @${e.list} alene for å søke på hver post for seg.`
+            : `Posten @${e.list}:${e.entry} er et helt søkeuttrykk og må stå alene, uten andre ord ved siden av.`;
       return { ...p, raw: labels[i]!, parseError };
     }
     return labels[i] && !p.parseError ? { ...p, raw: labels[i]! } : p;

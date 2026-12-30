@@ -5,6 +5,7 @@ import { downloadBlob } from '../svgExport';
 import {
   WordList,
   entryExpression,
+  entryForms,
   formatEntries,
   listOrGroup,
   newWordListId,
@@ -148,6 +149,8 @@ export function WordListsView({ t, lists, onChange }: Props) {
   const kindLabel = (l: WordList) => t.wordListKind(wordListKind(l));
   const canGroup = !!selected && listOrGroup({ ...selected, entries: draftEntries }) !== '';
 
+  /** Expressions and phrases cannot join the @@ group. */
+  const groupLeavesOut = draftEntries.some((e) => e.expr || entryForms(e).some((f) => /\s/.test(f.trim())));
   // How the list is written in the search field, with one of its own entries as the example.
   const entryHandle = draftEntries.length > 1 ? draftEntries.map((e) => wordListHandle(e.label)).find(Boolean) : undefined;
 
@@ -235,7 +238,7 @@ export function WordListsView({ t, lists, onChange }: Props) {
                     {canGroup && (
                       <>
                         <dt>@@{handle}</dt>
-                        <dd>{t.wordListUsageGroup}</dd>
+                        <dd>{groupLeavesOut ? t.wordListUsageGroupPart : t.wordListUsageGroup}</dd>
                       </>
                     )}
                     {entryHandle && (

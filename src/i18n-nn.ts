@@ -89,6 +89,7 @@ export const NN_STRINGS: UiStrings = {
   wordListUsage: 'Skriv dette i søkjefeltet:',
   wordListUsageEach: 'kvar post for seg',
   wordListUsageGroup: 'alle orda som éi gruppe',
+  wordListUsageGroupPart: 'enkeltorda som éi gruppe (søkjeuttrykk og frasar er ikkje med)',
   wordListUsageEntry: 'berre denne posten',
   wordListClash: (h) => `Ei anna ordliste heiter også @${h}. Gi denne eit anna namn.`,
   wordListEntriesLabel: 'Postar',

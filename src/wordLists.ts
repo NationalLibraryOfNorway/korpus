@@ -108,9 +108,9 @@ export function findEntry(list: WordList, handle: string): WordEntry | undefined
 /** @name, @@name, @name:entry or @@name:entry. */
 const LIST_REF = '(@@?)([\\p{L}\\p{N}_-]+)(?::([\\p{L}\\p{N}_-]+))?';
 
-/** An @name:entry that cannot be used as written. */
+/** A reference that cannot be used as written: an unknown entry, an expression inside a larger one, or no single words to group. */
 export interface WordListRefError {
-  kind: 'no-entry' | 'expression';
+  kind: 'no-entry' | 'expression' | 'no-words';
   list: string;
   entry: string;
 }
@@ -121,7 +121,7 @@ export interface WordListRefError {
  * @@name, or @name inside a larger expression, becomes one OR group of the list's single words.
  * @name:entry is one entry of the list: its own expression when it stands alone, else its forms as
  * an OR group (an entry that is a whole search expression can only stand alone).
- * Unknown names are left as they are; an unknown entry of a known list is reported in `errors`.
+ * Unknown names are left as they are; a known list that cannot be used as written is reported in `errors`.
  * `labels` has one name per expression of the new text (null where nothing was replaced): the
  * entry's label for a standalone @name, else the expression as written, so results are named by it.
  */
@@ -174,7 +174,10 @@ export function expandWordListsLabeled(
         entries = [entry];
       }
       const group = listOrGroup({ ...list, entries });
-      if (!group) return all;
+      if (!group) {
+        error = { kind: 'no-words', list: wordListHandle(list.name), entry: entryName ?? '' };
+        return all;
+      }
       hit = true;
       return group;
     });

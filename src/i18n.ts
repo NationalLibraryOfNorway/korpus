@@ -96,6 +96,7 @@ export interface UiStrings {
   wordListUsage: string;
   wordListUsageEach: string;
   wordListUsageGroup: string;
+  wordListUsageGroupPart: string;
   wordListUsageEntry: string;
   wordListClash: (h: string) => string;
   wordListEntriesLabel: string;
@@ -794,6 +795,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListUsage: 'Skriv dette i søkefeltet:',
     wordListUsageEach: 'hver post for seg',
     wordListUsageGroup: 'alle ordene som én gruppe',
+    wordListUsageGroupPart: 'enkeltordene som én gruppe (søkeuttrykk og fraser er ikke med)',
     wordListUsageEntry: 'bare denne posten',
     wordListClash: (h) => `En annen ordliste heter også @${h}. Gi denne et annet navn.`,
     wordListEntriesLabel: 'Poster',
@@ -1626,6 +1628,7 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListUsage: 'Write this in the search field:',
     wordListUsageEach: 'each entry on its own',
     wordListUsageGroup: 'all the words as one group',
+    wordListUsageGroupPart: 'the single words as one group (expressions and phrases are left out)',
     wordListUsageEntry: 'this entry only',
     wordListClash: (h) => `Another word list is also called @${h}. Give this one another name.`,
     wordListEntriesLabel: 'Entries',
