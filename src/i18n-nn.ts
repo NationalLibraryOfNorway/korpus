@@ -86,7 +86,10 @@ export const NN_STRINGS: UiStrings = {
   wordListEntries: (n) => (n === 1 ? '1 post' : `${n.toLocaleString('nn-NO')} postar`),
   wordListKind: (k) => ({ words: 'ord', forms: 'med former', weighted: 'vekta', expressions: 'søkjeuttrykk' })[k],
   wordListName: 'Namn',
-  wordListHandleNote: (h) => `I søkjefeltet: @${h} (kvar post for seg) eller @@${h} (alle som éi gruppe). @${h}:post gir berre éin post.`,
+  wordListUsage: 'Skriv dette i søkjefeltet:',
+  wordListUsageEach: 'kvar post for seg',
+  wordListUsageGroup: 'alle orda som éi gruppe',
+  wordListUsageEntry: 'berre denne posten',
   wordListClash: (h) => `Ei anna ordliste heiter også @${h}. Gi denne eit anna namn.`,
   wordListEntriesLabel: 'Postar',
   wordListSource: (kind, corpus, query, measure) =>
@@ -94,8 +97,6 @@ export const NN_STRINGS: UiStrings = {
       .filter(Boolean)
       .join(' · '),
   wordListPreview: 'Blir søkt som',
-  wordListSearchEach: 'Søk, kvar post for seg',
-  wordListSearchGroup: 'Søk som éi gruppe',
   wordListDownload: 'Last ned (JSON)',
   wordListDownloadAll: 'Last ned alle',
   wordListDownloadTsv: 'TSV for rekneark',

@@ -93,13 +93,14 @@ export interface UiStrings {
   wordListEntries: (n: number) => string;
   wordListKind: (k: 'words' | 'forms' | 'weighted' | 'expressions') => string;
   wordListName: string;
-  wordListHandleNote: (h: string) => string;
+  wordListUsage: string;
+  wordListUsageEach: string;
+  wordListUsageGroup: string;
+  wordListUsageEntry: string;
   wordListClash: (h: string) => string;
   wordListEntriesLabel: string;
   wordListSource: (kind: string, corpus?: string, query?: string, measure?: string) => string;
   wordListPreview: string;
-  wordListSearchEach: string;
-  wordListSearchGroup: string;
   wordListDownload: string;
   wordListDownloadAll: string;
   wordListDownloadTsv: string;
@@ -790,7 +791,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListEntries: (n) => (n === 1 ? '1 post' : `${n.toLocaleString('nb-NO')} poster`),
     wordListKind: (k) => ({ words: 'ord', forms: 'med former', weighted: 'vektet', expressions: 'søkeuttrykk' })[k],
     wordListName: 'Navn',
-    wordListHandleNote: (h) => `I søkefeltet: @${h} (hver post for seg) eller @@${h} (alle som én gruppe). @${h}:post gir bare én post.`,
+    wordListUsage: 'Skriv dette i søkefeltet:',
+    wordListUsageEach: 'hver post for seg',
+    wordListUsageGroup: 'alle ordene som én gruppe',
+    wordListUsageEntry: 'bare denne posten',
     wordListClash: (h) => `En annen ordliste heter også @${h}. Gi denne et annet navn.`,
     wordListEntriesLabel: 'Poster',
     wordListSource: (kind, corpus, query, measure) =>
@@ -798,8 +802,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
         .filter(Boolean)
         .join(' · '),
     wordListPreview: 'Blir søkt som',
-    wordListSearchEach: 'Søk, hver post for seg',
-    wordListSearchGroup: 'Søk som én gruppe',
     wordListDownload: 'Last ned (JSON)',
     wordListDownloadAll: 'Last ned alle',
     wordListDownloadTsv: 'TSV for regneark',
@@ -1621,7 +1623,10 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
     wordListEntries: (n) => (n === 1 ? '1 entry' : `${n.toLocaleString('en-GB')} entries`),
     wordListKind: (k) => ({ words: 'words', forms: 'with forms', weighted: 'weighted', expressions: 'expressions' })[k],
     wordListName: 'Name',
-    wordListHandleNote: (h) => `In the search field: @${h} (each entry on its own) or @@${h} (all as one group). @${h}:entry gives one entry only.`,
+    wordListUsage: 'Write this in the search field:',
+    wordListUsageEach: 'each entry on its own',
+    wordListUsageGroup: 'all the words as one group',
+    wordListUsageEntry: 'this entry only',
     wordListClash: (h) => `Another word list is also called @${h}. Give this one another name.`,
     wordListEntriesLabel: 'Entries',
     wordListSource: (kind, corpus, query, measure) =>
@@ -1629,8 +1634,6 @@ export const TRANSLATIONS: Record<UiLang, UiStrings> = {
         .filter(Boolean)
         .join(' · '),
     wordListPreview: 'Searched as',
-    wordListSearchEach: 'Search, each entry on its own',
-    wordListSearchGroup: 'Search as one group',
     wordListDownload: 'Download (JSON)',
     wordListDownloadAll: 'Download all',
     wordListDownloadTsv: 'TSV for spreadsheets',

@@ -20,8 +20,6 @@ interface Props {
   t: UiStrings;
   lists: WordList[];
   onChange: (lists: WordList[]) => void;
-  /** Puts the text in the search field and searches in the last view of results. */
-  onSearch: (text: string) => void;
 }
 
 const SELECTED_KEY = 'neo-dhlab-wordlist-selected';
@@ -46,7 +44,7 @@ function entriesFromFile(text: string) {
   return parseEntries(text);
 }
 
-export function WordListsView({ t, lists, onChange, onSearch }: Props) {
+export function WordListsView({ t, lists, onChange }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     try {
       return localStorage.getItem(SELECTED_KEY);
@@ -150,10 +148,8 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
   const kindLabel = (l: WordList) => t.wordListKind(wordListKind(l));
   const canGroup = !!selected && listOrGroup({ ...selected, entries: draftEntries }) !== '';
 
-  const search = (text: string) => {
-    commit();
-    onSearch(text);
-  };
+  // How the list is written in the search field, with one of its own entries as the example.
+  const entryHandle = draftEntries.length > 1 ? draftEntries.map((e) => wordListHandle(e.label)).find(Boolean) : undefined;
 
   return (
     <div className="panel-inner wordlists">
@@ -228,10 +224,31 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
               <div className="field-stack">
                 <label htmlFor="wordlist-name">{t.wordListName}</label>
                 <input id="wordlist-name" value={draftName} onChange={(e) => setDraftName(e.target.value)} onBlur={commit} />
-                <span className={clash ? 'wordlists-clash' : 'muted'}>
-                  {clash ? t.wordListClash(handle) : t.wordListHandleNote(handle)}
-                </span>
+                {clash && <span className="wordlists-clash">{t.wordListClash(handle)}</span>}
               </div>
+              {!clash && handle && (
+                <div className="wordlists-usage">
+                  <span className="muted">{t.wordListUsage}</span>
+                  <dl>
+                    <dt>@{handle}</dt>
+                    <dd>{t.wordListUsageEach}</dd>
+                    {canGroup && (
+                      <>
+                        <dt>@@{handle}</dt>
+                        <dd>{t.wordListUsageGroup}</dd>
+                      </>
+                    )}
+                    {entryHandle && (
+                      <>
+                        <dt>
+                          @{handle}:{entryHandle}
+                        </dt>
+                        <dd>{t.wordListUsageEntry}</dd>
+                      </>
+                    )}
+                  </dl>
+                </div>
+              )}
               <div className="field-stack">
                 <label htmlFor="wordlist-entries">
                   {t.wordListEntriesLabel} <span className="muted">({t.wordListEntries(draftEntries.length)})</span>
@@ -262,12 +279,6 @@ export function WordListsView({ t, lists, onChange, onSearch }: Props) {
                 </p>
               )}
               <div className="wordlists-actions">
-                <button type="button" className="btn-primary" disabled={draftEntries.length === 0 || clash} onClick={() => search(`@${handle}`)}>
-                  {t.wordListSearchEach}
-                </button>
-                <button type="button" className="btn-secondary" disabled={!canGroup || clash} onClick={() => search(`@@${handle}`)}>
-                  {t.wordListSearchGroup}
-                </button>
                 <button
                   type="button"
                   className="btn-tiny"

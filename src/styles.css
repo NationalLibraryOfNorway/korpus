@@ -5797,6 +5797,22 @@ a.page-snippet-read {
 .wordlists-preview code {
   word-break: break-word;
 }
+.wordlists-usage {
+  font-size: 0.85rem;
+}
+.wordlists-usage dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0.3rem 0 0;
+}
+.wordlists-usage dt {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+.wordlists-usage dd {
+  margin: 0;
+}
 .wordlists-actions {
   display: flex;
   flex-wrap: wrap;

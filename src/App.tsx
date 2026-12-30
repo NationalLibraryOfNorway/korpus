@@ -2958,7 +2958,7 @@ export const App: React.FC = () => {
 
               {activeTab === 'wordlists' && (
                 <div role="region" aria-label={viewLabel('wordlists')}>
-                  <WordListsView t={t} lists={wordLists} onChange={setWordLists} onSearch={(q) => handleSelectQuery(q)} />
+                  <WordListsView t={t} lists={wordLists} onChange={setWordLists} />
                 </div>
               )}
 
